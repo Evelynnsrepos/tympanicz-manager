@@ -1,0 +1,72 @@
+// Unit tests for PlaybackQueue: ordering, repeat modes, shuffle keeping the current entry, edits.
+#include <QSettings>
+#include <QTest>
+
+#include "player/PlaybackQueue.h"
+
+static QVariantList three()
+{
+    return {QVariantMap{{"itemId", "a"}}, QVariantMap{{"itemId", "b"}}, QVariantMap{{"itemId", "c"}}};
+}
+static QString id(const QVariantMap &m) { return m.value("itemId").toString(); }
+
+class QueueTest : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName("tympanicz-tests");
+        QCoreApplication::setApplicationName("queue");
+    }
+    void init()
+    {
+        QSettings().clear();
+    }
+    void advancesAndStops()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 0);
+        QCOMPARE(id(q.next(true)), QString("b"));
+        QCOMPARE(id(q.next(true)), QString("c"));
+        QVERIFY(q.next(true).isEmpty());
+    }
+    void repeatAllWraps()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 2);
+        q.setRepeat("all");
+        QCOMPARE(id(q.next(true)), QString("a"));
+    }
+    void repeatOneStays()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 1);
+        q.setRepeat("one");
+        QCOMPARE(id(q.next(true)), QString("b"));
+        QCOMPARE(id(q.next(false)), QString("c"));   // manual next still moves on
+    }
+    void shuffleKeepsCurrentAndAll()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 1);
+        q.setShuffle(true);
+        QCOMPARE(id(q.current()), QString("b"));
+        QCOMPARE(q.entries().size(), 3);
+        q.setShuffle(false);
+        QCOMPARE(id(q.current()), QString("b"));
+        QCOMPARE(q.index(), 1);
+    }
+    void playNextAndRemove()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 0);
+        q.playNext(QVariantMap{{"itemId", "x"}});
+        QCOMPARE(id(q.next(false)), QString("x"));
+        q.removeAt(0);   // remove "a" before the cursor
+        QCOMPARE(id(q.current()), QString("x"));
+    }
+};
+
+QTEST_MAIN(QueueTest)
+#include "test_queue.moc"

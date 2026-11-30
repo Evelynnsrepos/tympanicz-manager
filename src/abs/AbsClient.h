@@ -20,6 +20,7 @@ class AbsClient : public QObject
     Q_PROPERTY(QString username READ username NOTIFY sessionChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QVariantList libraries READ libraries NOTIFY librariesChanged)
+    Q_PROPERTY(QVariantList accounts READ accounts NOTIFY sessionChanged)   // [{server, username, current}]
 
 public:
     explicit AbsClient(QObject *parent = nullptr);
@@ -39,6 +40,8 @@ public:
     Q_INVOKABLE void login(const QString &server, const QString &username, const QString &password);
     Q_INVOKABLE void logout();
     Q_INVOKABLE void restoreSession();             // reuse the saved token, if any
+    Q_INVOKABLE void switchAccount(int index);     // index into accounts
+    QVariantList accounts() const;
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchItems(const QString &libraryId);
     Q_INVOKABLE void fetchShelves(const QString &libraryId);
@@ -85,6 +88,7 @@ private:
     void request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
                  Handler onOk, ErrorHandler onError = {});
     void applyUser(const QVariantMap &user);
+    void authorize();
     void setError(const QString &e);
     void setOnline(bool on);
     void saveSession() const;

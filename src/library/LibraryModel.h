@@ -16,6 +16,9 @@ class LibraryModel : public QAbstractListModel
     Q_PROPERTY(QString sortBy READ sortBy WRITE setSortBy NOTIFY sortByChanged)   // title|author|series|added
     Q_PROPERTY(bool downloadedOnly READ downloadedOnly WRITE setDownloadedOnly NOTIFY downloadedOnlyChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    // Browse mode: show only items whose groupField (author|series|narrator|genre) contains groupValue.
+    Q_PROPERTY(QString groupField READ groupField WRITE setGroupField NOTIFY groupChanged)
+    Q_PROPERTY(QString groupValue READ groupValue WRITE setGroupValue NOTIFY groupChanged)
 
 public:
     enum Role { IdRole = Qt::UserRole + 1, TitleRole, AuthorRole, SeriesRole, NarratorRole, CoverRole,
@@ -41,8 +44,19 @@ public:
     // Used offline: show items from the local cache instead of the server list.
     void setItems(const QVariantList &items);
 
+    QString groupField() const { return m_groupField; }
+    void setGroupField(const QString &f);
+    QString groupValue() const { return m_groupValue; }
+    void setGroupValue(const QString &v);
+    // All values of a field with item counts and a sample item: [{name, count, itemId}], sorted by name.
+    Q_INVOKABLE QVariantList groups(const QString &field) const;
+    // Names an item has for a field; series names have their "#n" sequence removed.
+    QStringList namesFor(const QVariantMap &item, const QString &which) const;
+
     Q_INVOKABLE void reload();
     Q_INVOKABLE QVariantMap get(int row) const;
+    // Visible rows as queue entries [{itemId, episodeId, title, author}], for "play all".
+    Q_INVOKABLE QVariantList entries() const;
 
 signals:
     void libraryIdChanged();
@@ -50,6 +64,7 @@ signals:
     void sortByChanged();
     void downloadedOnlyChanged();
     void countChanged();
+    void groupChanged();
 
 public slots:
     void refreshState();   // progress or downloads changed: repaint without refetching
@@ -59,7 +74,7 @@ private:
     QString field(const QVariantMap &item, const char *key) const;
 
     AbsClient *m_abs;
-    QString m_libraryId, m_filter, m_sortBy = "title";
+    QString m_libraryId, m_filter, m_sortBy = "title", m_groupField, m_groupValue;
     bool m_downloadedOnly = false;
     QVariantList m_all;
     QList<QVariantMap> m_rows;

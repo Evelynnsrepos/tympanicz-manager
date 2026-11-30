@@ -21,8 +21,8 @@ Item {
 
             Text { text: "Tympanicz"; color: Theme.accent; font.pixelSize: Theme.fontSize * 2; font.bold: true }
             Text { text: qsTr("Sign in to your Audiobookshelf server"); color: Theme.textMuted; font.pixelSize: Theme.fontSize }
-            TField { id: server; Layout.fillWidth: true; placeholderText: "https://abs.example.com"; text: Abs.serverUrl; inputMethodHints: Qt.ImhUrlCharactersOnly }
-            TField { id: user; Layout.fillWidth: true; placeholderText: qsTr("Username"); text: Abs.username }
+            TField { id: server; Layout.fillWidth: true; placeholderText: "https://abs.example.com"; text: App.addingAccount ? "" : Abs.serverUrl; inputMethodHints: Qt.ImhUrlCharactersOnly }
+            TField { id: user; Layout.fillWidth: true; placeholderText: qsTr("Username"); text: App.addingAccount ? "" : Abs.username }
             TField { id: pass; Layout.fillWidth: true; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: go.clicked() }
             Text { visible: Abs.error.length > 0; text: Abs.error; color: "#ff6b6b"; wrapMode: Text.Wrap; Layout.fillWidth: true }
             TButton {
@@ -32,6 +32,12 @@ Item {
                 enabled: !Abs.busy && server.text.length > 0 && user.text.length > 0
                 text: Abs.busy ? qsTr("Signing in…") : qsTr("Sign in")
                 onClicked: Abs.login(server.text, user.text, pass.text)
+            }
+            TButton {
+                Layout.fillWidth: true
+                visible: App.addingAccount
+                text: qsTr("Cancel")
+                onClicked: App.addingAccount = false
             }
         }
     }

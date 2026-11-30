@@ -100,6 +100,7 @@ Popup {
                 Layout.topMargin: Theme.spacing
                 TButton { text: qsTr("Chapters"); primary: lists.currentIndex === 0; onClicked: lists.currentIndex = 0 }
                 TButton { text: qsTr("Bookmarks"); primary: lists.currentIndex === 1; onClicked: lists.currentIndex = 1 }
+                TButton { text: qsTr("Queue"); primary: lists.currentIndex === 2; onClicked: lists.currentIndex = 2 }
                 Item { Layout.fillWidth: true }
                 TButton {
                     text: qsTr("+ Bookmark")
@@ -147,6 +148,30 @@ Popup {
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
                 }
                 Text { anchors.centerIn: parent; visible: marks.count === 0; text: qsTr("No bookmarks yet"); color: Theme.textMuted }
+            }
+            ListView {
+                id: queueList
+                clip: true
+                model: Queue.entries
+                delegate: ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    onClicked: App.playQueuePosition(index)
+                    contentItem: RowLayout {
+                        Text { text: (index + 1) + "."; color: Theme.textMuted }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.title + (modelData.author ? " – " + modelData.author : "")
+                            color: index === Queue.index ? Theme.accent : Theme.text
+                            elide: Text.ElideRight
+                        }
+                        IconButton { glyph: "↑"; visible: index > 0; onClicked: Queue.move(index, index - 1) }
+                        IconButton { glyph: "✕"; onClicked: Queue.removeAt(index) }
+                    }
+                    background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
+                }
+                Text { anchors.centerIn: parent; visible: queueList.count === 0; text: qsTr("Queue is empty"); color: Theme.textMuted }
             }
             }
         }

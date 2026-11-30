@@ -52,7 +52,7 @@ ApplicationWindow {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: Abs.loggedIn || root.uiTest ? shell : login
+        sourceComponent: (Abs.loggedIn && !App.addingAccount) || root.uiTest ? shell : login
     }
     Component { id: login; LoginPage {} }
     Component { id: shell; DesktopShell {} }

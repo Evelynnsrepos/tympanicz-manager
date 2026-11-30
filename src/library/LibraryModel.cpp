@@ -4,6 +4,8 @@
 
 #include "abs/AbsClient.h"
 
+#include <QRegularExpression>
+
 #include <algorithm>
 #include <utility>
 
@@ -56,6 +58,57 @@ void LibraryModel::setSortBy(const QString &s)
     rebuild();
 }
 
+void LibraryModel::setGroupField(const QString &f)
+{
+    if (f == m_groupField)
+        return;
+    m_groupField = f;
+    m_groupValue.clear();
+    emit groupChanged();
+    rebuild();
+}
+
+void LibraryModel::setGroupValue(const QString &v)
+{
+    if (v == m_groupValue)
+        return;
+    m_groupValue = v;
+    emit groupChanged();
+    rebuild();
+}
+
+QStringList LibraryModel::namesFor(const QVariantMap &item, const QString &which) const
+{
+    if (which == "genre")
+        return item.value("media").toMap().value("metadata").toMap().value("genres").toStringList();
+    static const QRegularExpression seq(R"(\s+#[\d.]+$)");
+    QStringList out;
+    for (QString n : field(item, which.toLatin1().constData()).split(", ", Qt::SkipEmptyParts)) {
+        if (which == "series")
+            n.remove(seq);
+        out.append(n.trimmed());
+    }
+    return out;
+}
+
+QVariantList LibraryModel::groups(const QString &field) const
+{
+    QMap<QString, QVariantMap> byName;   // QMap keeps names sorted
+    for (const QVariant &v : m_all) {
+        const QVariantMap item = v.toMap();
+        for (const QString &n : namesFor(item, field)) {
+            QVariantMap &g = byName[n];
+            if (g.isEmpty())
+                g = {{"name", n}, {"count", 0}, {"itemId", item.value("id")}};
+            g["count"] = g["count"].toInt() + 1;
+        }
+    }
+    QVariantList out;
+    for (const QVariantMap &g : byName)
+        out.append(g);
+    return out;
+}
+
 void LibraryModel::setDownloadedOnly(bool on)
 {
     if (on == m_downloadedOnly)
@@ -87,6 +140,9 @@ void LibraryModel::rebuild()
     const QString needle = m_filter.trimmed();
     for (const QVariant &v : std::as_const(m_all)) {
         const QVariantMap item = v.toMap();
+        if (!m_groupField.isEmpty() && !m_groupValue.isEmpty()
+            && !namesFor(item, m_groupField).contains(m_groupValue))
+            continue;
         if (m_downloadedOnly && !(m_isDownloaded && m_isDownloaded(item.value("id").toString())))
             continue;
         if (!needle.isEmpty()) {
@@ -98,6 +154,22 @@ void LibraryModel::rebuild()
         m_rows.append(item);
     }
     const QString key = m_sortBy;
+    if (m_groupField == "series" && !m_groupValue.isEmpty()) {
+        // Inside a series, order by the book's number in that series ("Name #3").
+        auto number = [&](const QVariantMap &it) {
+            static const QRegularExpression re(R"(#([\d.]+))");
+            for (const QString &part : field(it, "series").split(", "))
+                if (part.startsWith(m_groupValue))
+                    return re.match(part).captured(1).toDouble();
+            return 0.0;
+        };
+        std::stable_sort(m_rows.begin(), m_rows.end(), [&](const QVariantMap &a, const QVariantMap &b) {
+            return number(a) < number(b);
+        });
+        endResetModel();
+        emit countChanged();
+        return;
+    }
     std::stable_sort(m_rows.begin(), m_rows.end(), [&](const QVariantMap &a, const QVariantMap &b) {
         if (key == "added")
             return a.value("addedAt").toLongLong() > b.value("addedAt").toLongLong();
@@ -165,4 +237,13 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
 QVariantMap LibraryModel::get(int row) const
 {
     return row >= 0 && row < m_rows.size() ? m_rows.at(row) : QVariantMap();
+}
+
+QVariantList LibraryModel::entries() const
+{
+    QVariantList out;
+    for (const QVariantMap &item : m_rows)
+        out.append(QVariantMap{{"itemId", item.value("id")}, {"episodeId", QString()},
+                               {"title", field(item, "title")}, {"author", field(item, "author")}});
+    return out;
 }

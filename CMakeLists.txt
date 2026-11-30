@@ -5,18 +5,20 @@ project(tympanicz VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Multimedia Network)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Multimedia Network Widgets)
 qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
+    src/app/Tray.h src/app/Tray.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
+    src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -50,6 +52,7 @@ qt_add_qml_module(tympanicz
         themes/amoled.json
         themes/system.json
         themes/glass.json
+        packaging/linux/io.github.evelynnsrepos.tympanicz.svg
 )
 
 # A macOS .app bundle also avoids the "tympanicz" binary clashing with the "Tympanicz/" QML
@@ -62,7 +65,7 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
 endif()
 target_include_directories(tympanicz PRIVATE src)
-target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network)
+target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
 option(TYMPANICZ_TESTS "Build unit tests" OFF)
 if(TYMPANICZ_TESTS)
@@ -74,6 +77,10 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_theme PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME test_theme COMMAND test_theme)
     set_tests_properties(test_theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_queue tests/test_queue.cpp src/player/PlaybackQueue.cpp)
+    target_include_directories(test_queue PRIVATE src)
+    target_link_libraries(test_queue PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_queue COMMAND test_queue)
 endif()
 
 include(GNUInstallDirs)

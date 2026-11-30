@@ -35,11 +35,20 @@ Rectangle {
                 elide: Text.ElideRight
             }
         }
+        IconButton { glyph: "⤮"; tip: qsTr("Shuffle"); opacity: Queue.shuffle ? 1 : 0.45; onClicked: Queue.shuffle = !Queue.shuffle }
+        IconButton { glyph: "⇤"; tip: qsTr("Previous in queue"); onClicked: App.previousInQueue() }
         IconButton { glyph: "⏮"; tip: qsTr("Previous chapter"); onClicked: Player.previousChapter() }
         IconButton { glyph: "↺"; tip: qsTr("Back %1 s").arg(Player.skipBackSeconds); onClicked: Player.skipBack() }
         IconButton { big: true; glyph: Player.playing ? "⏸" : "▶"; onClicked: Player.toggle() }
         IconButton { glyph: "↻"; tip: qsTr("Forward %1 s").arg(Player.skipForwardSeconds); onClicked: Player.skipForward() }
         IconButton { glyph: "⏭"; tip: qsTr("Next chapter"); onClicked: Player.nextChapter() }
+        IconButton { glyph: "⇥"; tip: qsTr("Next in queue"); onClicked: App.nextInQueue() }
+        IconButton {
+            glyph: Queue.repeat === "one" ? "🔂" : "🔁"
+            tip: Queue.repeat === "off" ? qsTr("Repeat: off") : Queue.repeat === "all" ? qsTr("Repeat: all") : qsTr("Repeat: one")
+            opacity: Queue.repeat === "off" ? 0.45 : 1
+            onClicked: Queue.cycleRepeat()
+        }
 
         ColumnLayout {
             Layout.fillWidth: true

@@ -1,0 +1,56 @@
+// PlaybackQueue: what plays next. Holds items/episodes in order, a cursor, shuffle and
+// repeat (off | all | one). AppContext asks it for the next entry when an item finishes.
+#pragma once
+
+#include <QObject>
+#include <QVariantList>
+
+class PlaybackQueue : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList entries READ entries NOTIFY changed)   // [{itemId, episodeId, title, author}] in play order
+    Q_PROPERTY(int index READ index NOTIFY changed)                // position of the current entry, -1 if none
+    Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY changed)
+    Q_PROPERTY(QString repeat READ repeat WRITE setRepeat NOTIFY changed)
+
+public:
+    explicit PlaybackQueue(QObject *parent = nullptr);
+
+    QVariantList entries() const;
+    int index() const { return m_pos; }
+    bool shuffle() const { return m_shuffle; }
+    void setShuffle(bool on);
+    QString repeat() const { return m_repeat; }
+    void setRepeat(const QString &mode);
+
+    // Replace the queue and start at `start` (index into list).
+    Q_INVOKABLE void setList(const QVariantList &list, int start = 0);
+    Q_INVOKABLE void add(const QVariantMap &entry);        // to the end
+    Q_INVOKABLE void playNext(const QVariantMap &entry);   // right after the current one
+    Q_INVOKABLE void removeAt(int position);
+    Q_INVOKABLE void move(int from, int to);
+    Q_INVOKABLE void clear();
+    Q_INVOKABLE QVariantMap jumpTo(int position);          // returns the entry to play
+    Q_INVOKABLE void cycleRepeat();                        // off -> all -> one -> off
+
+    QVariantMap current() const;
+    // Called when the current entry finished (auto=true) or the user pressed next/previous.
+    // Returns the entry to play, or an empty map to stop.
+    QVariantMap next(bool automatic);
+    QVariantMap previous();
+    // Keep the cursor in sync when something is played directly (not from the queue).
+    void markPlaying(const QString &itemId, const QString &episodeId);
+
+signals:
+    void changed();
+
+private:
+    void reshuffle();
+    void save() const;
+
+    QVariantList m_items;   // insertion order
+    QList<int> m_order;     // play order: indices into m_items
+    int m_pos = -1;         // index into m_order
+    bool m_shuffle = false;
+    QString m_repeat = "off";
+};

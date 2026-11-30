@@ -1,6 +1,6 @@
 // Application entry point: creates the Qt app and AppContext (which builds all modules),
 // exposes them to QML and loads the UI.
-#include <QGuiApplication>
+#include <QApplication>  // widgets app: needed for the system tray menu
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -9,7 +9,7 @@
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setApplicationName("Tympanicz");
     app.setOrganizationName("tympanicz");
     app.setDesktopFileName("io.github.evelynnsrepos.tympanicz");

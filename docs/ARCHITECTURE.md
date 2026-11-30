@@ -32,10 +32,10 @@ Arrows point down only. A lower module never includes a higher one.
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
-| player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue`, shuffle/repeat, speed, `SleepTimer`, trims, media keys/MPRIS | step 2 / 4 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | ebook | `src/ebook/` | EPUB/PDF rendering and reading position | step 4 |
-| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML | step 1 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray) | step 1 |
 
 QML:
 

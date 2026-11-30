@@ -1,0 +1,200 @@
+// PlaybackQueue implementation: play order with optional shuffle (current entry stays first),
+// repeat modes, queue edits that keep the cursor on the same entry, persistence in QSettings.
+#include "PlaybackQueue.h"
+
+#include <QRandomGenerator>
+#include <QSettings>
+#include <algorithm>
+
+PlaybackQueue::PlaybackQueue(QObject *parent) : QObject(parent)
+{
+    QSettings s;
+    m_items = s.value("queue/items").toList();
+    m_shuffle = s.value("queue/shuffle", false).toBool();
+    m_repeat = s.value("queue/repeat", "off").toString();
+    for (int i = 0; i < m_items.size(); ++i)
+        m_order.append(i);
+    m_pos = m_items.isEmpty() ? -1 : qBound(0, s.value("queue/pos", 0).toInt(), int(m_items.size()) - 1);
+}
+
+QVariantList PlaybackQueue::entries() const
+{
+    QVariantList out;
+    for (int i : m_order)
+        out.append(m_items[i]);
+    return out;
+}
+
+QVariantMap PlaybackQueue::current() const
+{
+    return m_pos >= 0 && m_pos < m_order.size() ? m_items[m_order[m_pos]].toMap() : QVariantMap();
+}
+
+void PlaybackQueue::setList(const QVariantList &list, int start)
+{
+    m_items = list;
+    m_order.clear();
+    for (int i = 0; i < m_items.size(); ++i)
+        m_order.append(i);
+    m_pos = m_items.isEmpty() ? -1 : qBound(0, start, int(m_items.size()) - 1);
+    if (m_shuffle)
+        reshuffle();
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::add(const QVariantMap &entry)
+{
+    m_items.append(entry);
+    m_order.append(int(m_items.size()) - 1);
+    if (m_pos < 0)
+        m_pos = 0;
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::playNext(const QVariantMap &entry)
+{
+    m_items.append(entry);
+    m_order.insert(m_pos + 1, int(m_items.size()) - 1);
+    if (m_pos < 0)
+        m_pos = 0;
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::removeAt(int position)
+{
+    if (position < 0 || position >= m_order.size())
+        return;
+    const int item = m_order.takeAt(position);
+    m_items.removeAt(item);
+    for (int &i : m_order)
+        if (i > item)
+            --i;
+    if (position < m_pos || m_pos >= m_order.size())
+        --m_pos;
+    if (m_order.isEmpty())
+        m_pos = -1;
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::move(int from, int to)
+{
+    if (from < 0 || to < 0 || from >= m_order.size() || to >= m_order.size() || from == to)
+        return;
+    const int cur = m_pos >= 0 ? m_order[m_pos] : -1;
+    m_order.move(from, to);
+    m_pos = int(m_order.indexOf(cur));
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::clear() { setList({}); }
+
+QVariantMap PlaybackQueue::jumpTo(int position)
+{
+    if (position < 0 || position >= m_order.size())
+        return {};
+    m_pos = position;
+    save();
+    emit changed();
+    return current();
+}
+
+QVariantMap PlaybackQueue::next(bool automatic)
+{
+    if (m_order.isEmpty())
+        return {};
+    if (automatic && m_repeat == "one")
+        return current();
+    if (m_pos + 1 < m_order.size()) {
+        ++m_pos;
+    } else if (m_repeat == "all") {
+        m_pos = 0;
+        if (m_shuffle)
+            reshuffle();
+    } else {
+        return {};
+    }
+    save();
+    emit changed();
+    return current();
+}
+
+QVariantMap PlaybackQueue::previous()
+{
+    if (m_order.isEmpty())
+        return {};
+    m_pos = m_pos > 0 ? m_pos - 1 : (m_repeat == "all" ? int(m_order.size()) - 1 : 0);
+    save();
+    emit changed();
+    return current();
+}
+
+void PlaybackQueue::markPlaying(const QString &itemId, const QString &episodeId)
+{
+    for (int p = 0; p < m_order.size(); ++p) {
+        const QVariantMap e = m_items[m_order[p]].toMap();
+        if (e.value("itemId").toString() == itemId && e.value("episodeId").toString() == episodeId) {
+            if (p != m_pos) {
+                m_pos = p;
+                save();
+                emit changed();
+            }
+            return;
+        }
+    }
+}
+
+void PlaybackQueue::setShuffle(bool on)
+{
+    if (on == m_shuffle)
+        return;
+    m_shuffle = on;
+    const int cur = m_pos >= 0 ? m_order[m_pos] : -1;
+    if (on) {
+        reshuffle();
+    } else {
+        std::sort(m_order.begin(), m_order.end());
+        m_pos = cur >= 0 ? int(m_order.indexOf(cur)) : -1;
+    }
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::reshuffle()
+{
+    // The current entry moves to the front so shuffling never interrupts what's playing.
+    const int cur = m_pos >= 0 && m_pos < m_order.size() ? m_order[m_pos] : -1;
+    std::shuffle(m_order.begin(), m_order.end(), *QRandomGenerator::global());
+    if (cur >= 0) {
+        m_order.removeOne(cur);
+        m_order.prepend(cur);
+        m_pos = 0;
+    }
+}
+
+void PlaybackQueue::setRepeat(const QString &mode)
+{
+    if (mode != "off" && mode != "all" && mode != "one")
+        return;
+    m_repeat = mode;
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::cycleRepeat()
+{
+    setRepeat(m_repeat == "off" ? "all" : m_repeat == "all" ? "one" : "off");
+}
+
+void PlaybackQueue::save() const
+{
+    QSettings s;
+    s.setValue("queue/items", entries());   // saved in play order
+    s.setValue("queue/pos", m_pos);
+    s.setValue("queue/shuffle", m_shuffle);
+    s.setValue("queue/repeat", m_repeat);
+}

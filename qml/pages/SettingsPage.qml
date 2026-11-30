@@ -48,6 +48,14 @@ ScrollView {
             SpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: Player.sleep.fadeSeconds = value }
         }
 
+        CheckBox {
+            visible: Tray.available
+            text: qsTr("Keep playing in the system tray when the window is closed")
+            checked: Tray.closeToTray
+            onToggled: Tray.closeToTray = checked
+            contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
+        }
+
         Heading { text: qsTr("Downloads") }
         RowLayout {
             Label2 { text: qsTr("Storage limit (MB, 0 = none)") }
@@ -60,8 +68,17 @@ ScrollView {
             contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
         }
 
-        Heading { text: qsTr("Account") }
-        Text { text: Abs.username + " @ " + Abs.serverUrl; color: Theme.textMuted }
-        TButton { text: qsTr("Sign out"); onClicked: { Player.stop(); Abs.logout() } }
+        Heading { text: qsTr("Accounts") }
+        Repeater {
+            model: Abs.accounts
+            RowLayout {
+                required property var modelData
+                required property int index
+                Text { text: modelData.username + " @ " + modelData.server; color: modelData.current ? Theme.accent : Theme.text; Layout.fillWidth: true; elide: Text.ElideRight }
+                TButton { text: qsTr("Switch"); visible: !modelData.current; onClicked: Abs.switchAccount(index) }
+                TButton { text: qsTr("Sign out"); visible: modelData.current; onClicked: { Player.stop(); Abs.logout() } }
+            }
+        }
+        TButton { text: qsTr("Add another account"); onClicked: App.addingAccount = true }
     }
 }

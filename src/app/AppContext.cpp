@@ -8,6 +8,8 @@
 #include "player/PlayerEngine.h"
 #include "sync/ProgressSync.h"
 #include "theme/ThemeEngine.h"
+#include "Tray.h"
+#include "player/PlaybackQueue.h"
 #ifdef TYMPANICZ_MPRIS
 #include "player/Mpris.h"
 #endif
@@ -27,6 +29,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_library = new LibraryModel(m_abs, this);
     m_player = new PlayerEngine(this);
     m_theme = new ThemeEngine(this);
+    m_tray = new Tray(m_player, this);
+    m_queue = new PlaybackQueue(this);
 
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
@@ -44,11 +48,33 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
 
     connect(m_player, &PlayerEngine::itemChanged, this, [this] { m_theme->setCoverImage(m_player->cover()); });
+    connect(m_player, &PlayerEngine::finished, this, [this] {
+        const QVariantMap next = m_queue->next(true);
+        if (!next.isEmpty())
+            playEntry(next);
+    });
+    connect(m_abs, &AbsClient::sessionChanged, this, [this] {
+        const QString key = m_abs->serverUrl() + '|' + m_abs->username();
+        if (key == m_sessionKey)
+            return;
+        m_sessionKey = key;
+        m_addingAccount = false;
+        emit addingAccountChanged();
+        m_player->stop();
+        m_library->setLibraryId({});   // librariesChanged picks the new account's library
+    });
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
     connect(m_abs, &AbsClient::librariesChanged, this, [this] {
         const QVariantList libs = m_abs->libraries();
-        if (!libs.isEmpty() && m_library->libraryId().isEmpty())
-            m_library->setLibraryId(QSettings().value("library/last", libs.first().toMap().value("id")).toString());
+        if (libs.isEmpty() || !m_library->libraryId().isEmpty())
+            return;
+        // Reopen the last library, if it belongs to this account.
+        const QString last = QSettings().value("library/last").toString();
+        QString pick = libs.first().toMap().value("id").toString();
+        for (const QVariant &l : libs)
+            if (l.toMap().value("id").toString() == last)
+                pick = last;
+        m_library->setLibraryId(pick);
     });
     connect(m_library, &LibraryModel::libraryIdChanged, this, [this] {
         QSettings().setValue("library/last", m_library->libraryId());
@@ -75,6 +101,8 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Downloads", m_downloads);
     ctx->setContextProperty("Sync", m_sync);
     ctx->setContextProperty("Theme", m_theme);
+    ctx->setContextProperty("Tray", m_tray);
+    ctx->setContextProperty("Queue", m_queue);
 }
 
 void AppContext::useOfflineLibrary()
@@ -91,7 +119,7 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
     QVariantMap local = m_downloads->localInfo(itemId, episodeId);
     if (!local.isEmpty()) {
         local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
-        m_player->load(local);
+        loadAndTrack(local);
         return;
     }
     m_abs->startPlayback(itemId, episodeId);
@@ -113,7 +141,65 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"cover", m_abs->coverUrl(itemId)}, {"duration", session.value("duration")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
+    loadAndTrack(info);
+}
+
+void AppContext::loadAndTrack(const QVariantMap &info)
+{
     m_player->load(info);
+    const QString itemId = info.value("itemId").toString(), episodeId = info.value("episodeId").toString();
+    const QVariantMap cur = m_queue->current();
+    if (cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId)
+        return;
+    m_queue->markPlaying(itemId, episodeId);
+    if (m_queue->current().value("itemId") != itemId) {
+        // Played directly from the library: slot it in after the current entry.
+        const QVariantMap entry{{"itemId", itemId}, {"episodeId", episodeId},
+                                {"title", info.value("title")}, {"author", info.value("author")}};
+        if (m_queue->index() < 0) {
+            m_queue->add(entry);
+        } else {
+            m_queue->playNext(entry);
+            m_queue->next(false);
+        }
+    }
+}
+
+void AppContext::playEntry(const QVariantMap &entry)
+{
+    playItem(entry.value("itemId").toString(), entry.value("episodeId").toString());
+}
+
+void AppContext::playList(const QVariantList &entries, int start)
+{
+    m_queue->setList(entries, start);
+    playEntry(m_queue->current());
+}
+
+void AppContext::playQueuePosition(int position)
+{
+    const QVariantMap e = m_queue->jumpTo(position);
+    if (!e.isEmpty())
+        playEntry(e);
+}
+
+void AppContext::nextInQueue()
+{
+    const QVariantMap e = m_queue->next(false);
+    if (!e.isEmpty())
+        playEntry(e);
+}
+
+void AppContext::previousInQueue()
+{
+    // Restart the current item if we're more than 5 s in, like every music player.
+    if (m_player->position() > 5) {
+        m_player->seek(0);
+        return;
+    }
+    const QVariantMap e = m_queue->previous();
+    if (!e.isEmpty())
+        playEntry(e);
 }
 
 QString AppContext::formatTime(double seconds) const

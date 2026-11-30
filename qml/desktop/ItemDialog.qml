@@ -36,6 +36,9 @@ Popup {
         function onDownloadsChanged() { dlg.downloadsRevision++ }
         function onQueueChanged() { dlg.downloadsRevision++ }
     }
+    function entry(ep, title) {
+        return { itemId: itemId, episodeId: ep, title: title || meta.title || "", author: meta.authorName || meta.author || meta.title || "" }
+    }
     function downloaded(ep) { return downloadsRevision >= 0 && Downloads.isDownloaded(itemId, ep) }
     function queued(ep) { return downloadsRevision >= 0 && Downloads.isQueued(itemId, ep) }
 
@@ -57,6 +60,12 @@ Popup {
                 visible: !dlg.isPodcast
                 text: qsTr("Play")
                 onClicked: { App.playItem(dlg.itemId, ""); dlg.close() }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !dlg.isPodcast
+                TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: Queue.playNext(dlg.entry("")) }
+                TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry("")) }
             }
             TButton {
                 Layout.fillWidth: true
@@ -113,6 +122,7 @@ Popup {
                     width: ListView.view.width
                     Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
                     IconButton { glyph: "▶"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
+                    IconButton { glyph: "+"; tip: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry(modelData.id, modelData.title)) }
                     IconButton {
                         glyph: dlg.downloaded(modelData.id) ? "✕" : "↓"
                         tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")

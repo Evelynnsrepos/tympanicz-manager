@@ -11,9 +11,10 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 
 ## Step 2: Core player (Linux desktop first)
 - [x] Log in to Audiobookshelf (remembers session)
-- [ ] Multiple servers and users
+- [x] Multiple servers and users (switch in Settings)
 - [x] Browse libraries; search title/author/series/narrator; sort by title, author, series, recently added
-- [ ] Browse by genre and collection; author and series pages
+- [x] Browse by author, series (in series order), narrator and genre
+- [ ] Collections
 - [x] Stream audiobooks and podcasts
 - [x] Two-way progress sync; "continue listening" and other home shelves
 - [x] Offline downloads: queue, storage limit, auto-delete when finished
@@ -24,7 +25,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] Shake to extend sleep timer (mobile)
 - [x] Bookmarks (synced with the server)
 - [x] Media keys and desktop media widgets via MPRIS (Linux); player bar
-- [ ] System tray; media keys on Windows/macOS
+- [x] System tray with controls; keep playing in tray when closed
+- [ ] Media keys on Windows/macOS
 
 ## Step 3: Themes and mobile
 - [x] Follow system Qt/GTK theme (live), or use a custom theme
@@ -43,8 +45,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 
 ## Step 4: Replace Spotify and Audible
 - [ ] Ebook reader (EPUB, PDF) with progress sync, fonts, themes
-- [ ] Music: albums, artists, playlists, queue
-- [ ] Shuffle, repeat one, repeat all
+- [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
+- [ ] Music: albums, artists, playlists
+- [x] Shuffle, repeat one, repeat all
 - [ ] Gapless playback and crossfade
 - [ ] Equalizer
 - [ ] Smart playlists (recently added, most played, ...)

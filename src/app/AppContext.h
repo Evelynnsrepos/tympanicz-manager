@@ -12,20 +12,34 @@ class PlayerEngine;
 class DownloadManager;
 class ProgressSync;
 class ThemeEngine;
+class Tray;
+class PlaybackQueue;
 
 class AppContext : public QObject
 {
     Q_OBJECT
+    // True while the user is signing in to an additional account (shows the login page).
+    Q_PROPERTY(bool addingAccount MEMBER m_addingAccount NOTIFY addingAccountChanged)
 public:
     explicit AppContext(QObject *parent = nullptr);
     void expose(QQmlContext *ctx);
 
     Q_INVOKABLE void playItem(const QString &itemId, const QString &episodeId = {});
+    // Replace the queue with entries [{itemId, episodeId, title, author}] and play entries[start].
+    Q_INVOKABLE void playList(const QVariantList &entries, int start = 0);
+    Q_INVOKABLE void playQueuePosition(int position);
+    Q_INVOKABLE void nextInQueue();
+    Q_INVOKABLE void previousInQueue();
     Q_INVOKABLE QString formatTime(double seconds) const;
+
+signals:
+    void addingAccountChanged();
 
 private:
     void playFromSession(const QVariantMap &session);
     void useOfflineLibrary();
+    void playEntry(const QVariantMap &entry);
+    void loadAndTrack(const QVariantMap &info);   // load into the player and keep the queue in sync
 
     AbsClient *m_abs;
     LibraryModel *m_library;
@@ -33,4 +47,8 @@ private:
     DownloadManager *m_downloads;
     ProgressSync *m_sync;
     ThemeEngine *m_theme;
+    Tray *m_tray;
+    PlaybackQueue *m_queue;
+    bool m_addingAccount = false;
+    QString m_sessionKey;   // server + user of the active account
 };

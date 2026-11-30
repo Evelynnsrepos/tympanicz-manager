@@ -61,6 +61,8 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
         url.chop(1);
     if (!url.startsWith("http"))
         url.prepend("https://");
+    // Keep the current account usable if this login (e.g. adding a second account) fails.
+    const QString prevServer = m_server, prevUser = m_username, prevToken = m_token;
     m_server = url;
     m_token.clear();
     setError({});
@@ -70,13 +72,16 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
         m_username = username;
         applyUser(doc.object().value("user").toObject().toVariantMap());
         if (m_token.isEmpty()) {
+            m_server = prevServer; m_username = prevUser; m_token = prevToken;
             setError(tr("Server did not return a token"));
             return;
         }
+        m_libraries.clear();
         saveSession();
         emit sessionChanged();
         fetchLibraries();
     }, [=](int status, const QString &msg) {
+        m_server = prevServer; m_username = prevUser; m_token = prevToken;
         setError(status == 401 ? tr("Wrong username or password")
                  : status == 0 ? tr("Could not reach %1").arg(url) : msg);
     });
@@ -87,8 +92,42 @@ void AbsClient::restoreSession()
     QSettings s;
     m_server = s.value("abs/server").toString();
     m_username = s.value("abs/username").toString();
-    // shortcut: token stored in QSettings; move to OS keychain (QtKeychain) before public release.
+    // shortcut: tokens stored in QSettings; move to OS keychain (QtKeychain) before public release.
     m_token = s.value("abs/token").toString();
+    authorize();
+}
+
+QVariantList AbsClient::accounts() const
+{
+    QVariantList out;
+    for (const QVariant &v : QSettings().value("abs/accounts").toList()) {
+        QVariantMap a = v.toMap();
+        a.remove("token");   // never hand tokens to QML
+        a.insert("current", a.value("server") == m_server && a.value("username") == m_username && loggedIn());
+        out.append(a);
+    }
+    return out;
+}
+
+void AbsClient::switchAccount(int index)
+{
+    const QVariantList list = QSettings().value("abs/accounts").toList();
+    if (index < 0 || index >= list.size())
+        return;
+    const QVariantMap a = list[index].toMap();
+    m_server = a.value("server").toString();
+    m_username = a.value("username").toString();
+    m_token = a.value("token").toString();
+    m_libraries.clear();
+    m_progress.clear();
+    m_bookmarks.clear();
+    emit librariesChanged();
+    saveSession();
+    authorize();
+}
+
+void AbsClient::authorize()
+{
     if (m_token.isEmpty())
         return;
     emit sessionChanged();
@@ -106,12 +145,22 @@ void AbsClient::logout()
 {
     if (!m_token.isEmpty() && m_online)
         request("POST", "/logout", {}, {}, [](int, const QString &) {});
+    // Forget this account; fall back to another saved one if there is any.
+    QSettings s;
+    QVariantList list = s.value("abs/accounts").toList();
+    list.removeIf([&](const QVariant &v) {
+        return v.toMap().value("server") == m_server && v.toMap().value("username") == m_username;
+    });
+    s.setValue("abs/accounts", list);
     m_token.clear();
     m_libraries.clear();
     m_progress.clear();
+    m_bookmarks.clear();
     saveSession();
     emit librariesChanged();
     emit sessionChanged();
+    if (!list.isEmpty())
+        switchAccount(0);
 }
 
 void AbsClient::applyUser(const QVariantMap &user)
@@ -283,4 +332,17 @@ void AbsClient::saveSession() const
     s.setValue("abs/server", m_server);
     s.setValue("abs/username", m_username);
     s.setValue("abs/token", m_token);
+    if (m_token.isEmpty())
+        return;
+    QVariantList list = s.value("abs/accounts").toList();
+    const QVariantMap me{{"server", m_server}, {"username", m_username}, {"token", m_token}};
+    bool found = false;
+    for (QVariant &v : list)
+        if (v.toMap().value("server") == m_server && v.toMap().value("username") == m_username) {
+            v = me;
+            found = true;
+        }
+    if (!found)
+        list.append(me);
+    s.setValue("abs/accounts", list);
 }
