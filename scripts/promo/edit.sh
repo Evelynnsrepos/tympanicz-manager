@@ -32,12 +32,16 @@ seg() {
     -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p "$WORK/$(printf %02d $N).mp4"
 }
 
-# card <dur> <big text> <small text> <hue>: animated gradient title card.
+# card <dur> <big text> <small text>: animated gradient title card with the app icon popping in.
+LOGO="$WORK/logo.png"
+(cd "$HERE" && python3 -c "import sys; from covers import logo; logo(180).save(sys.argv[1])" "$LOGO")
 card() {
   N=$((N + 1))
   ffmpeg -loglevel error -y -f lavfi -i "gradients=s=${CW}x${CH}:c0=0x2a1450:c1=0x7c3aed:c2=0xec4899:c3=0x0ea5e9:speed=0.06:d=$1:r=$FPS" \
-    -vf "drawtext=fontfile=$FONT:text='$2':fontcolor=white:fontsize='min(140,60+t*600)':x=(w-tw)/2:y=(h-th)/2-30:shadowcolor=black@0.4:shadowy=8,\
-drawtext=fontfile=$FONT:text='$3':fontcolor=white@0.9:fontsize=36:x=(w-tw)/2:y=(h/2)+70:alpha='min(1,max(0,(t-0.2)*4))'" \
+    -loop 1 -i "$LOGO" -filter_complex \
+    "[1:v]format=rgba,scale=w='trunc(180*min(1,0.3+t*5)/2)*2':h=-2:eval=frame[l];[0:v][l]overlay=x=(W-w)/2:y=170-h/2:shortest=1,\
+drawtext=fontfile=$FONT:text='$2':fontcolor=white:fontsize='min(130,60+t*600)':x=(w-tw)/2:y=(h-th)/2+50:shadowcolor=black@0.4:shadowy=8,\
+drawtext=fontfile=$FONT:text='$3':fontcolor=white@0.9:fontsize=34:x=(w-tw)/2:y=(h/2)+150:alpha='min(1,max(0,(t-0.2)*4))'" \
     -t "$1" -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p "$WORK/$(printf %02d $N).mp4"
 }
 
@@ -67,6 +71,6 @@ for i in $(seq 1 $((${#files[@]} - 1))); do
 done
 ffmpeg -loglevel error -y "${inputs[@]}" -filter_complex "${filter%;}" -map "[$prev]" \
   -c:v libx264 -preset slow -crf 22 -pix_fmt yuv420p -movflags +faststart "$OUT/promo.mp4"
-ffmpeg -loglevel error -y -i "$OUT/promo.mp4" -vf "fps=15,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
+ffmpeg -loglevel error -y -i "$OUT/promo.mp4" -vf "fps=12,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
   "$OUT/promo.gif"
 ls -la "$OUT"/promo.*

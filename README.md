@@ -12,7 +12,13 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 [![Flatpak](https://img.shields.io/badge/flatpak-repo-4a90d9?style=for-the-badge&logo=flathub&logoColor=white)](#-install)
 ![Platforms](https://img.shields.io/badge/linux%20·%20windows%20·%20macos%20·%20android-ec4899?style=for-the-badge)
 
-<!-- PROMO: replaced with docs/media/promo.gif once captured -->
+<br>
+
+<a href="docs/media/promo.mp4"><img src="docs/media/promo.gif" width="100%" alt="Tympanicz in action: shelves, themes switching live, the player and the phone layout"></a>
+
+<sub>▶ <a href="docs/media/promo.mp4">Watch in full quality (MP4)</a></sub>
+
+<br>
 
 [Install](#-install) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
 
@@ -72,6 +78,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - Themed EPUB reader with chapters and font size
 - Reading progress sent to your server
 - Read any EPUB aloud with offline system voices
+- Turn an EPUB into an offline audiobook (system or Piper voices)
 - Listening stats: streaks, totals, top items
 - Multiple servers and users
 
@@ -81,7 +88,28 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 ## 📸 Screenshots
 
-<!-- SCREENSHOTS: filled in from docs/media/ once captured -->
+<table>
+<tr>
+<td width="50%"><img src="docs/media/screens/home.jpg" alt="Home shelves over a wallpaper theme"><br><sub><b>Home.</b> Continue listening, recently added, discover.</sub></td>
+<td width="50%"><img src="docs/media/screens/now-playing.jpg" alt="Now playing with chapters, speed and sleep timer"><br><sub><b>Now playing.</b> Chapters, bookmarks, queue, trims, lyrics.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/library.jpg" alt="Library grid in the Ember theme"><br><sub><b>Library.</b> Search, sort and browse by author, series, narrator or genre.</sub></td>
+<td><img src="docs/media/screens/theme-editor.jpg" alt="Theme editor with a pink wallpaper theme"><br><sub><b>Theme editor.</b> Wallpaper, blur, transparency, radius, fonts, live.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/light.jpg" alt="Default light theme"><br><sub><b>Light</b>, dark and AMOLED black built in.</sub></td>
+<td><img src="docs/media/screens/stats.jpg" alt="Listening stats"><br><sub><b>Stats.</b> Totals, today, streaks and your most listened.</sub></td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/media/screens/phone-home.jpg" width="32%" alt="Phone layout: home">
+&nbsp;
+<img src="docs/media/screens/phone-player.jpg" width="32%" alt="Phone layout: player">
+</p>
+
+<sub>Screenshots use a made-up demo library. Re-record them with <code>scripts/promo/</code> (see below).</sub>
 
 ## 📦 Install
 
@@ -110,6 +138,13 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ./build/tympanicz
 ```
+
+## 🎬 Re-recording the promo
+
+The video and screenshots are made from the real app. The **Promo footage** workflow
+(`.github/workflows/promo.yml`) builds Tympanicz, runs it against a fake Audiobookshelf server with a
+generated demo library (`scripts/promo/mock_abs.py`) and records it. `scripts/promo/edit.sh` then
+cuts the montage into `docs/media/`.
 
 ## 🤝 Contributing
 

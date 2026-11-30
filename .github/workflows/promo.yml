@@ -3,9 +3,6 @@
 name: Promo footage
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/project-thread-522vu3']
-    paths: ['scripts/promo/**', '.github/workflows/promo.yml']
 
 permissions:
   contents: write

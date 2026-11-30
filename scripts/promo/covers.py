@@ -96,6 +96,18 @@ def wallpaper(hue, w=1920, h=1080, seed=0):
     return img.filter(ImageFilter.GaussianBlur(14)).resize((w, h), Image.BICUBIC)
 
 
+def logo(size=180):
+    """The app icon (packaging/linux/*.svg, headphones on a rounded square) redrawn without an SVG renderer."""
+    k = size / 128 * 4   # draw at 4x, then downscale for smooth edges
+    img = Image.new("RGBA", (int(128 * k), int(128 * k)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 128 * k, 128 * k], radius=28 * k, fill="#1e1b26")
+    d.arc([34 * k, 42 * k, 94 * k, 102 * k], 180, 360, fill="#b48cff", width=int(10 * k))
+    for x in (26, 84):
+        d.rounded_rectangle([x * k, 68 * k, (x + 18) * k, 98 * k], radius=7 * k, fill="#b48cff")
+    return img.resize((size, size), Image.LANCZOS)
+
+
 if __name__ == "__main__":   # quick visual self-check: python3 covers.py out.png
     import sys
     sheet = Image.new("RGB", (1200, 900))
@@ -104,4 +116,5 @@ if __name__ == "__main__":   # quick visual self-check: python3 covers.py out.pn
     sheet.paste(wallpaper(0.78, 600, 300), (600, 300))
     sheet.paste(wallpaper(0.55, 600, 300), (0, 600))
     sheet.paste(wallpaper(0.95, 600, 300), (600, 600))
+    sheet.paste(logo(180), (1000, 100), logo(180))
     sheet.save(sys.argv[1] if len(sys.argv) > 1 else "covers-check.png")
