@@ -53,6 +53,7 @@ cmake --build build -j
 ```
 
 Requires Qt 6.5+ with QtQuick, QtQuickControls2, QtMultimedia, QtNetwork and QtSql.
+CMake downloads QtKeychain (logins go to the OS keychain); on Linux install `libsecret-1-dev` first.
 
 Flatpak (Linux):
 
@@ -78,3 +79,11 @@ flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz \
 flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
 flatpak update   # picks up new builds
 ```
+
+## Privacy rules (GDPR / DSGVO)
+
+- Never write a token or password to QSettings or a file. Use `SecretStore` (`src/core/`).
+- No telemetry, analytics or calls to servers run by this project. The app only talks to
+  servers the user entered (Audiobookshelf, Navidrome, their own sync server) and to public
+  lookups the user turned on (lyrics, Invidious). New outgoing traffic gets listed in
+  `docs/PRIVACY.md` in the same commit.

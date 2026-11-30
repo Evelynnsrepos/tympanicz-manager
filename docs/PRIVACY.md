@@ -1,0 +1,57 @@
+# Privacy policy (draft)
+
+> Draft for the Tympanicz app. Written to match the GDPR (DSGVO). Have it checked before
+> publishing it in an app store, and fill in the contact block.
+
+**Contact (controller for this policy):** _name, postal address, email_ (required in the EU;
+for Germany also link the Impressum).
+
+## Short version
+
+Tympanicz has no central server. The project does not collect, receive or store any data about
+you. Everything the app knows stays on your device, or on servers that **you** chose and run
+(your Audiobookshelf server, your Navidrome server, and later your own Tympanicz sync server).
+There is no tracking, no analytics, no ads and no crash reporting.
+
+## What the app stores on your device
+
+| Data | Where | Why |
+|---|---|---|
+| Server address and username for each login | app settings | to reconnect |
+| Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain, Android Keystore) | to stay signed in without storing them in plain text |
+| Settings, themes, background images, trims, playback speed | app settings and app data folder | your preferences |
+| Listening progress waiting to be uploaded | app data folder | offline progress sync |
+| Downloaded books, music and ebooks | app data folder | offline playback |
+
+Signing out removes that login's token from the keychain. Uninstalling the app (and, on desktop,
+deleting its settings and data folders) removes everything else.
+
+## What leaves your device, and to whom
+
+| Recipient | When | What is sent |
+|---|---|---|
+| Your Audiobookshelf server | always, when signed in | login, playback sessions, progress, bookmarks, device name |
+| Your Navidrome server | if you add one | login, what you play |
+| LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
+| The Invidious instance you entered | when you use YouTube search | search terms, video ids; your IP address |
+| Any image link you set as a theme background | once, when set | a normal download request; your IP address |
+
+The operators of these services decide what they log. Their own privacy policies apply. The
+servers you run yourself are under your control; for them you are the controller.
+
+## Tympanicz accounts (planned)
+
+A Tympanicz account is created on your device. Its data never goes to the project. You can
+later link it to a sync server that you host yourself; the data then lives on that server.
+Export and deletion of the account are built into the app and the self-hosted server.
+
+## Your rights
+
+You have the right to access, correct, delete, restrict and port your data, to object, and to
+complain to a data protection authority (Art. 15 to 21 and 77 GDPR). Because the project holds
+no data about you, requests about a server go to whoever runs that server. The app will get an
+"export my data" and "delete all my data" button in Settings (planned, see the accounts plan).
+
+## Changes
+
+Changes to this policy are listed in the repository history of `docs/PRIVACY.md`.

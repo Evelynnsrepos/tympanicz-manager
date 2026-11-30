@@ -1,6 +1,7 @@
 // AbsClient implementation: request helper, auth flow, and the Audiobookshelf endpoints
 // (/login, /api/authorize, /api/libraries, /api/items, playback sessions, /api/me/progress).
 #include "AbsClient.h"
+#include "core/SecretStore.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -10,6 +11,36 @@
 #include <algorithm>
 
 namespace {
+// Keychain entry for one server login.
+QString secretKey(const QString &server, const QString &username)
+{
+    return "abs:" + server + '|' + username;
+}
+
+// Older builds kept tokens in QSettings. Move them into the keychain once, then drop them.
+void migratePlaintextTokens()
+{
+    QSettings s;
+    if (s.contains("abs/token")) {
+        SecretStore::write(secretKey(s.value("abs/server").toString(), s.value("abs/username").toString()),
+                           s.value("abs/token").toString());
+        s.remove("abs/token");
+    }
+    QVariantList list = s.value("abs/accounts").toList();
+    bool changed = false;
+    for (QVariant &v : list) {
+        QVariantMap a = v.toMap();
+        if (!a.contains("token"))
+            continue;
+        SecretStore::write(secretKey(a.value("server").toString(), a.value("username").toString()),
+                           a.take("token").toString());
+        v = a;
+        changed = true;
+    }
+    if (changed)
+        s.setValue("abs/accounts", list);
+}
+
 QString progressKey(const QString &itemId, const QString &episodeId)
 {
     return episodeId.isEmpty() ? itemId : itemId + '/' + episodeId;
@@ -89,11 +120,11 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
 
 void AbsClient::restoreSession()
 {
+    migratePlaintextTokens();
     QSettings s;
     m_server = s.value("abs/server").toString();
     m_username = s.value("abs/username").toString();
-    // shortcut: tokens stored in QSettings; move to OS keychain (QtKeychain) before public release.
-    m_token = s.value("abs/token").toString();
+    m_token = m_server.isEmpty() ? QString() : SecretStore::read(secretKey(m_server, m_username));
     authorize();
 }
 
@@ -102,7 +133,6 @@ QVariantList AbsClient::accounts() const
     QVariantList out;
     for (const QVariant &v : QSettings().value("abs/accounts").toList()) {
         QVariantMap a = v.toMap();
-        a.remove("token");   // never hand tokens to QML
         a.insert("current", a.value("server") == m_server && a.value("username") == m_username && loggedIn());
         out.append(a);
     }
@@ -117,7 +147,7 @@ void AbsClient::switchAccount(int index)
     const QVariantMap a = list[index].toMap();
     m_server = a.value("server").toString();
     m_username = a.value("username").toString();
-    m_token = a.value("token").toString();
+    m_token = SecretStore::read(secretKey(m_server, m_username));
     m_libraries.clear();
     m_progress.clear();
     m_bookmarks.clear();
@@ -331,11 +361,12 @@ void AbsClient::saveSession() const
     QSettings s;
     s.setValue("abs/server", m_server);
     s.setValue("abs/username", m_username);
-    s.setValue("abs/token", m_token);
+    // Empty token (logout) deletes the keychain entry.
+    SecretStore::write(secretKey(m_server, m_username), m_token);
     if (m_token.isEmpty())
         return;
     QVariantList list = s.value("abs/accounts").toList();
-    const QVariantMap me{{"server", m_server}, {"username", m_username}, {"token", m_token}};
+    const QVariantMap me{{"server", m_server}, {"username", m_username}};
     bool found = false;
     for (QVariant &v : list)
         if (v.toMap().value("server") == m_server && v.toMap().value("username") == m_username) {

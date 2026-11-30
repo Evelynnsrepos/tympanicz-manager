@@ -26,7 +26,7 @@ Arrows point down only. A lower module never includes a higher one.
 
 | Module | Folder | Owns | Status |
 |---|---|---|---|
-| core | `src/core/` | `MediaItem`, `Chapter`, `Progress`, `TrimRegion` types; `Settings` (QSettings wrapper); logging | step 2 |
+| core | `src/core/` | `SecretStore` (OS keychain via QtKeychain: every token and password goes here, never into QSettings); planned: shared types, logging | step 2 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
 | sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable) | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
@@ -69,7 +69,10 @@ One deck plays; the other is idle until a transition is needed.
 - **Progress store**: `progress.json` in the app data dir (local records + pending uploads).
 - **SQLite** (`QtSql`) for the library cache, playlists, trims and history: added in step 4.
 - **Downloads** in the app data dir under `media/<serverId>/<itemId>/`.
-- **Settings** in `QSettings`. Server tokens in the OS keychain where available.
+- **Settings** in `QSettings` (no secrets). Tokens and passwords in the OS keychain through `SecretStore`
+  (QtKeychain, fetched by CMake): libsecret/KWallet on Linux, Credential Manager on Windows,
+  Keychain on macOS/iOS, Keystore on Android. Keys look like `abs:<server>|<user>`.
+  Linux without any secret service falls back to QtKeychain's settings file.
 - **Themes** as JSON in `themes/` (built in) and the user data dir (user themes).
 
 ## Theme tokens

@@ -12,6 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
+    src/core/SecretStore.h src/core/SecretStore.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
@@ -111,6 +112,23 @@ if(NOT ZLIB_FOUND)
     add_library(ZLIB::ZLIB ALIAS zlibstatic)
 endif()
 target_link_libraries(tympanicz PRIVATE ZLIB::ZLIB)
+# Logins live in the OS keychain through QtKeychain, built from source as a static library.
+include(FetchContent)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND AND UNIX AND NOT APPLE AND NOT ANDROID)
+    pkg_check_modules(LIBSECRET QUIET libsecret-1)
+endif()
+set(LIBSECRET_SUPPORT ${LIBSECRET_FOUND} CACHE BOOL "" FORCE)   # else KWallet over D-Bus only
+set(BUILD_WITH_QT6 ON CACHE BOOL "" FORCE)
+set(BUILD_TRANSLATIONS OFF CACHE BOOL "" FORCE)
+set(BUILD_TEST_APPLICATION OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(qtkeychain
+    GIT_REPOSITORY https://github.com/frankosterfeld/qtkeychain.git
+    GIT_TAG 0.15.0
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(qtkeychain)
+target_link_libraries(tympanicz PRIVATE qt6keychain)
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
