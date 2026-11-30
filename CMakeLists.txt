@@ -71,6 +71,7 @@ qt_add_qml_module(tympanicz
 set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE
     QT_ANDROID_PACKAGE_NAME io.github.evelynnsrepos.tympanicz
     QT_ANDROID_APP_NAME Tympanicz
+    QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/packaging/android
     QT_ANDROID_VERSION_NAME ${PROJECT_VERSION})
 if(UNIX AND NOT APPLE AND NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
