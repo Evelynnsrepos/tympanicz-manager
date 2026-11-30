@@ -46,6 +46,9 @@ public:
     bool autoDeleteFinished() const { return m_autoDelete; }
     void setAutoDeleteFinished(bool on);
     QString error() const { return m_error; }
+    // Root of the offline media folders (other modules may add items there, then call scan()).
+    QString rootPath() const { return m_root.path(); }
+    void scan();
 
 signals:
     void downloadsChanged();
@@ -53,10 +56,6 @@ signals:
     void activeProgressChanged();
     void settingsChanged();
     void errorChanged();
-
-    // Root of the offline media folders (other modules may add items there, then call scan()).
-    QString rootPath() const { return m_root.path(); }
-    void scan();
 
 private:
     struct Job {
