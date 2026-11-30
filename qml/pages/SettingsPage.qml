@@ -1,7 +1,9 @@
-// SettingsPage: theme choice, playback skip amounts, download storage, account.
+// SettingsPage: theme choice, playback skip amounts, download storage, accounts, and the
+// local Tympanicz profile with GDPR export / delete-all.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import Tympanicz
 
 ScrollView {
@@ -103,5 +105,46 @@ ScrollView {
             }
         }
         TButton { text: qsTr("Add another account"); onClicked: App.addingAccount = true }
+
+        Heading { text: qsTr("Your Tympanicz profile") }
+        RowLayout {
+            Label2 { text: qsTr("Name") }
+            TField { text: Profile.name; placeholderText: qsTr("Optional"); Layout.fillWidth: true; onEditingFinished: Profile.name = text }
+        }
+        Text {
+            text: qsTr("Stored only on this device. Nothing is sent to the Tympanicz project. Profile id: %1").arg(Profile.id)
+            color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true
+        }
+        RowLayout {
+            spacing: Theme.spacing
+            TButton { text: qsTr("Export my data…"); onClicked: exportDataDialog.open() }
+            TButton { text: qsTr("Delete all my data…"); onClicked: deleteDialog.open() }
+        }
+        Text { visible: Profile.status.length > 0; text: Profile.status; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
+    }
+
+    FileDialog {
+        id: exportDataDialog
+        title: qsTr("Export my data")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: [qsTr("JSON (*.json)")]
+        onAccepted: Profile.exportData(selectedFile)
+    }
+    Dialog {
+        id: deleteDialog
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Delete all my data?")
+        standardButtons: Dialog.Cancel | Dialog.Yes
+        palette.window: Theme.surface
+        palette.windowText: Theme.text
+        Text {
+            width: 360
+            wrapMode: Text.Wrap
+            color: Theme.text
+            text: qsTr("This removes your profile, settings, themes, downloads, saved logins and unsynced progress from this device, then closes Tympanicz. Data on your servers is not touched.")
+        }
+        onAccepted: App.deleteAllData()
     }
 }

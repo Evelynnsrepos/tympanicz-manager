@@ -193,6 +193,15 @@ void AbsClient::logout()
         switchAccount(0);
 }
 
+void AbsClient::forgetAll()
+{
+    for (const QVariant &v : QSettings().value("abs/accounts").toList())
+        SecretStore::remove(secretKey(v.toMap().value("server").toString(), v.toMap().value("username").toString()));
+    SecretStore::remove(secretKey(m_server, m_username));
+    m_token.clear();
+    emit sessionChanged();
+}
+
 void AbsClient::applyUser(const QVariantMap &user)
 {
     const QString access = user.value("accessToken").toString();

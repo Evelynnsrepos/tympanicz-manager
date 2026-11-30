@@ -41,6 +41,7 @@ public:
 
     Q_INVOKABLE void login(const QString &server, const QString &username, const QString &password);
     Q_INVOKABLE void logout();
+    void forgetAll();                              // delete every saved login from the keychain
     Q_INVOKABLE void restoreSession();             // reuse the saved token, if any
     Q_INVOKABLE void switchAccount(int index);     // index into accounts
     QVariantList accounts() const;

@@ -15,11 +15,11 @@ keeps its id and data.
 ## Local profile
 
 - `profileId` is a random UUID made on first start. It never changes, also not when linked.
-- Stored as `<AppData>/profiles/<profileId>/profile.json`: display name, settings, themes,
-  trims, server list (addresses and usernames only; tokens stay in the keychain).
-- Several profiles per device (family tablet). No email, no real name needed.
-- Settings page gets "Export my data" (zip of the profile folder, no secrets) and
-  "Delete all my data" (profile folder, settings and its keychain entries).
+- Stored in QSettings under `profile/` (id, name, created). The profile's data is the app's
+  settings, themes, trims and server list (addresses and usernames only; tokens stay in the keychain).
+- One profile per device for now. No email, no real name needed.
+- Settings page: "Export my data" (one JSON file: settings + the app's JSON data files, no secrets,
+  no media) and "Delete all my data" (keychain entries, settings, app data and cache folders, then quit).
 
 ## Sync server API (v1, JSON over HTTPS)
 

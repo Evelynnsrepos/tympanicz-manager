@@ -13,6 +13,7 @@ qt_add_executable(tympanicz
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/core/SecretStore.h src/core/SecretStore.cpp
+    src/account/Profile.h src/account/Profile.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
@@ -154,6 +155,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
+    qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp)
+    target_include_directories(test_profile PRIVATE src)
+    target_link_libraries(test_profile PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_profile COMMAND test_profile)
     qt_add_executable(test_cleanup tests/test_cleanup.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
