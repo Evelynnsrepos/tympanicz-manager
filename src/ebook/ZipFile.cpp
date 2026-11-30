@@ -7,11 +7,7 @@
 #include <QFileInfo>
 #include <QtEndian>
 
-#ifdef TYMPANICZ_ZLIB
 #include <zlib.h>
-#else
-#include <QtGui/private/qzipreader_p.h>
-#endif
 
 namespace {
 quint16 u16(const QByteArray &d, qsizetype at) { return qFromLittleEndian<quint16>(d.constData() + at); }
@@ -20,7 +16,6 @@ quint32 u32(const QByteArray &d, qsizetype at) { return qFromLittleEndian<quint3
 
 ZipFile::ZipFile(const QString &path) : m_path(path)
 {
-#ifdef TYMPANICZ_ZLIB
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return;
@@ -46,26 +41,15 @@ ZipFile::ZipFile(const QString &path) : m_path(path)
         p += 46 + nameLen + extraLen + commentLen;
     }
     m_ok = true;
-#else
-    m_ok = QZipReader(path).isReadable();
-#endif
 }
 
 QStringList ZipFile::names() const
 {
-#ifdef TYMPANICZ_ZLIB
     return m_entries.keys();
-#else
-    QStringList out;
-    for (const auto &i : QZipReader(m_path).fileInfoList())
-        out.append(i.filePath);
-    return out;
-#endif
 }
 
 QByteArray ZipFile::fileData(const QString &name) const
 {
-#ifdef TYMPANICZ_ZLIB
     const auto it = m_entries.constFind(name);
     if (it == m_entries.cend())
         return {};
@@ -91,16 +75,10 @@ QByteArray ZipFile::fileData(const QString &name) const
     const int rc = inflate(&s, Z_FINISH);
     inflateEnd(&s);
     return rc == Z_STREAM_END ? out : QByteArray();
-#else
-    return QZipReader(m_path).fileData(name);
-#endif
 }
 
 bool ZipFile::extractAll(const QString &dir) const
 {
-#ifndef TYMPANICZ_ZLIB
-    return QZipReader(m_path).extractAll(dir);
-#endif
     const QDir root(dir);
     for (const QString &name : names()) {
         const QString target = QDir::cleanPath(root.absoluteFilePath(name));

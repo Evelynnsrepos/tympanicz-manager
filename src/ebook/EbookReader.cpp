@@ -119,7 +119,7 @@ bool EbookReader::loadEpub(const QString &file)
         setError(tr("This EPUB could not be opened"));
         return false;
     }
-    static const QRegularExpression rootfile(R"re(full-path="([^"]+)")re";
+    static const QRegularExpression rootfile(R"re(full-path="([^"]+)")re");
     const QString opfPath = rootfile.match(QString::fromUtf8(zip.fileData("META-INF/container.xml"))).captured(1);
     if (opfPath.isEmpty()) {
         setError(tr("This EPUB has no table of contents"));

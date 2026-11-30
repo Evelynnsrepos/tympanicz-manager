@@ -1,5 +1,5 @@
-// ZipFile: minimal read-only ZIP access for EPUBs (stored + deflate entries). Uses zlib when
-// the build has it, otherwise Qt's private QZipReader (Windows, where Qt bundles zlib privately).
+// ZipFile: minimal read-only ZIP access for EPUBs (stored + deflate entries) on top of zlib,
+// so no private Qt API is needed.
 #pragma once
 
 #include <QByteArray>
