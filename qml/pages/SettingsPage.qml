@@ -52,6 +52,25 @@ ScrollView {
             SpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
         }
 
+        Heading { text: qsTr("Audio cleanup") }
+        Repeater {
+            model: [
+                ["pitchCorrection", qsTr("Keep voices natural when changing speed (no chipmunk effect)")],
+                ["voice", qsTr("Clearer voice: cut rumble and boxiness, lift speech")],
+                ["leveler", qsTr("Even out volume: quiet and loud narrators sound alike")],
+                ["denoise", qsTr("Reduce hum and hiss between words")],
+                ["skipSilence", qsTr("Speed through long silences")]
+            ]
+            CheckBox {
+                required property var modelData
+                visible: modelData[0] !== "pitchCorrection" || Player.cleanup.pitchCorrectionAvailable
+                text: modelData[1]
+                checked: Player.cleanup[modelData[0]]
+                onToggled: Player.cleanup[modelData[0]] = checked
+                contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
+            }
+        }
+
         CheckBox {
             visible: Tray.available
             text: qsTr("Keep playing in the system tray when the window is closed")
