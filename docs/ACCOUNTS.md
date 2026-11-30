@@ -1,0 +1,51 @@
+# Accounts and sync plan
+
+Status: plan, not built yet. Decided 2026-11-30: no central server. An account lives on the
+device, or on a sync server the user hosts. A local account can be linked to a server later and
+keeps its id and data.
+
+## Pieces
+
+| Piece | Where | Job |
+|---|---|---|
+| `account` module | `src/account/` | Local profiles: create, switch, export, delete. Talks to the sync server. |
+| `SecretStore` | `src/core/` | Keychain for server tokens and the sync token (done). |
+| `tympanicz-sync` | `server/` (own CMake target, Docker image) | Self-hosted server: accounts, sync, export, deletion. Qt 6 `QHttpServer` + SQLite, so the project stays one language. |
+
+## Local profile
+
+- `profileId` is a random UUID made on first start. It never changes, also not when linked.
+- Stored as `<AppData>/profiles/<profileId>/profile.json`: display name, settings, themes,
+  trims, server list (addresses and usernames only; tokens stay in the keychain).
+- Several profiles per device (family tablet). No email, no real name needed.
+- Settings page gets "Export my data" (zip of the profile folder, no secrets) and
+  "Delete all my data" (profile folder, settings and its keychain entries).
+
+## Sync server API (v1, JSON over HTTPS)
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. |
+| `POST /api/v1/login` | Username + password -> refresh token (keychain) + short access token. |
+| `GET /api/v1/sync?since=<t>` / `PUT /api/v1/sync` | Per-key documents with `updatedAt`; last write wins, same rule as progress sync. |
+| `GET /api/v1/export` | Everything stored for the account as one JSON file (Art. 15/20). |
+| `DELETE /api/v1/account` | Deletes the account and all its rows at once (Art. 17). |
+
+Passwords hashed with Argon2id. HTTPS required except for `localhost` and LAN addresses.
+
+## GDPR (DSGVO) design rules
+
+- **Minimisation:** username and password only. No email, no IP logging by default, no analytics.
+- **Consent:** before linking, the app lists exactly what will be uploaded; nothing syncs before the user confirms.
+- **Export and deletion:** built into both the app and the server, one tap each, no admin needed.
+- **Retention:** deleted data is removed immediately; server backups are the admin's job (documented).
+- **Controller:** whoever runs the server. `server/PRIVACY-TEMPLATE.md` gives admins who host for
+  family or friends a ready notice to hand out.
+- App-side privacy policy: `docs/PRIVACY.md`.
+
+## Build order
+
+1. `account` module: local profiles, export, delete-all (client only).
+2. `tympanicz-sync` server MVP with Docker image: link, login, sync, export, delete.
+3. App: "Link to server" flow, background sync, sign in on a second device.
+4. Admin docs and privacy template.
