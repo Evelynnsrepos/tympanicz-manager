@@ -53,7 +53,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Playlists (synced with the server): create, add, remove, play, shuffle
 - [ ] Music: albums and artists
 - [x] Shuffle, repeat one, repeat all
-- [ ] Gapless playback and crossfade
+- [x] Crossfade between songs (0 to 12 s, only when something is queued next)
+- [ ] True gapless playback (preloading the next file on the idle deck)
 - [ ] Equalizer
 - [ ] Smart playlists (recently added, most played, ...)
 - [x] Suggestions from your own listening history (on device, no cloud)

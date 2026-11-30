@@ -12,6 +12,7 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
     m_skipBack = s.value("player/skipBack", 10).toInt();
     m_skipForward = s.value("player/skipForward", 30).toInt();
     m_volume = s.value("player/volume", 1.0).toDouble();
+    m_songXfade = s.value("player/songCrossfade", 0).toInt();
     wireDeck(0);
     wireDeck(1);
     applyVolume();
@@ -34,6 +35,7 @@ void PlayerEngine::wireDeck(int index)
         updateChapter();
         const double pos = position();
         checkTrims(pos);
+        checkHandoff(pos);
         if (m_sleep.endOfChapter())
             m_sleep.setChapterRemaining((chapterEnd() - pos) / qMax(0.1, m_rate));
     });
@@ -83,7 +85,9 @@ void PlayerEngine::wireDeck(int index)
 
 void PlayerEngine::load(const QVariantMap &info, bool autoplay)
 {
-    if (loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
+    if (m_handingOff)
+        takeOverFromHandoff();   // old deck keeps fading out, the new item starts on the other one
+    else if (loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
         stop();
     cancelCrossfade();
     m_finished = false;
@@ -283,7 +287,7 @@ void PlayerEngine::setVolume(double v)
 
 void PlayerEngine::applyVolume()
 {
-    if (!m_crossfading)   // the crossfade animation drives both decks while it runs
+    if (!m_crossfading && m_fadeIn.state() != QAbstractAnimation::Running)   // animations drive volume while they run
         m_out[m_active].setVolume(float(m_volume * m_fade));
 }
 

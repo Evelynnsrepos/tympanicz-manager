@@ -58,6 +58,12 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         if (!m_player->itemId().isEmpty())
             QSettings().setValue("trims/" + m_player->itemId() + '/' + m_player->episodeId(), m_player->trims());
     });
+    auto updateNextQueued = [this] {
+        m_player->setNextQueued(m_queue->repeat() != "one"
+                                && (m_queue->index() + 1 < m_queue->entries().size() || m_queue->repeat() == "all"));
+    };
+    connect(m_queue, &PlaybackQueue::changed, this, updateNextQueued);
+    connect(m_player, &PlayerEngine::itemChanged, this, updateNextQueued);
     connect(m_player, &PlayerEngine::finished, this, [this] {
         const QVariantMap next = m_queue->next(true);
         if (!next.isEmpty())

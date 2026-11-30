@@ -39,6 +39,8 @@ class PlayerEngine : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     // Parts to skip: [{start, end, fade}] in item seconds. An end at the item's end stops early.
     Q_PROPERTY(QVariantList trims READ trims WRITE setTrims NOTIFY trimsChanged)
+    // Seconds the end of one item overlaps the start of the next queued one (0 = off).
+    Q_PROPERTY(int songCrossfade READ songCrossfade WRITE setSongCrossfade NOTIFY skipChanged)
 
 public:
     explicit PlayerEngine(QObject *parent = nullptr);
@@ -86,6 +88,10 @@ public:
     QString error() const { return m_error; }
     QVariantList trims() const { return m_trims; }
     void setTrims(const QVariantList &trims);
+    int songCrossfade() const { return m_songXfade; }
+    void setSongCrossfade(int s);
+    // Set by the app: true when the queue has something after this item.
+    void setNextQueued(bool on) { m_nextQueued = on; }
 
 signals:
     void itemChanged();
@@ -118,12 +124,18 @@ private:
     void crossfadeTo(double target, double fadeSeconds);
     void finishEarly(double fadeSeconds);
     void cancelCrossfade();
+    void checkHandoff(double pos);
+    void startHandoff();
+    void takeOverFromHandoff();
 
     QMediaPlayer m_deck[2];
     QAudioOutput m_out[2];
     int m_active = 0;
     QVariantAnimation m_xfade;
     bool m_crossfading = false;
+    QVariantAnimation m_fadeOut, m_fadeIn;   // song crossfade: old deck out, new deck in
+    bool m_handingOff = false, m_nextQueued = false;
+    int m_songXfade = 0;
     bool m_finished = false;   // reached the end (or an end trim); play() restarts
     QVariantList m_trims;
     SleepTimer m_sleep;

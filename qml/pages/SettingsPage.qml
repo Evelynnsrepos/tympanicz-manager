@@ -47,6 +47,10 @@ ScrollView {
             Label2 { text: qsTr("Sleep timer fade (seconds)") }
             SpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: Player.sleep.fadeSeconds = value }
         }
+        RowLayout {
+            Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
+            SpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
+        }
 
         CheckBox {
             visible: Tray.available

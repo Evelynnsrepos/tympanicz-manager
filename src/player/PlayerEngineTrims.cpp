@@ -1,8 +1,9 @@
-// PlayerEngine, part 2: track trims. Skips trimmed parts by seeking, or with a crossfade
+// PlayerEngine, part 2: track trims and the crossfade between songs. Skips trimmed parts by seeking, or with a crossfade
 // using the idle deck (it loads the audio after the cut and fades in while the active
 // deck fades out, then the decks swap). A trim that reaches the end finishes the item early.
 #include "PlayerEngine.h"
 
+#include <QSettings>
 #include <QtGlobal>
 #include <memory>
 #include <utility>
@@ -127,4 +128,68 @@ void PlayerEngine::finishEarly(double fadeSeconds)
     });
     connect(&m_xfade, &QVariantAnimation::finished, this, done);
     m_xfade.start();
+}
+
+void PlayerEngine::setSongCrossfade(int s)
+{
+    m_songXfade = qBound(0, s, 12);
+    QSettings().setValue("player/songCrossfade", m_songXfade);
+    emit skipChanged();
+}
+
+void PlayerEngine::checkHandoff(double pos)
+{
+    if (m_songXfade <= 0 || !m_nextQueued || m_handingOff || m_crossfading || !playing()
+        || m_duration < m_songXfade * 3 || pos < m_duration - m_songXfade * m_rate)
+        return;
+    startHandoff();
+}
+
+// Fade the current item out and ask for the next one; load() moves it to the other deck.
+void PlayerEngine::startHandoff()
+{
+    m_handingOff = true;
+    const int old = m_active;
+    const float base = float(m_volume * m_fade);
+    m_fadeOut.stop();
+    m_fadeOut.disconnect(this);
+    m_fadeOut.setStartValue(1.0);
+    m_fadeOut.setEndValue(0.0);
+    m_fadeOut.setDuration(m_songXfade * 1000);
+    connect(&m_fadeOut, &QVariantAnimation::valueChanged, this, [this, old, base](const QVariant &v) {
+        m_out[old].setVolume(base * v.toFloat());
+    });
+    connect(&m_fadeOut, &QVariantAnimation::finished, this, [this, old] {
+        m_handingOff = false;
+        if (old == m_active) {   // nothing came next: just end here
+            deck().pause();
+            applyVolume();
+        } else {
+            m_deck[old].stop();
+        }
+    });
+    m_fadeOut.start();
+    m_finished = true;
+    reportProgress(true);
+    emit finished();
+}
+
+void PlayerEngine::takeOverFromHandoff()
+{
+    m_handingOff = false;
+    m_syncTimer.stop();
+    m_active = 1 - m_active;
+    m_deck[m_active].stop();
+    const float base = float(m_volume * m_fade);
+    m_out[m_active].setVolume(0);
+    m_fadeIn.stop();
+    m_fadeIn.disconnect(this);
+    m_fadeIn.setStartValue(0.0);
+    m_fadeIn.setEndValue(1.0);
+    m_fadeIn.setDuration(m_songXfade * 1000);
+    connect(&m_fadeIn, &QVariantAnimation::valueChanged, this, [this, base](const QVariant &v) {
+        m_out[m_active].setVolume(base * v.toFloat());
+    });
+    connect(&m_fadeIn, &QVariantAnimation::finished, this, &PlayerEngine::applyVolume);
+    m_fadeIn.start();
 }
