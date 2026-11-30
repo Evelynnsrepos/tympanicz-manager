@@ -55,7 +55,7 @@ void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
     const int track = trackAt(target);
     const qint64 offsetMs = qint64((target - m_tracks[track].start) * 1000);
     QMediaPlayer &next = m_deck[to];
-    m_out[to].setVolume(0);
+    setDeckVolume(to, 0);
     next.setPlaybackRate(m_rate);
 
     auto startFade = [this, from, to, track, fadeSeconds, offsetMs] {
@@ -69,8 +69,8 @@ void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
         m_xfade.setDuration(int(fadeSeconds * 1000));
         connect(&m_xfade, &QVariantAnimation::valueChanged, this, [this, from, to, base](const QVariant &v) {
             const float x = v.toFloat();
-            m_out[from].setVolume(base * (1 - x));
-            m_out[to].setVolume(base * x);
+            setDeckVolume(from, base * (1 - x));
+            setDeckVolume(to, base * x);
         });
         connect(&m_xfade, &QVariantAnimation::finished, this, [this, from, to, track] {
             m_active = to;          // swap first so the old deck's pause isn't treated as ours
@@ -124,7 +124,7 @@ void PlayerEngine::finishEarly(double fadeSeconds)
     m_xfade.setEndValue(0.0);
     m_xfade.setDuration(int(fadeSeconds * 1000));
     connect(&m_xfade, &QVariantAnimation::valueChanged, this, [this, base](const QVariant &v) {
-        m_out[m_active].setVolume(base * v.toFloat());
+        setDeckVolume(m_active, base * v.toFloat());
     });
     connect(&m_xfade, &QVariantAnimation::finished, this, done);
     m_xfade.start();
@@ -157,7 +157,7 @@ void PlayerEngine::startHandoff()
     m_fadeOut.setEndValue(0.0);
     m_fadeOut.setDuration(m_songXfade * 1000);
     connect(&m_fadeOut, &QVariantAnimation::valueChanged, this, [this, old, base](const QVariant &v) {
-        m_out[old].setVolume(base * v.toFloat());
+        setDeckVolume(old, base * v.toFloat());
     });
     connect(&m_fadeOut, &QVariantAnimation::finished, this, [this, old] {
         m_handingOff = false;
@@ -181,14 +181,14 @@ void PlayerEngine::takeOverFromHandoff()
     m_active = 1 - m_active;
     m_deck[m_active].stop();
     const float base = float(m_volume * m_fade);
-    m_out[m_active].setVolume(0);
+    setDeckVolume(m_active, 0);
     m_fadeIn.stop();
     m_fadeIn.disconnect(this);
     m_fadeIn.setStartValue(0.0);
     m_fadeIn.setEndValue(1.0);
     m_fadeIn.setDuration(m_songXfade * 1000);
     connect(&m_fadeIn, &QVariantAnimation::valueChanged, this, [this, base](const QVariant &v) {
-        m_out[m_active].setVolume(base * v.toFloat());
+        setDeckVolume(m_active, base * v.toFloat());
     });
     connect(&m_fadeIn, &QVariantAnimation::finished, this, &PlayerEngine::applyVolume);
     m_fadeIn.start();

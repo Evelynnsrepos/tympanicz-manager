@@ -100,3 +100,7 @@ Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over th
   `.github/workflows/flatpak.yml` (build Flatpak, publish repo to GitHub Pages).
 - `.github/workflows/android.yml` builds an arm64 APK and attaches it to the rolling `nightly` release.
 - iOS packaging lands in step 4.
+
+## Audio cleanup
+
+`AudioCleanup` (exposed as `Player.cleanup`) owns pitch correction and the optional processing path. When an option is on, each deck sends decoded audio to a `QAudioBufferOutput` instead of a `QAudioOutput`. `CleanupDsp` (voice EQ, gate, leveler, silence detection) processes it, and a per-deck `QAudioSink` plays it. Deck volume goes through `PlayerEngine::setDeckVolume`, which covers both paths. When a silence is detected, the active deck plays at up to 2.5× until sound returns.
