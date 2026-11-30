@@ -7,6 +7,7 @@
 #include <QNetworkReply>
 #include <QSettings>
 #include <QSysInfo>
+#include <algorithm>
 
 namespace {
 QString progressKey(const QString &itemId, const QString &episodeId)
@@ -120,6 +121,8 @@ void AbsClient::applyUser(const QVariantMap &user)
         m_token = access.isEmpty() ? user.value("token").toString() : access;
     if (user.contains("username"))
         m_username = user.value("username").toString();
+    m_bookmarks = user.value("bookmarks").toList();
+    emit bookmarksChanged();
     m_progress.clear();
     for (const QVariant &v : user.value("mediaProgress").toList()) {
         const QVariantMap p = v.toMap();
@@ -175,6 +178,39 @@ QString AbsClient::mediaUrl(const QString &contentUrl) const
 {
     const QChar sep = contentUrl.contains('?') ? '&' : '?';
     return m_server + contentUrl + sep + "token=" + m_token;
+}
+
+QVariantList AbsClient::bookmarksFor(const QString &itemId) const
+{
+    QVariantList out;
+    for (const QVariant &v : m_bookmarks)
+        if (v.toMap().value("libraryItemId").toString() == itemId)
+            out.append(v);
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value("time").toDouble() < b.toMap().value("time").toDouble();
+    });
+    return out;
+}
+
+void AbsClient::addBookmark(const QString &itemId, double time, const QString &title)
+{
+    const QJsonObject body{{"time", int(time)}, {"title", title}};
+    request("POST", "/api/me/item/" + itemId + "/bookmark", QJsonDocument(body), [=](const QJsonDocument &doc) {
+        m_bookmarks.append(doc.object().toVariantMap());
+        emit bookmarksChanged();
+    });
+}
+
+void AbsClient::removeBookmark(const QString &itemId, double time)
+{
+    request("DELETE", "/api/me/item/" + itemId + "/bookmark/" + QString::number(int(time)), {},
+            [=](const QJsonDocument &) {
+        m_bookmarks.removeIf([&](const QVariant &v) {
+            const QVariantMap b = v.toMap();
+            return b.value("libraryItemId").toString() == itemId && int(b.value("time").toDouble()) == int(time);
+        });
+        emit bookmarksChanged();
+    });
 }
 
 void AbsClient::startPlayback(const QString &itemId, const QString &episodeId)

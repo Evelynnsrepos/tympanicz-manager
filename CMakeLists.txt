@@ -49,6 +49,12 @@ qt_add_qml_module(tympanicz
 # A macOS .app bundle also avoids the "tympanicz" binary clashing with the "Tympanicz/" QML
 # module dir on case-insensitive file systems.
 set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE)
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(tympanicz PRIVATE src/player/Mpris.h src/player/Mpris.cpp)
+    target_link_libraries(tympanicz PRIVATE Qt6::DBus)
+    target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
+endif()
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network)
 

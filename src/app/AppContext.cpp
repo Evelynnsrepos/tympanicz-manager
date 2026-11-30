@@ -8,6 +8,9 @@
 #include "player/PlayerEngine.h"
 #include "sync/ProgressSync.h"
 #include "theme/ThemeEngine.h"
+#ifdef TYMPANICZ_MPRIS
+#include "player/Mpris.h"
+#endif
 
 #include <QDir>
 #include <QQmlContext>
@@ -56,6 +59,9 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
             useOfflineLibrary();
     });
 
+#ifdef TYMPANICZ_MPRIS
+    registerMpris(new QObject(this), m_player);
+#endif
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
 }
 

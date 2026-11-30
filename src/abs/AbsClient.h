@@ -46,6 +46,11 @@ public:
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString mediaUrl(const QString &contentUrl) const;   // adds server + token
 
+    // Bookmarks are stored on the server per user: [{libraryItemId, title, time, createdAt}]
+    Q_INVOKABLE QVariantList bookmarksFor(const QString &itemId) const;
+    Q_INVOKABLE void addBookmark(const QString &itemId, double time, const QString &title);
+    Q_INVOKABLE void removeBookmark(const QString &itemId, double time);
+
     // Playback sessions (server-side listening stats + progress).
     void startPlayback(const QString &itemId, const QString &episodeId = {});
     void syncSession(const QString &sessionId, double currentTime, double timeListened, double duration);
@@ -67,6 +72,7 @@ signals:
     void errorChanged();
     void librariesChanged();
     void progressChanged();
+    void bookmarksChanged();
     void itemsLoaded(const QString &libraryId, const QVariantList &items);
     void shelvesLoaded(const QString &libraryId, const QVariantList &shelves);
     void itemLoaded(const QVariantMap &item);
@@ -85,7 +91,7 @@ private:
 
     QNetworkAccessManager m_net;
     QString m_server, m_username, m_token, m_error;
-    QVariantList m_libraries;
+    QVariantList m_libraries, m_bookmarks;
     QHash<QString, QVariantMap> m_progress;   // key: itemId or itemId/episodeId
     int m_pending = 0;
     bool m_online = true;

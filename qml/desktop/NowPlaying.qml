@@ -96,10 +96,23 @@ Popup {
                 Seekbar { Layout.fillWidth: true; from: 0; to: 1; value: Player.volume; onMoved: Player.volume = value }
             }
 
-            Text { text: qsTr("Chapters"); color: Theme.text; font.bold: true; Layout.topMargin: Theme.spacing; visible: Player.chapters.length > 0 }
-            ListView {
+            RowLayout {
+                Layout.topMargin: Theme.spacing
+                TButton { text: qsTr("Chapters"); primary: lists.currentIndex === 0; onClicked: lists.currentIndex = 0 }
+                TButton { text: qsTr("Bookmarks"); primary: lists.currentIndex === 1; onClicked: lists.currentIndex = 1 }
+                Item { Layout.fillWidth: true }
+                TButton {
+                    text: qsTr("+ Bookmark")
+                    enabled: Abs.online
+                    onClicked: Abs.addBookmark(Player.itemId, Player.position,
+                                               (Player.chapterTitle || Player.title) + " @ " + App.formatTime(Player.position))
+                }
+            }
+            StackLayout {
+                id: lists
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+            ListView {
                 clip: true
                 model: Player.chapters
                 currentIndex: Player.chapterIndex
@@ -115,6 +128,26 @@ Popup {
                     }
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
                 }
+            }
+            ListView {
+                id: marks
+                clip: true
+                property int revision: 0
+                Connections { target: Abs; function onBookmarksChanged() { marks.revision++ } }
+                model: marks.revision >= 0 && Player.itemId.length ? Abs.bookmarksFor(Player.itemId) : []
+                delegate: ItemDelegate {
+                    required property var modelData
+                    width: ListView.view.width
+                    onClicked: Player.seek(modelData.time)
+                    contentItem: RowLayout {
+                        Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
+                        Text { text: App.formatTime(modelData.time); color: Theme.textMuted }
+                        IconButton { glyph: "✕"; onClicked: Abs.removeBookmark(Player.itemId, modelData.time) }
+                    }
+                    background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
+                }
+                Text { anchors.centerIn: parent; visible: marks.count === 0; text: qsTr("No bookmarks yet"); color: Theme.textMuted }
+            }
             }
         }
     }
