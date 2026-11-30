@@ -2,6 +2,7 @@
 #include <QTest>
 
 #include "ebook/EbookReader.h"
+#include "ebook/ReadAloud.h"
 #include "ebook/ZipFile.h"
 
 #include <QTemporaryDir>
@@ -26,6 +27,12 @@ private slots:
         QVERIFY(!h.contains("<head"));
         QVERIFY(h.contains("<p>Hi</p>"));
         QVERIFY(h.contains("file:///cache/book/OEBPS/img/a.png"));
+    }
+    void sentences()
+    {
+        const QStringList s = ReadAloud::sentencesFromHtml(
+            "<h1>Chapter 1</h1><p>Hello there. \"Who are you?\" she asked! Wait...</p><p>Next para</p>");
+        QCOMPARE(s, QStringList({"Chapter 1", "Hello there.", "\"Who are you?\"", "she asked!", "Wait...", "Next para"}));
     }
     void unzip()
     {

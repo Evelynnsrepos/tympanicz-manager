@@ -32,7 +32,7 @@ jobs:
           host: all_os   # Qt >= 6.7 ships Android packages under all_os
           target: android
           arch: android_arm64_v8a
-          modules: 'qtmultimedia'
+          modules: 'qtmultimedia qtspeech'
           cache: true
       - name: Configure
         run: |

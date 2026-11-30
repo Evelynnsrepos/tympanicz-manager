@@ -49,6 +49,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 ## Step 4: Replace Spotify and Audible
 - [x] EPUB reader: themed, chapters, font size, position remembered, progress % sent to the server
 - [x] PDF and other ebook formats open in the system viewer
+- [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, pauses music)
+- [ ] Neural voices (Piper) and saving a book as an offline audiobook
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
 - [x] Playlists (synced with the server): create, add, remove, play, shuffle

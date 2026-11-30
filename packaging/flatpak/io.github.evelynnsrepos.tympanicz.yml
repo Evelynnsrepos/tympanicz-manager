@@ -17,6 +17,8 @@ finish-args:
   - --filesystem=xdg-config/gtk-3.0:ro
   - --filesystem=xdg-config/gtk-4.0:ro
   - --filesystem=xdg-config/kdeglobals:ro
+  # Read-aloud for ebooks through the host speech-dispatcher
+  - --filesystem=xdg-run/speech-dispatcher:ro
 modules:
   - name: tympanicz
     buildsystem: cmake-ninja

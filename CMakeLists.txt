@@ -22,6 +22,7 @@ qt_add_executable(tympanicz
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/ebook/ZipFile.h src/ebook/ZipFile.cpp
+    src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
@@ -88,6 +89,12 @@ elseif(APPLE)
     target_link_libraries(tympanicz PRIVATE "-framework MediaPlayer")
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MEDIAKEYS)
 endif()
+# Read-aloud for ebooks: optional, needs the Qt TextToSpeech module (qtspeech).
+find_package(Qt6 QUIET COMPONENTS TextToSpeech)
+if(TARGET Qt6::TextToSpeech)
+    target_link_libraries(tympanicz PRIVATE Qt6::TextToSpeech)
+    target_compile_definitions(tympanicz PRIVATE TYMPANICZ_TTS)
+endif()
 # EPUB unzip needs zlib: the system one, or built from source where there is none (Windows).
 find_package(ZLIB QUIET)
 if(NOT ZLIB_FOUND)
@@ -121,7 +128,7 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test)
     add_test(NAME test_ebook COMMAND test_ebook)

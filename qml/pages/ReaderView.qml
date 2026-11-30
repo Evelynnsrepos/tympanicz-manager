@@ -1,5 +1,5 @@
 // ReaderView: full-screen EPUB reader: chapter text styled by the theme, chapter list,
-// font size, previous/next chapter, and scroll position saved as you read.
+// font size, previous/next chapter, read-aloud bar, and scroll position saved as you read.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,7 +14,7 @@ Popup {
     modal: true
     visible: Reader.open || Reader.busy
     closePolicy: Popup.CloseOnEscape
-    onClosed: Reader.close()
+    onClosed: { ReadAloud.stop(); Reader.close() }
     padding: 0
     background: Rectangle { color: Theme.background }
 
@@ -42,6 +42,12 @@ Popup {
                 }
                 IconButton { glyph: "A−"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
                 IconButton { glyph: "A+"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
+                TButton {
+                    visible: ReadAloud.available
+                    text: ReadAloud.speaking || ReadAloud.paused ? qsTr("■ Stop") : qsTr("🔊 Listen")
+                    primary: ReadAloud.speaking
+                    onClicked: ReadAloud.speaking || ReadAloud.paused ? ReadAloud.stop() : ReadAloud.start(flick.fraction)
+                }
             }
         }
 
@@ -76,6 +82,32 @@ Popup {
                 linkColor: Theme.accent
                 font.pixelSize: reader.textSize
                 lineHeight: 1.35
+            }
+        }
+
+        Rectangle {   // read-aloud bar: what's being said, pause, speed, voice
+            visible: ReadAloud.speaking || ReadAloud.paused
+            Layout.fillWidth: true
+            implicitHeight: aloud.implicitHeight + Theme.spacing * 2
+            color: Theme.surface
+            ColumnLayout {
+                id: aloud
+                anchors.fill: parent
+                anchors.margins: Theme.spacing
+                Text { Layout.fillWidth: true; text: ReadAloud.sentence; color: Theme.accent; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                RowLayout {
+                    Layout.fillWidth: true
+                    IconButton { glyph: ReadAloud.paused ? "▶" : "⏸"; onClicked: ReadAloud.paused ? ReadAloud.resume() : ReadAloud.pause() }
+                    Text { text: qsTr("Speed %1×").arg(ReadAloud.speed.toFixed(2)); color: Theme.textMuted }
+                    Seekbar { Layout.fillWidth: true; from: 0.5; to: 2.0; stepSize: 0.05; value: ReadAloud.speed; onMoved: ReadAloud.speed = value }
+                    ComboBox {
+                        visible: ReadAloud.voices.length > 1
+                        Layout.preferredWidth: Math.min(260, reader.width / 3)
+                        model: ReadAloud.voices
+                        currentIndex: ReadAloud.voice
+                        onActivated: ReadAloud.voice = currentIndex
+                    }
+                }
             }
         }
 
