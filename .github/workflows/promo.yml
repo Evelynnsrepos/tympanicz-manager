@@ -1,0 +1,39 @@
+# Promo footage: builds the app on Linux and records it against the demo server
+# (scripts/promo/record.sh). Raw clips, step marks and screenshots go to a draft release.
+name: Promo footage
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.*'
+          modules: 'qtmultimedia qtspeech'
+          cache: true
+      - name: Tools for recording
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool ffmpeg fonts-inter python3-pil libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libgl1 libpulse0 > /dev/null
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j 4
+      - run: python3 -m pip install -q pillow
+      - run: scripts/promo/record.sh build/tympanicz promo-out
+      # Footage goes to a draft release (only visible to maintainers) so it can be fetched for editing.
+      - name: Publish footage as a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf promo-footage.tgz -C promo-out --exclude=home .
+          gh release delete promo-footage --yes 2>/dev/null || true
+          gh release create promo-footage --draft --title "Promo footage (draft)" --notes "Raw promo clips" \
+            --target "$GITHUB_SHA" promo-footage.tgz
