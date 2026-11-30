@@ -9,7 +9,7 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release && cmake --build /build -
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libqt6core6t64 libqt6network6t64 libqt6sql6t64 libqt6sql6-sqlite libqt6httpserver6 \
+        libqt6core6t64 libqt6network6 libqt6sql6 libqt6sql6-sqlite libqt6httpserver6 \
     && rm -rf /var/lib/apt/lists/* && useradd -r -u 10001 sync && mkdir /data && chown sync /data
 COPY --from=build /out/bin/tympanicz-sync /usr/local/bin/
 USER sync
