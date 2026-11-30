@@ -62,6 +62,12 @@ flatpak-builder --user --install --force-clean build-flatpak \
 flatpak run io.github.evelynnsrepos.tympanicz
 ```
 
+## Releasing
+
+Bump `project(tympanicz VERSION x.y.z)` in CMakeLists.txt, then push main to the `release` branch
+(`git push origin main:release`) or push a `vx.y.z` tag. `release.yml` builds Windows, macOS and Android
+packages and publishes the GitHub release `vx.y.z`.
+
 ## Installing from the Flatpak repo
 
 Every push to `main` publishes a Flatpak repo to GitHub Pages:
