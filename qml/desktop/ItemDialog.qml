@@ -61,6 +61,23 @@ Popup {
                 text: qsTr("Play")
                 onClicked: { App.playItem(dlg.itemId, ""); dlg.close() }
             }
+            TButton {
+                Layout.fillWidth: true
+                visible: !dlg.isPodcast && Abs.online
+                text: qsTr("Add to playlist…")
+                onClicked: { Abs.fetchPlaylists(); playlistMenu.popup() }
+                Menu {
+                    id: playlistMenu
+                    Repeater {
+                        model: Abs.playlists
+                        MenuItem { required property var modelData; text: modelData.name; onTriggered: Abs.addToPlaylist(modelData.id, dlg.itemId, "") }
+                    }
+                    MenuItem {
+                        text: qsTr("New playlist with this")
+                        onTriggered: Abs.createPlaylist(dlg.meta.title || qsTr("New playlist"), dlg.item.libraryId, dlg.itemId, "")
+                    }
+                }
+            }
             RowLayout {
                 Layout.fillWidth: true
                 visible: !dlg.isPodcast

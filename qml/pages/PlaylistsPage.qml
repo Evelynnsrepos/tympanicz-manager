@@ -1,0 +1,127 @@
+// PlaylistsPage: your Audiobookshelf playlists and the library's collections; play, shuffle,
+// remove entries, create and delete playlists.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+Item {
+    id: page
+    signal openItem(string itemId)
+    property var collections: []
+    property var selected: null   // playlist or collection shown on the right
+
+    function refresh() {
+        if (!Abs.online) return
+        Abs.fetchPlaylists()
+        if (Library.libraryId.length) Abs.fetchCollections(Library.libraryId)
+    }
+    onVisibleChanged: if (visible) refresh()
+    Connections {
+        target: Abs
+        function onCollectionsLoaded(libraryId, list) { page.collections = list }
+        function onPlaylistsChanged() {
+            // Keep the open playlist in sync after edits.
+            if (page.selected && page.selected.items !== undefined)
+                page.selected = Abs.playlists.find(p => p.id === page.selected.id) || null
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing * 2
+
+        ColumnLayout {
+            Layout.preferredWidth: 280
+            Layout.fillHeight: true
+            spacing: Theme.spacing
+            Text { text: qsTr("Playlists"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+            RowLayout {
+                TField { id: newName; Layout.fillWidth: true; placeholderText: qsTr("New playlist") }
+                TButton {
+                    text: "+"
+                    enabled: newName.text.length > 0 && Library.libraryId.length > 0
+                    onClicked: { Abs.createPlaylist(newName.text, Library.libraryId); newName.text = "" }
+                }
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: Abs.playlists.concat(page.collections)
+                delegate: ItemDelegate {
+                    required property var modelData
+                    width: ListView.view.width
+                    onClicked: page.selected = modelData
+                    contentItem: RowLayout {
+                        Text { text: modelData.items !== undefined ? "♫" : "▤"; color: Theme.accent }
+                        Text { Layout.fillWidth: true; text: modelData.name; color: Theme.text; elide: Text.ElideRight }
+                        Text { text: (modelData.items || modelData.books || []).length; color: Theme.textMuted }
+                    }
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: page.selected && page.selected.id === modelData.id ? Theme.surfaceAlt
+                             : parent.hovered ? Theme.surfaceAlt : "transparent"
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: detail
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Theme.spacing
+            visible: page.selected !== null
+            readonly property var entries: page.selected ? Abs.playlistEntries(page.selected) : []
+            readonly property bool isPlaylist: page.selected !== null && page.selected.items !== undefined
+
+            RowLayout {
+                Text { Layout.fillWidth: true; text: page.selected ? page.selected.name : ""; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; elide: Text.ElideRight }
+                TButton { text: qsTr("▶ Play"); primary: true; enabled: detail.entries.length > 0; onClicked: { Queue.shuffle = false; App.playList(detail.entries, 0) } }
+                TButton {
+                    text: qsTr("⤮ Shuffle")
+                    enabled: detail.entries.length > 1
+                    onClicked: { App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length)); Queue.shuffle = true }
+                }
+                TButton { visible: detail.isPlaylist; text: qsTr("Delete"); onClicked: { Abs.deletePlaylist(page.selected.id); page.selected = null } }
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: detail.entries
+                delegate: ItemDelegate {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    onClicked: App.playList(ListView.view.model, index)
+                    contentItem: RowLayout {
+                        Cover { Layout.preferredWidth: 40; Layout.preferredHeight: 40; source: Abs.coverUrl(row.modelData.itemId); fallbackText: row.modelData.title }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Text { Layout.fillWidth: true; text: row.modelData.title; color: Theme.text; elide: Text.ElideRight }
+                            Text { Layout.fillWidth: true; text: row.modelData.author; color: Theme.textMuted; elide: Text.ElideRight }
+                        }
+                        IconButton { glyph: "ⓘ"; onClicked: page.openItem(row.modelData.itemId) }
+                        IconButton {
+                            glyph: "✕"
+                            visible: page.selected && page.selected.items !== undefined
+                            onClicked: Abs.removeFromPlaylist(page.selected.id, row.modelData.itemId, row.modelData.episodeId)
+                        }
+                    }
+                    background: Rectangle { radius: Theme.radiusSmall; color: row.hovered ? Theme.surfaceAlt : "transparent" }
+                }
+            }
+        }
+        Text {
+            visible: page.selected === null
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            text: Abs.online ? qsTr("Pick a playlist or collection") : qsTr("Playlists need a connection to your server")
+            color: Theme.textMuted
+        }
+    }
+}

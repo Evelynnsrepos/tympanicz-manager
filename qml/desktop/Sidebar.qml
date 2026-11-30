@@ -42,7 +42,9 @@ Rectangle {
             Layout.bottomMargin: Theme.spacing
         }
         NavEntry { text: qsTr("Home"); current: bar.page === 0; onClicked: bar.navigate(0) }
+        NavEntry { text: qsTr("Playlists"); current: bar.page === 4; onClicked: bar.navigate(4) }
         NavEntry { text: qsTr("Downloads"); current: bar.page === 2; onClicked: bar.navigate(2) }
+        NavEntry { text: qsTr("Stats"); current: bar.page === 5; onClicked: bar.navigate(5) }
         NavEntry { text: qsTr("Settings"); current: bar.page === 3; onClicked: bar.navigate(3) }
 
         Text {

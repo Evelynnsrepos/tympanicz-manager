@@ -14,7 +14,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Multiple servers and users (switch in Settings)
 - [x] Browse libraries; search title/author/series/narrator; sort by title, author, series, recently added
 - [x] Browse by author, series (in series order), narrator and genre
-- [ ] Collections
+- [x] Collections
 - [x] Stream audiobooks and podcasts
 - [x] Two-way progress sync; "continue listening" and other home shelves
 - [x] Offline downloads: queue, storage limit, auto-delete when finished
@@ -46,14 +46,15 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 ## Step 4: Replace Spotify and Audible
 - [ ] Ebook reader (EPUB, PDF) with progress sync, fonts, themes
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
-- [ ] Music: albums, artists, playlists
+- [x] Playlists (synced with the server): create, add, remove, play, shuffle
+- [ ] Music: albums and artists
 - [x] Shuffle, repeat one, repeat all
 - [ ] Gapless playback and crossfade
 - [ ] Equalizer
 - [ ] Smart playlists (recently added, most played, ...)
 - [ ] Suggestions from your own listening history (local, no cloud)
 - [ ] Podcasts: subscribe, auto-download new episodes, mark played
-- [ ] Listening stats: time listened, streaks, top authors/artists
+- [x] Listening stats: total, today, streak, last 7 days, most listened
 - [ ] Lyrics where available
 - [x] **Track trims**: mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; timeline editor with preview; works for books, podcasts and songs
 - [ ] Track trims: waveform view; sync across devices

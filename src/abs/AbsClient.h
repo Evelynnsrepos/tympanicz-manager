@@ -21,6 +21,8 @@ class AbsClient : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QVariantList libraries READ libraries NOTIFY librariesChanged)
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY sessionChanged)   // [{server, username, current}]
+    Q_PROPERTY(QVariantList playlists READ playlists NOTIFY playlistsChanged)
+    Q_PROPERTY(QVariantMap stats READ stats NOTIFY statsChanged)
 
 public:
     explicit AbsClient(QObject *parent = nullptr);
@@ -54,6 +56,21 @@ public:
     Q_INVOKABLE void addBookmark(const QString &itemId, double time, const QString &title);
     Q_INVOKABLE void removeBookmark(const QString &itemId, double time);
 
+    // Playlists, collections and listening stats (AbsLists.cpp)
+    QVariantList playlists() const { return m_playlists; }
+    QVariantMap stats() const { return m_stats; }
+    Q_INVOKABLE void fetchPlaylists();
+    Q_INVOKABLE void createPlaylist(const QString &name, const QString &libraryId,
+                                    const QString &itemId = {}, const QString &episodeId = {});
+    Q_INVOKABLE void addToPlaylist(const QString &playlistId, const QString &itemId, const QString &episodeId = {});
+    Q_INVOKABLE void removeFromPlaylist(const QString &playlistId, const QString &itemId, const QString &episodeId = {});
+    Q_INVOKABLE void deletePlaylist(const QString &playlistId);
+    // Playlist or collection contents as queue entries [{itemId, episodeId, title, author}].
+    Q_INVOKABLE QVariantList playlistEntries(const QVariantMap &playlist) const;
+    Q_INVOKABLE void fetchCollections(const QString &libraryId);
+    // {totalTime, today, streakDays, week: [{label, seconds}], top: [{title, author, seconds}]}
+    Q_INVOKABLE void fetchStats();
+
     // Playback sessions (server-side listening stats + progress).
     void startPlayback(const QString &itemId, const QString &episodeId = {});
     void syncSession(const QString &sessionId, double currentTime, double timeListened, double duration);
@@ -76,6 +93,9 @@ signals:
     void librariesChanged();
     void progressChanged();
     void bookmarksChanged();
+    void playlistsChanged();
+    void statsChanged();
+    void collectionsLoaded(const QString &libraryId, const QVariantList &collections);
     void itemsLoaded(const QString &libraryId, const QVariantList &items);
     void shelvesLoaded(const QString &libraryId, const QVariantList &shelves);
     void itemLoaded(const QVariantMap &item);
@@ -95,7 +115,8 @@ private:
 
     QNetworkAccessManager m_net;
     QString m_server, m_username, m_token, m_error;
-    QVariantList m_libraries, m_bookmarks;
+    QVariantList m_libraries, m_bookmarks, m_playlists;
+    QVariantMap m_stats;
     QHash<QString, QVariantMap> m_progress;   // key: itemId or itemId/episodeId
     int m_pending = 0;
     bool m_online = true;

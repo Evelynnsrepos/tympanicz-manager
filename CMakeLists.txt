@@ -12,7 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
-    src/abs/AbsClient.h src/abs/AbsClient.cpp
+    src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
@@ -41,6 +41,8 @@ qt_add_qml_module(tympanicz
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
         qml/pages/ThemeEditor.qml
+        qml/pages/PlaylistsPage.qml
+        qml/pages/StatsPage.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Sidebar.qml
         qml/desktop/PlayerBar.qml

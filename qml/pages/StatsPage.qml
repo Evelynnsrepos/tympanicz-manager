@@ -1,0 +1,89 @@
+// StatsPage: listening stats from the server: total time, today, streak, last 7 days, top items.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+ScrollView {
+    id: page
+    clip: true
+    contentWidth: availableWidth
+    readonly property var s: Abs.stats
+    onVisibleChanged: if (visible && Abs.online) Abs.fetchStats()
+    function hours(sec) { return sec >= 3600 ? qsTr("%1 h %2 min").arg(Math.floor(sec / 3600)).arg(Math.floor(sec % 3600 / 60)) : qsTr("%1 min").arg(Math.round(sec / 60)) }
+
+    component Tile: Rectangle {
+        property string label
+        property string value
+        Layout.fillWidth: true
+        Layout.preferredHeight: 96
+        radius: Theme.radius
+        color: Theme.surface
+        border.color: Theme.border
+        Column {
+            anchors.centerIn: parent
+            spacing: 4
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.value; color: Theme.accent; font.pixelSize: Theme.fontSize * 1.8; font.bold: true }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.label; color: Theme.textMuted }
+        }
+    }
+
+    ColumnLayout {
+        width: page.availableWidth
+        spacing: Theme.spacing * 2
+
+        Text { text: qsTr("Listening stats"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing * 2
+            Tile { label: qsTr("Total"); value: page.hours(page.s.totalTime || 0) }
+            Tile { label: qsTr("Today"); value: page.hours(page.s.today || 0) }
+            Tile { label: qsTr("Day streak"); value: String(page.s.streakDays || 0) }
+        }
+
+        Text { text: qsTr("Last 7 days"); color: Theme.text; font.bold: true }
+        Row {
+            id: chart
+            Layout.fillWidth: true
+            height: 140
+            spacing: Theme.spacing
+            readonly property var week: page.s.week || []
+            readonly property real maxSec: Math.max(1, ...week.map(d => d.seconds))
+            Repeater {
+                model: chart.week
+                Column {
+                    required property var modelData
+                    width: (chart.width - chart.spacing * 6) / 7
+                    height: chart.height
+                    spacing: 4
+                    Item {
+                        width: parent.width
+                        height: parent.height - 24
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: Math.max(2, parent.height * modelData.seconds / chart.maxSec)
+                            radius: Theme.radiusSmall
+                            color: Theme.accent
+                        }
+                    }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.label; color: Theme.textMuted }
+                }
+            }
+        }
+
+        Text { text: qsTr("Most listened"); color: Theme.text; font.bold: true }
+        Repeater {
+            model: page.s.top || []
+            RowLayout {
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+                Text { text: (index + 1) + "."; color: Theme.textMuted; Layout.preferredWidth: 24 }
+                Text { Layout.fillWidth: true; text: modelData.title + (modelData.author ? " – " + modelData.author : ""); color: Theme.text; elide: Text.ElideRight }
+                Text { text: page.hours(modelData.seconds); color: Theme.textMuted }
+            }
+        }
+        Text { visible: !Abs.online; text: qsTr("Stats need a connection to your server."); color: Theme.textMuted }
+    }
+}
