@@ -3,6 +3,9 @@
 # each step is marked in <session>.marks for the editor (edit.sh).
 NAV_X=90; HOME_Y=120; STATS_Y=324; SETTINGS_Y=459; BOOKS_Y=576; MUSIC_Y=645; PODS_Y=711
 
+# Throwaway first run: the very first recording of a fresh X display came out black for ~10 s.
+start_session warmup "$THEMES/aurora.json" 1440 900; pause 3; end_session
+
 # Desktop tour on an image theme: home shelves, library grid, item, playback, now playing.
 start_session desktop "$THEMES/aurora.json" 1440 900
 mark home; shot home; pause 1.2

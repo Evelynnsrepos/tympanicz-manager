@@ -41,6 +41,16 @@ drawtext=fontfile=$FONT:text='$3':fontcolor=white@0.9:fontsize=36:x=(w-tw)/2:y=(
     -t "$1" -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p "$WORK/$(printf %02d $N).mp4"
 }
 
+# phone <clip> <start> <dur> <caption>: phone-layout clip slid in over the gradient, caption on the left.
+phone() {
+  N=$((N + 1))
+  ffmpeg -loglevel error -y -f lavfi -i "gradients=s=${CW}x${CH}:c0=0x1e1b4b:c1=0xbe185d:c2=0x7c3aed:speed=0.08:d=$3:r=$FPS" \
+    -ss "$2" -t "$3" -i "$IN/$1.mp4" -filter_complex \
+    "[1:v]fps=$FPS,scale=-2:620,pad=iw+20:ih+20:10:10:color=0x0b0b10[p];[0:v][p]overlay=x='W*0.62+max(0,700*(0.25-t))*4':y=(H-h)/2,\
+drawtext=fontfile=$FONT:text='$4':fontcolor=white:fontsize='min(84,40+t*400)':x=W*0.08:y=(H-th)/2:shadowcolor=black@0.5:shadowy=6" \
+    -t "$3" -an -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p "$WORK/$(printf %02d $N).mp4"
+}
+
 source "$HERE/cut.sh"
 
 # Chain every piece with short xfade transitions, cycling through a few styles.
