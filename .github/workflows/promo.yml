@@ -1,11 +1,14 @@
 # Promo footage: builds the app on Linux and records it against the demo server
-# (scripts/promo/record.sh). Raw clips, step marks and screenshots are uploaded as an artifact.
+# (scripts/promo/record.sh). Raw clips, step marks and screenshots go to a draft release.
 name: Promo footage
 on:
   workflow_dispatch:
   push:
     branches: ['claude/project-thread-522vu3']
     paths: ['scripts/promo/**', '.github/workflows/promo.yml']
+
+permissions:
+  contents: write
 
 jobs:
   record:
@@ -27,12 +30,13 @@ jobs:
       - run: cmake --build build -j 4
       - run: python3 -m pip install -q pillow
       - run: scripts/promo/record.sh build/tympanicz promo-out
-      - uses: actions/upload-artifact@v4
+      # Footage goes to a draft release (only visible to maintainers) so it can be fetched for editing.
+      - name: Publish footage as a draft release
         if: always()
-        with:
-          name: promo-footage
-          path: |
-            promo-out/*.mp4
-            promo-out/*.marks
-            promo-out/*.log
-            promo-out/shots/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf promo-footage.tgz -C promo-out --exclude=home .
+          gh release delete promo-footage --yes 2>/dev/null || true
+          gh release create promo-footage --draft --title "Promo footage (draft)" --notes "Raw promo clips" \
+            --target "$GITHUB_SHA" promo-footage.tgz
