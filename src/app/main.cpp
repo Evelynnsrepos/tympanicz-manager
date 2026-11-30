@@ -1,11 +1,11 @@
-// Application entry point: creates the Qt app, the theme engine, and loads the QML UI.
-// Module wiring moves into AppContext once there is more than one module (step 2).
+// Application entry point: creates the Qt app and AppContext (which builds all modules),
+// exposes them to QML and loads the UI.
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 
-#include "theme/ThemeEngine.h"
+#include "app/AppContext.h"
 
 int main(int argc, char *argv[])
 {
@@ -15,11 +15,9 @@ int main(int argc, char *argv[])
     app.setDesktopFileName("io.github.evelynnsrepos.tympanicz");
     QQuickStyle::setStyle("Basic"); // fully restyleable controls; colors come from ThemeEngine
 
-    ThemeEngine theme;
-    theme.load(":/qt/qml/Tympanicz/themes/default-dark.json");
-
+    AppContext context;
     QQmlApplicationEngine engine;
-    engine.rootContext()->setContextProperty("Theme", &theme);
+    context.expose(engine.rootContext());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Tympanicz", "Main");

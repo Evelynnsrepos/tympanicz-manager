@@ -28,3 +28,10 @@ jobs:
           cache: true
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release -j 4
+      - name: QML smoke test (load every page, fail on QML warnings)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq libxkbcommon0 libegl1 libpulse0 > /dev/null || true
+          QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --ui-test 2> qml.log || true
+          cat qml.log
+          if grep -E "\.qml:[0-9]+|ReferenceError|TypeError|is not a type" qml.log; then exit 1; fi

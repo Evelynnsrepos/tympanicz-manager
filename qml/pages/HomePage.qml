@@ -1,0 +1,70 @@
+// HomePage: personalized shelves from the server (continue listening, recently added, ...).
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+Item {
+    id: home
+    signal openItem(string itemId)
+    property var shelves: []
+
+    function refresh() { if (Library.libraryId.length > 0 && Abs.online) Abs.fetchShelves(Library.libraryId) }
+    Component.onCompleted: refresh()
+    Connections {
+        target: Library
+        function onLibraryIdChanged() { home.refresh() }
+    }
+    Connections {
+        target: Abs
+        function onShelvesLoaded(libraryId, list) {
+            // Only shelves of items/episodes are playable; author and series shelves come later.
+            home.shelves = list.filter(s => ["book", "podcast", "episode"].indexOf(s.type) >= 0)
+        }
+    }
+    Connections {
+        target: Player
+        function onPlayingChanged() { if (!Player.playing) home.refresh() }
+    }
+
+    Text {
+        anchors.centerIn: parent
+        visible: home.shelves.length === 0
+        text: Abs.online ? qsTr("Nothing here yet – pick a library on the left.") : qsTr("Offline. Your downloads are in Downloads.")
+        color: Theme.textMuted
+    }
+
+    ListView {
+        anchors.fill: parent
+        clip: true
+        spacing: Theme.spacing * 2
+        model: home.shelves
+        delegate: Column {
+            id: shelf
+            required property var modelData
+            width: ListView.view.width
+            spacing: Theme.spacing
+            Text { text: shelf.modelData.label; color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            ListView {
+                width: parent.width
+                height: 250
+                orientation: ListView.Horizontal
+                clip: true
+                spacing: Theme.spacing
+                model: shelf.modelData.entities
+                delegate: ItemCard {
+                    required property var modelData
+                    readonly property var ep: modelData.recentEpisode
+                    itemId: modelData.id
+                    title: ep ? ep.title : modelData.media.metadata.title
+                    author: ep ? modelData.media.metadata.title : (modelData.media.metadata.authorName || "")
+                    cover: Abs.coverUrl(modelData.id)
+                    progress: modelData.userMediaProgress ? modelData.userMediaProgress.progress : 0
+                    downloaded: Downloads.isDownloaded(modelData.id, ep ? ep.id : "")
+                    onClicked: home.openItem(modelData.id)
+                    onPlayClicked: App.playItem(modelData.id, ep ? ep.id : "")
+                }
+            }
+        }
+    }
+}

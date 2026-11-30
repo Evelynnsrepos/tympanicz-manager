@@ -2,9 +2,12 @@
 // mapping of the system palette onto theme colors when "followSystem" is set.
 #include "ThemeEngine.h"
 
+#include <QDir>
 #include <QFile>
+#include <QStandardPaths>
 #include <QGuiApplication>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QPalette>
 #include <QtGlobal>
 
@@ -24,6 +27,7 @@ bool ThemeEngine::load(const QString &path)
         return false;
     }
     const QJsonObject root = doc.object();
+    m_path = path;
     m_name = root.value("name").toString("Unnamed");
     m_dark = root.value("mode").toString("dark") != "light";
     m_colors = root.value("colors").toObject();
@@ -66,3 +70,21 @@ int ThemeEngine::radiusSmall() const { return m_shape.value("radiusSmall").toInt
 int ThemeEngine::spacing() const { return m_spacing.value("unit").toInt(8); }
 QString ThemeEngine::fontFamily() const { return m_font.value("family").toString(); }
 int ThemeEngine::fontSize() const { return m_font.value("size").toInt(14); }
+
+QVariantList ThemeEngine::available() const
+{
+    QVariantList out;
+    const QStringList dirs{":/qt/qml/Tympanicz/themes",
+                           QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/themes"};
+    for (const QString &d : dirs) {
+        const QDir dir(d);
+        for (const QString &f : dir.entryList({"*.json"}, QDir::Files, QDir::Name)) {
+            QFile file(dir.filePath(f));
+            if (!file.open(QIODevice::ReadOnly))
+                continue;
+            const QString name = QJsonDocument::fromJson(file.readAll()).object().value("name").toString(f);
+            out.append(QVariantMap{{"name", name}, {"path", dir.filePath(f)}});
+        }
+    }
+    return out;
+}

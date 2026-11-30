@@ -1,83 +1,40 @@
-// Main window: applies theme tokens (colors, opacity, radius) and shows the placeholder
-// desktop layout. Will pick the desktop or mobile shell by screen size in step 2/3.
+// Main window: themed translucent backdrop, then the login page or the app shell.
+// "--ui-test" shows the shell without a server (used by CI to catch QML errors).
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
+import Tympanicz
 
 ApplicationWindow {
     id: root
-    width: 1100
-    height: 720
+    width: 1200
+    height: 780
+    minimumWidth: 720
+    minimumHeight: 520
     visible: true
-    title: "Tympanicz"
+    title: Player.loaded ? Player.title + " – Tympanicz" : "Tympanicz"
     color: "transparent"
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSize
 
-    // Background as its own item so windowOpacity fades only the backdrop, not the content.
+    readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0
+
+    // Separate item so windowOpacity fades only the backdrop, not the content.
     Rectangle {
         anchors.fill: parent
         color: Theme.background
         opacity: Theme.windowOpacity
     }
 
-    RowLayout {
+    Loader {
         anchors.fill: parent
-        anchors.margins: Theme.spacing * 2
-        spacing: Theme.spacing * 2
-
-        Rectangle {
-            Layout.fillHeight: true
-            Layout.preferredWidth: 220
-            radius: Theme.radius
-            color: Theme.surface
-            border.color: Theme.border
-
-            Column {
-                anchors.fill: parent
-                anchors.margins: Theme.spacing * 2
-                spacing: Theme.spacing
-
-                Label { text: "Tympanicz"; color: Theme.accent; font.pixelSize: Theme.fontSize * 1.6; font.bold: true }
-                Repeater {
-                    model: ["Home", "Audiobooks", "Podcasts", "Music", "Ebooks", "Downloads"]
-                    Label { text: modelData; color: Theme.text; padding: Theme.spacing / 2 }
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            radius: Theme.radius
-            color: Theme.surfaceAlt
-            border.color: Theme.border
-
-            Column {
-                anchors.centerIn: parent
-                spacing: Theme.spacing * 2
-
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Connect to your Audiobookshelf server"
-                    color: Theme.text
-                    font.pixelSize: Theme.fontSize * 1.3
-                }
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Theme: " + Theme.name
-                    color: Theme.textMuted
-                }
-                Button {
-                    id: themeButton
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: Theme.dark ? "Switch to light" : "Switch to dark"
-                    onClicked: Theme.load(Theme.dark ? ":/qt/qml/Tympanicz/themes/default-light.json"
-                                                     : ":/qt/qml/Tympanicz/themes/default-dark.json")
-                    contentItem: Label { text: themeButton.text; color: Theme.accentText; horizontalAlignment: Text.AlignHCenter }
-                    background: Rectangle { radius: Theme.radiusSmall; color: Theme.accent }
-                }
-            }
-        }
+        sourceComponent: Abs.loggedIn || root.uiTest ? shell : login
     }
+    Component { id: login; LoginPage {} }
+    Component { id: shell; DesktopShell {} }
+
+    Shortcut { sequence: "Space"; onActivated: Player.toggle() }
+    Shortcut { sequence: "Left"; onActivated: Player.skipBack() }
+    Shortcut { sequence: "Right"; onActivated: Player.skipForward() }
+    Shortcut { sequences: [StandardKey.Find]; onActivated: root.searchRequested() }
+    signal searchRequested()
 }

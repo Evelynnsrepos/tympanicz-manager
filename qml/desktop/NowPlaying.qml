@@ -1,0 +1,121 @@
+// NowPlaying: large player overlay with cover, chapter list, speed, sleep timer and volume.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+Popup {
+    id: pop
+    parent: Overlay.overlay
+    anchors.centerIn: parent
+    width: Math.min(parent.width - 40, 1000)
+    height: Math.min(parent.height - 40, 680)
+    modal: true
+    padding: Theme.spacing * 3
+    background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
+
+    readonly property var speeds: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+    readonly property var sleepMinutes: [5, 10, 15, 30, 45, 60, 90]
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing * 3
+
+        ColumnLayout {
+            Layout.preferredWidth: 360
+            Layout.fillHeight: true
+            spacing: Theme.spacing
+            Cover { Layout.preferredWidth: 360; Layout.preferredHeight: 360; source: Player.cover; fallbackText: Player.title }
+            Text { Layout.fillWidth: true; text: Player.title; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: Player.author; color: Theme.textMuted; elide: Text.ElideRight }
+            Text { Layout.fillWidth: true; text: Player.chapterTitle; color: Theme.accent; elide: Text.ElideRight }
+            Seekbar {
+                id: chapterSeek
+                Layout.fillWidth: true
+                from: Player.chapterStart
+                to: Math.max(Player.chapterStart + 1, Player.chapterEnd)
+                value: pressed ? value : Player.position
+                onMoved: Player.seek(value)
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: App.formatTime(chapterSeek.value - Player.chapterStart); color: Theme.textMuted }
+                Item { Layout.fillWidth: true }
+                Text { text: "-" + App.formatTime((Player.chapterEnd - chapterSeek.value) / Player.rate); color: Theme.textMuted }
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                IconButton { glyph: "⏮"; onClicked: Player.previousChapter() }
+                IconButton { glyph: "↺"; onClicked: Player.skipBack() }
+                IconButton { big: true; glyph: Player.playing ? "⏸" : "▶"; onClicked: Player.toggle() }
+                IconButton { glyph: "↻"; onClicked: Player.skipForward() }
+                IconButton { glyph: "⏭"; onClicked: Player.nextChapter() }
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: Theme.spacing
+
+            Text { text: qsTr("Speed: %1×").arg(Player.rate.toFixed(2)); color: Theme.text; font.bold: true }
+            Seekbar { Layout.fillWidth: true; from: 0.5; to: 3.0; stepSize: 0.05; value: Player.rate; onMoved: Player.rate = value }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.spacing / 2
+                Repeater {
+                    model: pop.speeds
+                    TButton { required property real modelData; text: modelData + "×"; primary: Math.abs(Player.rate - modelData) < 0.01; onClicked: Player.rate = modelData }
+                }
+            }
+
+            Text {
+                text: !Player.sleep.active ? qsTr("Sleep timer: off")
+                      : Player.sleep.endOfChapter ? qsTr("Sleep timer: end of chapter")
+                      : qsTr("Sleep timer: %1 left").arg(App.formatTime(Player.sleep.remaining))
+                color: Theme.text
+                font.bold: true
+                Layout.topMargin: Theme.spacing
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.spacing / 2
+                Repeater {
+                    model: pop.sleepMinutes
+                    TButton { required property int modelData; text: modelData + " min"; onClicked: Player.sleep.startMinutes(modelData) }
+                }
+                TButton { text: qsTr("End of chapter"); primary: Player.sleep.endOfChapter; onClicked: Player.sleep.startEndOfChapter() }
+                TButton { text: qsTr("+5 min"); visible: Player.sleep.active; onClicked: Player.sleep.extend(5) }
+                TButton { text: qsTr("Off"); visible: Player.sleep.active; onClicked: Player.sleep.cancel() }
+            }
+
+            RowLayout {
+                Layout.topMargin: Theme.spacing
+                Text { text: qsTr("Volume"); color: Theme.text; font.bold: true }
+                Seekbar { Layout.fillWidth: true; from: 0; to: 1; value: Player.volume; onMoved: Player.volume = value }
+            }
+
+            Text { text: qsTr("Chapters"); color: Theme.text; font.bold: true; Layout.topMargin: Theme.spacing; visible: Player.chapters.length > 0 }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: Player.chapters
+                currentIndex: Player.chapterIndex
+                ScrollBar.vertical: ScrollBar {}
+                delegate: ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    onClicked: Player.seekChapter(index)
+                    contentItem: RowLayout {
+                        Text { Layout.fillWidth: true; text: modelData.title; color: index === Player.chapterIndex ? Theme.accent : Theme.text; elide: Text.ElideRight }
+                        Text { text: App.formatTime(modelData.end - modelData.start); color: Theme.textMuted }
+                    }
+                    background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
+                }
+            }
+        }
+    }
+}

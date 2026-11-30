@@ -1,0 +1,124 @@
+// PlayerEngine: plays one item made of one or more audio files (multi-file audiobooks,
+// single-file podcasts/m4b) as a single timeline. Owns chapters, speed per item, skip,
+// the sleep timer, and emits periodic progress for syncing.
+#pragma once
+
+#include <QAudioOutput>
+#include <QElapsedTimer>
+#include <QMediaPlayer>
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+
+#include "SleepTimer.h"
+
+class PlayerEngine : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool loaded READ loaded NOTIFY itemChanged)
+    Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
+    Q_PROPERTY(bool buffering READ buffering NOTIFY bufferingChanged)
+    Q_PROPERTY(QString itemId READ itemId NOTIFY itemChanged)
+    Q_PROPERTY(QString episodeId READ episodeId NOTIFY itemChanged)
+    Q_PROPERTY(QString title READ title NOTIFY itemChanged)
+    Q_PROPERTY(QString author READ author NOTIFY itemChanged)
+    Q_PROPERTY(QString cover READ cover NOTIFY itemChanged)
+    Q_PROPERTY(QVariantList chapters READ chapters NOTIFY itemChanged)
+    Q_PROPERTY(double position READ position NOTIFY positionChanged)
+    Q_PROPERTY(double duration READ duration NOTIFY itemChanged)
+    Q_PROPERTY(int chapterIndex READ chapterIndex NOTIFY chapterChanged)
+    Q_PROPERTY(QString chapterTitle READ chapterTitle NOTIFY chapterChanged)
+    Q_PROPERTY(double chapterStart READ chapterStart NOTIFY chapterChanged)
+    Q_PROPERTY(double chapterEnd READ chapterEnd NOTIFY chapterChanged)
+    Q_PROPERTY(double rate READ rate WRITE setRate NOTIFY rateChanged)
+    Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY volumeChanged)
+    Q_PROPERTY(int skipBackSeconds READ skipBackSeconds WRITE setSkipBackSeconds NOTIFY skipChanged)
+    Q_PROPERTY(int skipForwardSeconds READ skipForwardSeconds WRITE setSkipForwardSeconds NOTIFY skipChanged)
+    Q_PROPERTY(QObject *sleep READ sleep CONSTANT)
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+
+public:
+    explicit PlayerEngine(QObject *parent = nullptr);
+
+    // info: itemId, episodeId, sessionId, title, author, cover, duration, currentTime,
+    //       tracks [{url, startOffset, duration}], chapters [{start, end, title}]
+    Q_INVOKABLE void load(const QVariantMap &info, bool autoplay = true);
+    Q_INVOKABLE void play();
+    Q_INVOKABLE void pause();
+    Q_INVOKABLE void toggle();
+    Q_INVOKABLE void stop();
+    Q_INVOKABLE void seek(double seconds);
+    Q_INVOKABLE void skip(double delta);
+    Q_INVOKABLE void skipBack() { skip(-m_skipBack); }
+    Q_INVOKABLE void skipForward() { skip(m_skipForward); }
+    Q_INVOKABLE void nextChapter();
+    Q_INVOKABLE void previousChapter();
+    Q_INVOKABLE void seekChapter(int index);
+
+    bool loaded() const { return !m_tracks.isEmpty(); }
+    bool playing() const { return m_player.playbackState() == QMediaPlayer::PlayingState; }
+    bool buffering() const;
+    QString itemId() const { return m_info.value("itemId").toString(); }
+    QString episodeId() const { return m_info.value("episodeId").toString(); }
+    QString sessionId() const { return m_info.value("sessionId").toString(); }
+    QString title() const { return m_info.value("title").toString(); }
+    QString author() const { return m_info.value("author").toString(); }
+    QString cover() const { return m_info.value("cover").toString(); }
+    QVariantList chapters() const { return m_chapters; }
+    double position() const;
+    double duration() const { return m_duration; }
+    int chapterIndex() const { return m_chapterIndex; }
+    QString chapterTitle() const;
+    double chapterStart() const;
+    double chapterEnd() const;
+    double rate() const { return m_rate; }
+    void setRate(double r);
+    double volume() const { return m_volume; }
+    void setVolume(double v);
+    int skipBackSeconds() const { return m_skipBack; }
+    void setSkipBackSeconds(int s);
+    int skipForwardSeconds() const { return m_skipForward; }
+    void setSkipForwardSeconds(int s);
+    QObject *sleep() { return &m_sleep; }
+    QString error() const { return m_error; }
+
+signals:
+    void itemChanged();
+    void playingChanged();
+    void bufferingChanged();
+    void positionChanged();
+    void chapterChanged();
+    void rateChanged();
+    void volumeChanged();
+    void skipChanged();
+    void errorChanged();
+    // Emitted every 15 s while playing, and on pause/stop/finish.
+    void progress(const QVariantMap &info, double currentTime, double timeListened, bool finished);
+    void finished();
+
+private:
+    struct Track { QUrl url; double start = 0; double length = 0; };
+
+    int trackAt(double seconds) const;
+    void openTrack(int index, double offsetInTrack, bool autoplay);
+    void updateChapter();
+    void reportProgress(bool finishedItem = false);
+    void applyVolume();
+
+    QMediaPlayer m_player;
+    QAudioOutput m_output;
+    SleepTimer m_sleep;
+    QTimer m_syncTimer;
+    QElapsedTimer m_listenClock;
+    double m_listened = 0;
+
+    QVariantMap m_info;
+    QList<Track> m_tracks;
+    QVariantList m_chapters;
+    int m_track = -1, m_chapterIndex = -1;
+    qint64 m_pendingSeekMs = -1;
+    bool m_pendingPlay = false;
+    double m_duration = 0, m_rate = 1.0, m_volume = 1.0, m_fade = 1.0;
+    int m_skipBack = 10, m_skipForward = 30;
+    QString m_error;
+};

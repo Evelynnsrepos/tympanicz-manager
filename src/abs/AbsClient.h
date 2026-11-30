@@ -1,0 +1,92 @@
+// AbsClient: Audiobookshelf REST client. Handles login/token, libraries, items,
+// personalized shelves, playback sessions and progress updates. Results arrive as
+// QVariant maps/lists through signals so QML and other modules can use them directly.
+#pragma once
+
+#include <QHash>
+#include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QVariantMap>
+#include <functional>
+
+class AbsClient : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool loggedIn READ loggedIn NOTIFY sessionChanged)
+    Q_PROPERTY(bool online READ online NOTIFY onlineChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY sessionChanged)
+    Q_PROPERTY(QString username READ username NOTIFY sessionChanged)
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    Q_PROPERTY(QVariantList libraries READ libraries NOTIFY librariesChanged)
+
+public:
+    explicit AbsClient(QObject *parent = nullptr);
+
+    bool loggedIn() const { return !m_token.isEmpty(); }
+    bool online() const { return m_online; }
+    bool busy() const { return m_pending > 0; }
+    QString serverUrl() const { return m_server; }
+    QString username() const { return m_username; }
+    QString token() const { return m_token; }
+    QString error() const { return m_error; }
+    QVariantList libraries() const { return m_libraries; }
+
+    // Progress for one item as last reported by the server (empty map if none).
+    QVariantMap progressFor(const QString &itemId, const QString &episodeId = {}) const;
+
+    Q_INVOKABLE void login(const QString &server, const QString &username, const QString &password);
+    Q_INVOKABLE void logout();
+    Q_INVOKABLE void restoreSession();             // reuse the saved token, if any
+    Q_INVOKABLE void fetchLibraries();
+    Q_INVOKABLE void fetchItems(const QString &libraryId);
+    Q_INVOKABLE void fetchShelves(const QString &libraryId);
+    Q_INVOKABLE void fetchItem(const QString &itemId);
+    Q_INVOKABLE QString coverUrl(const QString &itemId) const;
+    Q_INVOKABLE QString mediaUrl(const QString &contentUrl) const;   // adds server + token
+
+    // Playback sessions (server-side listening stats + progress).
+    void startPlayback(const QString &itemId, const QString &episodeId = {});
+    void syncSession(const QString &sessionId, double currentTime, double timeListened, double duration);
+    void closeSession(const QString &sessionId, double currentTime, double timeListened, double duration);
+    // Raw GET for modules that need a private reply (e.g. downloads fetching item details).
+    void getJson(const QString &path, std::function<void(const QJsonDocument &)> ok,
+                 std::function<void(int status, const QString &message)> fail = {})
+    {
+        request("GET", path, {}, std::move(ok), std::move(fail));
+    }
+    // Direct progress write, used for offline progress replay.
+    void updateProgress(const QString &itemId, const QString &episodeId, const QVariantMap &progress,
+                        std::function<void(bool ok)> done = {});
+
+signals:
+    void sessionChanged();
+    void onlineChanged();
+    void busyChanged();
+    void errorChanged();
+    void librariesChanged();
+    void progressChanged();
+    void itemsLoaded(const QString &libraryId, const QVariantList &items);
+    void shelvesLoaded(const QString &libraryId, const QVariantList &shelves);
+    void itemLoaded(const QVariantMap &item);
+    void playbackStarted(const QVariantMap &session);
+    void playbackFailed(const QString &message);
+
+private:
+    using Handler = std::function<void(const QJsonDocument &doc)>;
+    using ErrorHandler = std::function<void(int status, const QString &message)>;
+    void request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
+                 Handler onOk, ErrorHandler onError = {});
+    void applyUser(const QVariantMap &user);
+    void setError(const QString &e);
+    void setOnline(bool on);
+    void saveSession() const;
+
+    QNetworkAccessManager m_net;
+    QString m_server, m_username, m_token, m_error;
+    QVariantList m_libraries;
+    QHash<QString, QVariantMap> m_progress;   // key: itemId or itemId/episodeId
+    int m_pending = 0;
+    bool m_online = true;
+};

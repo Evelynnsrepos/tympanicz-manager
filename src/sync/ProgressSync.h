@@ -1,0 +1,42 @@
+// ProgressSync: offline-safe listening progress. Every progress report is written to a
+// local store first, then pushed to Audiobookshelf; anything that fails stays pending and
+// is retried when the server is reachable again. Also picks the newest of local vs server
+// progress when an item is resumed.
+#pragma once
+
+#include <QObject>
+#include <QTimer>
+#include <QVariantMap>
+
+class AbsClient;
+
+class ProgressSync : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(int pendingCount READ pendingCount NOTIFY pendingChanged)
+
+public:
+    explicit ProgressSync(AbsClient *abs, QObject *parent = nullptr);
+
+    int pendingCount() const { return int(m_pending.size()); }
+
+    // Called with PlayerEngine::progress. info carries itemId/episodeId/sessionId/duration.
+    void record(const QVariantMap &info, double currentTime, double timeListened, bool finished);
+    // Best resume position in seconds: newest of local record and server progress.
+    double resumeTime(const QString &itemId, const QString &episodeId) const;
+    Q_INVOKABLE void flush();
+
+signals:
+    void pendingChanged();
+
+private:
+    static QString key(const QString &itemId, const QString &episodeId);
+    void load();
+    void save() const;
+
+    AbsClient *m_abs;
+    QVariantMap m_local;     // key -> {itemId, episodeId, currentTime, duration, progress, isFinished, lastUpdate}
+    QVariantMap m_pending;   // same shape, not yet confirmed by the server
+    QTimer m_retry;
+    bool m_flushing = false;
+};

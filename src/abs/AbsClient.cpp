@@ -1,0 +1,250 @@
+// AbsClient implementation: request helper, auth flow, and the Audiobookshelf endpoints
+// (/login, /api/authorize, /api/libraries, /api/items, playback sessions, /api/me/progress).
+#include "AbsClient.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QSettings>
+#include <QSysInfo>
+
+namespace {
+QString progressKey(const QString &itemId, const QString &episodeId)
+{
+    return episodeId.isEmpty() ? itemId : itemId + '/' + episodeId;
+}
+}
+
+AbsClient::AbsClient(QObject *parent) : QObject(parent) {}
+
+void AbsClient::request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
+                        Handler onOk, ErrorHandler onError)
+{
+    QNetworkRequest req(QUrl(m_server + path));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    req.setRawHeader("x-return-tokens", "true");
+    if (!m_token.isEmpty())
+        req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
+    req.setTransferTimeout(20000);
+
+    QNetworkReply *reply = m_net.sendCustomRequest(req, verb, body.isNull() ? QByteArray() : body.toJson());
+    ++m_pending;
+    emit busyChanged();
+    connect(reply, &QNetworkReply::finished, this, [=] {
+        reply->deleteLater();
+        --m_pending;
+        emit busyChanged();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray data = reply->readAll();
+        if (reply->error() == QNetworkReply::NoError) {
+            setOnline(true);
+            if (onOk)
+                onOk(QJsonDocument::fromJson(data));
+            return;
+        }
+        // status 0 means we never reached the server: treat as offline, not as an auth failure.
+        if (status == 0)
+            setOnline(false);
+        const QString msg = data.isEmpty() ? reply->errorString() : QString::fromUtf8(data).left(200);
+        if (onError)
+            onError(status, msg);
+        else
+            setError(msg);
+    });
+}
+
+void AbsClient::login(const QString &server, const QString &username, const QString &password)
+{
+    QString url = server.trimmed();
+    while (url.endsWith('/'))
+        url.chop(1);
+    if (!url.startsWith("http"))
+        url.prepend("https://");
+    m_server = url;
+    m_token.clear();
+    setError({});
+
+    const QJsonObject body{{"username", username}, {"password", password}};
+    request("POST", "/login", QJsonDocument(body), [=](const QJsonDocument &doc) {
+        m_username = username;
+        applyUser(doc.object().value("user").toObject().toVariantMap());
+        if (m_token.isEmpty()) {
+            setError(tr("Server did not return a token"));
+            return;
+        }
+        saveSession();
+        emit sessionChanged();
+        fetchLibraries();
+    }, [=](int status, const QString &msg) {
+        setError(status == 401 ? tr("Wrong username or password")
+                 : status == 0 ? tr("Could not reach %1").arg(url) : msg);
+    });
+}
+
+void AbsClient::restoreSession()
+{
+    QSettings s;
+    m_server = s.value("abs/server").toString();
+    m_username = s.value("abs/username").toString();
+    // shortcut: token stored in QSettings; move to OS keychain (QtKeychain) before public release.
+    m_token = s.value("abs/token").toString();
+    if (m_token.isEmpty())
+        return;
+    emit sessionChanged();
+    request("POST", "/api/authorize", {}, [=](const QJsonDocument &doc) {
+        applyUser(doc.object().value("user").toObject().toVariantMap());
+        fetchLibraries();
+    }, [=](int status, const QString &) {
+        if (status == 401)
+            logout();
+        // Offline: keep the token and run from local data until the server is back.
+    });
+}
+
+void AbsClient::logout()
+{
+    if (!m_token.isEmpty() && m_online)
+        request("POST", "/logout", {}, {}, [](int, const QString &) {});
+    m_token.clear();
+    m_libraries.clear();
+    m_progress.clear();
+    saveSession();
+    emit librariesChanged();
+    emit sessionChanged();
+}
+
+void AbsClient::applyUser(const QVariantMap &user)
+{
+    const QString access = user.value("accessToken").toString();
+    if (!access.isEmpty() || !user.value("token").toString().isEmpty())
+        m_token = access.isEmpty() ? user.value("token").toString() : access;
+    if (user.contains("username"))
+        m_username = user.value("username").toString();
+    m_progress.clear();
+    for (const QVariant &v : user.value("mediaProgress").toList()) {
+        const QVariantMap p = v.toMap();
+        m_progress.insert(progressKey(p.value("libraryItemId").toString(), p.value("episodeId").toString()), p);
+    }
+    emit progressChanged();
+}
+
+QVariantMap AbsClient::progressFor(const QString &itemId, const QString &episodeId) const
+{
+    return m_progress.value(progressKey(itemId, episodeId));
+}
+
+void AbsClient::fetchLibraries()
+{
+    request("GET", "/api/libraries", {}, [=](const QJsonDocument &doc) {
+        m_libraries = doc.object().value("libraries").toArray().toVariantList();
+        emit librariesChanged();
+    });
+}
+
+void AbsClient::fetchItems(const QString &libraryId)
+{
+    // ABS returns everything with limit=0; minified keeps payloads small for big libraries.
+    request("GET", "/api/libraries/" + libraryId + "/items?limit=0&minified=1&sort=media.metadata.title",
+            {}, [=](const QJsonDocument &doc) {
+        emit itemsLoaded(libraryId, doc.object().value("results").toArray().toVariantList());
+    });
+}
+
+void AbsClient::fetchShelves(const QString &libraryId)
+{
+    request("GET", "/api/libraries/" + libraryId + "/personalized?minified=1", {}, [=](const QJsonDocument &doc) {
+        emit shelvesLoaded(libraryId, doc.array().toVariantList());
+    });
+}
+
+void AbsClient::fetchItem(const QString &itemId)
+{
+    request("GET", "/api/items/" + itemId + "?expanded=1&include=progress", {}, [=](const QJsonDocument &doc) {
+        emit itemLoaded(doc.object().toVariantMap());
+    });
+}
+
+QString AbsClient::coverUrl(const QString &itemId) const
+{
+    if (m_server.isEmpty() || itemId.isEmpty())
+        return {};
+    return m_server + "/api/items/" + itemId + "/cover?width=400&token=" + m_token;
+}
+
+QString AbsClient::mediaUrl(const QString &contentUrl) const
+{
+    const QChar sep = contentUrl.contains('?') ? '&' : '?';
+    return m_server + contentUrl + sep + "token=" + m_token;
+}
+
+void AbsClient::startPlayback(const QString &itemId, const QString &episodeId)
+{
+    const QJsonObject device{{"clientName", "Tympanicz"}, {"clientVersion", "0.1.0"},
+                             {"deviceName", QSysInfo::machineHostName()},
+                             {"manufacturer", QSysInfo::productType()}, {"model", QSysInfo::prettyProductName()}};
+    const QJsonObject body{{"deviceInfo", device}, {"forceDirectPlay", true}, {"forceTranscode", false},
+                           {"supportedMimeTypes", QJsonArray{"audio/flac", "audio/mpeg", "audio/mp4", "audio/ogg",
+                                                             "audio/aac", "audio/webm", "audio/x-m4b"}},
+                           {"mediaPlayer", "qt"}};
+    QString path = "/api/items/" + itemId + "/play";
+    if (!episodeId.isEmpty())
+        path += '/' + episodeId;
+    request("POST", path, QJsonDocument(body), [=](const QJsonDocument &doc) {
+        emit playbackStarted(doc.object().toVariantMap());
+    }, [=](int, const QString &msg) { emit playbackFailed(msg); });
+}
+
+void AbsClient::syncSession(const QString &sessionId, double currentTime, double timeListened, double duration)
+{
+    const QJsonObject body{{"currentTime", currentTime}, {"timeListened", timeListened}, {"duration", duration}};
+    request("POST", "/api/session/" + sessionId + "/sync", QJsonDocument(body), {}, [](int, const QString &) {});
+}
+
+void AbsClient::closeSession(const QString &sessionId, double currentTime, double timeListened, double duration)
+{
+    const QJsonObject body{{"currentTime", currentTime}, {"timeListened", timeListened}, {"duration", duration}};
+    request("POST", "/api/session/" + sessionId + "/close", QJsonDocument(body), {}, [](int, const QString &) {});
+}
+
+void AbsClient::updateProgress(const QString &itemId, const QString &episodeId, const QVariantMap &progress,
+                               std::function<void(bool)> done)
+{
+    QString path = "/api/me/progress/" + itemId;
+    if (!episodeId.isEmpty())
+        path += '/' + episodeId;
+    request("PATCH", path, QJsonDocument(QJsonObject::fromVariantMap(progress)), [=](const QJsonDocument &) {
+        QVariantMap merged = m_progress.value(progressKey(itemId, episodeId));
+        merged.insert(progress);
+        m_progress.insert(progressKey(itemId, episodeId), merged);
+        emit progressChanged();
+        if (done)
+            done(true);
+    }, [=](int, const QString &) {
+        if (done)
+            done(false);
+    });
+}
+
+void AbsClient::setError(const QString &e)
+{
+    if (e == m_error)
+        return;
+    m_error = e;
+    emit errorChanged();
+}
+
+void AbsClient::setOnline(bool on)
+{
+    if (on == m_online)
+        return;
+    m_online = on;
+    emit onlineChanged();
+}
+
+void AbsClient::saveSession() const
+{
+    QSettings s;
+    s.setValue("abs/server", m_server);
+    s.setValue("abs/username", m_username);
+    s.setValue("abs/token", m_token);
+}

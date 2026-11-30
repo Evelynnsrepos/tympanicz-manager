@@ -7,11 +7,14 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 
 class ThemeEngine : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString path READ path NOTIFY changed)
+    Q_PROPERTY(QVariantList available READ available CONSTANT)
     Q_PROPERTY(bool dark READ dark NOTIFY changed)
     Q_PROPERTY(QColor background READ background NOTIFY changed)
     Q_PROPERTY(QColor surface READ surface NOTIFY changed)
@@ -37,6 +40,9 @@ public:
     Q_INVOKABLE bool load(const QString &path);
 
     QString name() const { return m_name; }
+    QString path() const { return m_path; }
+    // Built-in themes plus user themes from <AppData>/themes: [{name, path}]
+    QVariantList available() const;
     bool dark() const { return m_dark; }
     QColor background() const { return color("background"); }
     QColor surface() const { return color("surface"); }
@@ -62,7 +68,7 @@ private:
     QColor color(const QString &key) const;
     void applySystemPalette();
 
-    QString m_name;
+    QString m_name, m_path;
     bool m_dark = true;
     QJsonObject m_colors, m_effects, m_shape, m_spacing, m_font;
 };
