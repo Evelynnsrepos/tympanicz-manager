@@ -35,22 +35,27 @@ deleting its settings and data folders) removes everything else.
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
 | The Invidious instance you entered | when you use YouTube search | search terms, video ids; your IP address |
 | Any image link you set as a theme background | once, when set | a normal download request; your IP address |
+| Your own sync server | only if you link one | see "Tympanicz accounts" below |
 
 The operators of these services decide what they log. Their own privacy policies apply. The
 servers you run yourself are under your control; for them you are the controller.
 
-## Tympanicz accounts (planned)
+## Tympanicz accounts
 
-A Tympanicz account is created on your device. Its data never goes to the project. You can
-later link it to a sync server that you host yourself; the data then lives on that server.
-Export and deletion of the account are built into the app and the self-hosted server.
+A Tympanicz profile is created on your device. Its data never goes to the project. You can link
+it to a sync server that you or someone you trust hosts. Before linking, the app lists what will
+be uploaded: username, profile name and id, themes, trims, playback speeds, audio cleanup
+choices, skip and crossfade settings, reading positions and the Invidious address. The server
+stores a salted hash of your password, never the password. Whoever runs that server is the
+controller for that data. In Settings you can export the server data, or delete the account on
+the server, at any time.
 
 ## Your rights
 
 You have the right to access, correct, delete, restrict and port your data, to object, and to
 complain to a data protection authority (Art. 15 to 21 and 77 GDPR). Because the project holds
-no data about you, requests about a server go to whoever runs that server. The app will get an
-"export my data" and "delete all my data" button in Settings (planned, see the accounts plan).
+no data about you, requests about a server go to whoever runs that server. In Settings, "Export
+my data" saves everything the app stores as one file, and "Delete all my data" erases it.
 
 ## Changes
 

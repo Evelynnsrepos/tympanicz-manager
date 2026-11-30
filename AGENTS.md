@@ -64,6 +64,9 @@ flatpak-builder --user --install --force-clean build-flatpak \
 flatpak run io.github.evelynnsrepos.tympanicz
 ```
 
+Sync server (optional, needs Qt HttpServer 6.8+): `cmake -S server -B build-server -DTYMPANICZ_SYNC_TESTS=ON`.
+New syncable settings go into the allow-list in `src/account/LocalDocs.cpp`.
+
 ## Releasing
 
 Bump `project(tympanicz VERSION x.y.z)` in CMakeLists.txt, then push main to the `release` branch

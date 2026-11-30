@@ -37,6 +37,15 @@ void Profile::setName(const QString &name)
     emit nameChanged();
 }
 
+void Profile::adoptId(const QString &id)
+{
+    if (id.isEmpty() || id == m_id)
+        return;
+    m_id = id;
+    QSettings().setValue("profile/id", id);
+    emit idChanged();
+}
+
 QByteArray Profile::exportJson() const
 {
     QSettings s;

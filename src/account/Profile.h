@@ -8,7 +8,7 @@
 class Profile : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString id READ id CONSTANT)
+    Q_PROPERTY(QString id READ id NOTIFY idChanged)
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
@@ -18,6 +18,7 @@ public:
     QString id() const { return m_id; }
     QString name() const { return m_name; }
     void setName(const QString &name);
+    void adoptId(const QString &id);   // take the server account's id when signing in elsewhere
     QString status() const { return m_status; }
 
     // Everything the app stores about the user, without secrets or media files, as one JSON
@@ -30,6 +31,7 @@ public:
     void wipe();
 
 signals:
+    void idChanged();
     void nameChanged();
     void statusChanged();
 

@@ -14,6 +14,8 @@ qt_add_executable(tympanicz
     src/app/Tray.h src/app/Tray.cpp
     src/core/SecretStore.h src/core/SecretStore.cpp
     src/account/Profile.h src/account/Profile.cpp
+    src/account/LocalDocs.h src/account/LocalDocs.cpp
+    src/account/SyncClient.h src/account/SyncClient.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
@@ -50,6 +52,7 @@ qt_add_qml_module(tympanicz
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
+        qml/pages/SyncSettings.qml
         qml/pages/ThemeEditor.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
@@ -155,9 +158,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
-    qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp)
+    qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp src/account/LocalDocs.cpp
+        src/account/SyncClient.cpp src/core/SecretStore.cpp)
     target_include_directories(test_profile PRIVATE src)
-    target_link_libraries(test_profile PRIVATE Qt6::Core Qt6::Test)
+    target_link_libraries(test_profile PRIVATE Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_profile COMMAND test_profile)
     qt_add_executable(test_cleanup tests/test_cleanup.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_cleanup PRIVATE src)

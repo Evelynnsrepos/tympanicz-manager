@@ -4,6 +4,7 @@
 
 #include "abs/AbsClient.h"
 #include "account/Profile.h"
+#include "account/SyncClient.h"
 #include "downloads/DownloadManager.h"
 #include "library/LibraryModel.h"
 #include "player/PlayerEngine.h"
@@ -34,6 +35,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
 
     m_profile = new Profile(this);
+    m_accountSync = new SyncClient(m_profile, this);
     m_abs = new AbsClient(this);
     m_downloads = new DownloadManager(m_abs, this);
     m_sync = new ProgressSync(m_abs, this);
@@ -53,6 +55,14 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
         m_theme->load(fallback);
     connect(m_theme, &ThemeEngine::changed, this, [this] { QSettings().setValue("theme/path", m_theme->path()); });
+    // A theme picked or edited on another device shows up here without a restart.
+    connect(m_accountSync, &SyncClient::applied, this, [this](const QStringList &keys) {
+        for (const QString &k : keys)
+            if (k == "set/theme/path" || (k.startsWith("theme/") && m_theme->path().endsWith(k.mid(6)))) {
+                m_theme->load(QSettings().value("theme/path", m_theme->path()).toString());
+                break;
+            }
+    });
 
     m_library->setDownloadedCheck([this](const QString &id) { return m_downloads->isDownloaded(id); });
     connect(m_downloads, &DownloadManager::downloadsChanged, m_library, &LibraryModel::refreshState);
@@ -127,6 +137,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("App", this);
     ctx->setContextProperty("Abs", m_abs);
     ctx->setContextProperty("Profile", m_profile);
+    ctx->setContextProperty("AccountSync", m_accountSync);
     ctx->setContextProperty("Library", m_library);
     ctx->setContextProperty("Player", m_player);
     ctx->setContextProperty("Downloads", m_downloads);
@@ -260,6 +271,7 @@ void AppContext::deleteAllData()
 {
     m_player->stop();
     m_abs->forgetAll();   // needs the account list, so before the settings are cleared
+    m_accountSync->forgetSecrets();
     m_profile->wipe();
     // Wipe again on the way out, in case a module saved something while shutting down.
     connect(qApp, &QCoreApplication::aboutToQuit, m_profile, &Profile::wipe);

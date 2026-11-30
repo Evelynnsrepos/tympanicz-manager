@@ -1,6 +1,6 @@
 # Accounts and sync plan
 
-Status: plan, not built yet. Decided 2026-11-30: no central server. An account lives on the
+Status: built (app side in `src/account/`, server in `server/`). Decided 2026-11-30: no central server. An account lives on the
 device, or on a sync server the user hosts. A local account can be linked to a server later and
 keeps its id and data.
 
@@ -26,12 +26,13 @@ keeps its id and data.
 | Call | Does |
 |---|---|
 | `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. |
-| `POST /api/v1/login` | Username + password -> refresh token (keychain) + short access token. |
-| `GET /api/v1/sync?since=<t>` / `PUT /api/v1/sync` | Per-key documents with `updatedAt`; last write wins, same rule as progress sync. |
+| `POST /api/v1/login` | Username + password -> session token (kept in the keychain; the server stores only its SHA-256). |
+| `POST /api/v1/logout` | Ends this device's session. |
+| `GET /api/v1/sync?since=<t>` / `PUT /api/v1/sync` | Per-key documents with `updatedAt` (client clock, decides conflicts) and `changed` (server clock, drives `since`). Last write wins. |
 | `GET /api/v1/export` | Everything stored for the account as one JSON file (Art. 15/20). |
 | `DELETE /api/v1/account` | Deletes the account and all its rows at once (Art. 17). |
 
-Passwords hashed with Argon2id. HTTPS required except for `localhost` and LAN addresses.
+Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDigestor`, no extra dependency). 5 wrong passwords lock that username for 1 minute, doubling up to 1 hour. HTTPS required except for `localhost` and LAN addresses.
 
 ## GDPR (DSGVO) design rules
 
@@ -43,7 +44,18 @@ Passwords hashed with Argon2id. HTTPS required except for `localhost` and LAN ad
   family or friends a ready notice to hand out.
 - App-side privacy policy: `docs/PRIVACY.md`.
 
-## Build order
+## What syncs
+
+`LocalDocs` allow-list: trims, per-item speeds, ebook positions, audio cleanup choices, skip and
+crossfade lengths, read-aloud speed, Invidious address, profile name, selected theme and user
+theme files. Never: logins, downloads, volume, queue, tray, file paths. Some synced settings take
+effect after a restart; themes apply at once.
+
+Sync round (every 3 minutes and on "Sync now"): pull docs since the last stamp, apply those newer
+than what this device last synced unless it was edited here too (local edit wins), then push local
+edits. First sign-in on a new device: server data wins, local-only items are uploaded.
+
+## Build order (done)
 
 1. `account` module: local profiles, export, delete-all (client only).
 2. `tympanicz-sync` server MVP with Docker image: link, login, sync, export, delete.

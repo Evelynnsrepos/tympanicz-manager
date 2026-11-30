@@ -112,7 +112,7 @@ ScrollView {
             TField { text: Profile.name; placeholderText: qsTr("Optional"); Layout.fillWidth: true; onEditingFinished: Profile.name = text }
         }
         Text {
-            text: qsTr("Stored only on this device. Nothing is sent to the Tympanicz project. Profile id: %1").arg(Profile.id)
+            text: qsTr("Stored on this device (and on your own sync server if you link one). Nothing is sent to the Tympanicz project. Profile id: %1").arg(Profile.id)
             color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true
         }
         RowLayout {
@@ -121,6 +121,9 @@ ScrollView {
             TButton { text: qsTr("Delete all my data…"); onClicked: deleteDialog.open() }
         }
         Text { visible: Profile.status.length > 0; text: Profile.status; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
+
+        Heading { text: qsTr("Sync server") }
+        SyncSettings { Layout.fillWidth: true }
     }
 
     FileDialog {

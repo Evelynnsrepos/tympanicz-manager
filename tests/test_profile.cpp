@@ -1,4 +1,5 @@
-// Unit tests for Profile: stable id, export contents (settings + data JSON, no secrets), wipe.
+// Unit tests for the account module: Profile (stable id, export, wipe), LocalDocs (allow-list,
+// theme path mapping, round trip) and SyncClient::acceptableUrl (https / LAN-only http).
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -7,7 +8,9 @@
 #include <QStandardPaths>
 #include <QTest>
 
+#include "account/LocalDocs.h"
 #include "account/Profile.h"
+#include "account/SyncClient.h"
 
 class ProfileTest : public QObject
 {
@@ -45,6 +48,43 @@ private slots:
         QCOMPARE(o.value("profile").toObject().value("name").toString(), QString("Eve"));
         QCOMPARE(o.value("settings").toObject().value("player/skipBack").toInt(), 15);
         QVERIFY(o.value("files").toObject().contains("progress.json"));
+    }
+
+    void localDocsAllowList()
+    {
+        QVERIFY(LocalDocs::syncable("set/trims/abc"));
+        QVERIFY(LocalDocs::syncable("theme/mine.json"));
+        QVERIFY(!LocalDocs::syncable("set/abs/accounts"));
+        QVERIFY(!LocalDocs::syncable("set/sync/server"));
+        QVERIFY(!LocalDocs::syncable("theme/../evil.json"));
+        LocalDocs::write("set/abs/server", "https://evil", false);   // ignored
+        QVERIFY(!QSettings().contains("abs/server"));
+    }
+
+    void localDocsRoundTrip()
+    {
+        const QString themes = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/themes";
+        LocalDocs::write("theme/mine.json", QJsonObject{{"name", "Mine"}}, false);
+        QSettings().setValue("theme/path", themes + "/mine.json");
+        const auto docs = LocalDocs::collect();
+        QCOMPARE(docs.value("set/theme/path").toString(), QString("@user/mine.json"));   // portable
+        QCOMPARE(docs.value("theme/mine.json").toObject().value("name").toString(), QString("Mine"));
+        LocalDocs::write("set/theme/path", "@user/other.json", false);
+        QCOMPARE(QSettings().value("theme/path").toString(), themes + "/other.json");
+        LocalDocs::write("theme/mine.json", {}, true);
+        QVERIFY(LocalDocs::read("theme/mine.json").isUndefined());
+        QVERIFY(LocalDocs::fingerprint(1) != LocalDocs::fingerprint("1"));
+    }
+
+    void urlRules()
+    {
+        QVERIFY(SyncClient::acceptableUrl("https://sync.example.com"));
+        QVERIFY(SyncClient::acceptableUrl("http://192.168.1.5:8787"));
+        QVERIFY(SyncClient::acceptableUrl("http://localhost:8787"));
+        QVERIFY(SyncClient::acceptableUrl("http://nas:8787"));
+        QVERIFY(!SyncClient::acceptableUrl("http://sync.example.com"));
+        QVERIFY(!SyncClient::acceptableUrl("http://8.8.8.8"));
+        QVERIFY(!SyncClient::acceptableUrl("ftp://nas"));
     }
 
     void wipeRemovesEverything()

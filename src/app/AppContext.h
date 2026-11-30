@@ -20,6 +20,7 @@ class YouTubeSource;
 class ReadAloud;
 class AudiobookMaker;
 class Profile;
+class SyncClient;
 
 class AppContext : public QObject
 {
@@ -63,6 +64,7 @@ private:
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;
     Profile *m_profile;
+    SyncClient *m_accountSync;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };
