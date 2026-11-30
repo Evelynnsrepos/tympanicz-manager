@@ -17,6 +17,8 @@ class PlaybackQueue;
 class Lyrics;
 class EbookReader;
 class YouTubeSource;
+class NavidromeSource;
+class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
 
@@ -36,6 +38,8 @@ public:
     Q_INVOKABLE void nextInQueue();
     Q_INVOKABLE void previousInQueue();
     Q_INVOKABLE QString formatTime(double seconds) const;
+    // Save music-server songs (queue entries with "nd:" ids) for offline play.
+    Q_INVOKABLE void downloadSongs(const QVariantList &entries);
 
 signals:
     void addingAccountChanged();
@@ -57,6 +61,8 @@ private:
     Lyrics *m_lyrics;
     EbookReader *m_reader;
     YouTubeSource *m_youtube;
+    NavidromeSource *m_navidrome;
+    FetchClient *m_fetch;
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;
     bool m_addingAccount = false;

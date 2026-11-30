@@ -45,6 +45,7 @@ Rectangle {
         NavEntry { text: qsTr("Playlists"); current: bar.page === 4; onClicked: bar.navigate(4) }
         NavEntry { text: qsTr("Downloads"); current: bar.page === 2; onClicked: bar.navigate(2) }
         NavEntry { text: qsTr("Stats"); current: bar.page === 5; onClicked: bar.navigate(5) }
+        NavEntry { text: qsTr("Music"); current: bar.page === 7; onClicked: bar.navigate(7) }
         NavEntry { text: qsTr("YouTube Music"); current: bar.page === 6; onClicked: bar.navigate(6) }
         NavEntry { text: qsTr("Settings"); current: bar.page === 3; onClicked: bar.navigate(3) }
 

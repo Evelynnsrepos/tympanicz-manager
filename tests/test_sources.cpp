@@ -1,6 +1,7 @@
-// Unit tests for the YouTube source: picking the audio stream from Invidious formats.
+// Unit tests for music sources: YouTube audio stream choice, Navidrome (Subsonic) token auth.
 #include <QTest>
 
+#include "sources/NavidromeSource.h"
 #include "sources/YouTubeSource.h"
 
 class SourcesTest : public QObject
@@ -17,6 +18,14 @@ private slots:
         QCOMPARE(YouTubeSource::bestAudioUrl(f), QString("aac"));
         QVERIFY(YouTubeSource::owns("yt:abc"));
         QVERIFY(!YouTubeSource::owns("li_123"));
+    }
+
+    void subsonicToken()
+    {
+        // Example from the Subsonic API documentation.
+        QCOMPARE(NavidromeSource::tokenFor("sesame", "c19b2d"), QString("26719a1196d2a940705a59634eb18eab"));
+        QVERIFY(NavidromeSource::owns("nd:42"));
+        QVERIFY(!NavidromeSource::owns("yt:42"));
     }
 };
 

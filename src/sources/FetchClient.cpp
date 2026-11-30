@@ -1,0 +1,215 @@
+// FetchClient implementation: JSON requests with the bearer token, polling, and file imports
+// (list files are sent as text, Spotify exports as parsed JSON).
+#include "FetchClient.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QNetworkReply>
+#include <QSettings>
+#include <QUrl>
+
+FetchClient::FetchClient(QObject *parent) : QObject(parent)
+{
+    m_url = QSettings().value("fetch/url").toString();
+    m_token = QSettings().value("fetch/token").toString();
+    m_timer.setInterval(2000);
+    connect(&m_timer, &QTimer::timeout, this, &FetchClient::poll);
+}
+
+void FetchClient::configure(const QString &url, const QString &token)
+{
+    QString u = url.trimmed();
+    while (u.endsWith('/'))
+        u.chop(1);
+    if (!u.isEmpty() && !u.startsWith("http"))
+        u.prepend("http://");
+    m_url = u;
+    m_token = token.trimmed();
+    QSettings().setValue("fetch/url", m_url);
+    QSettings().setValue("fetch/token", m_token);
+    emit configChanged();
+    refresh();
+}
+
+void FetchClient::setActive(bool on)
+{
+    if (on == active())
+        return;
+    if (on) {
+        m_timer.start();
+        refresh();
+    } else {
+        m_timer.stop();
+    }
+    emit activeChanged();
+}
+
+void FetchClient::setOpenJobId(int id)
+{
+    m_openJob = id;
+    m_jobItems.clear();
+    emit jobItemsChanged();
+    poll();
+}
+
+void FetchClient::request(const QByteArray &verb, const QString &path, const QVariantMap &body,
+                          std::function<void(const QVariantMap &)> ok)
+{
+    if (!configured())
+        return;
+    QNetworkRequest req(QUrl(m_url + path));
+    req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    req.setTransferTimeout(60000);
+    const QByteArray data = verb == "GET" ? QByteArray() : QJsonDocument::fromVariant(body).toJson(QJsonDocument::Compact);
+    QNetworkReply *reply = m_net.sendCustomRequest(req, verb, data);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, ok] {
+        reply->deleteLater();
+        const QVariantMap res = QJsonDocument::fromJson(reply->readAll()).toVariant().toMap();
+        if (reply->error() != QNetworkReply::NoError) {
+            const QString why = res.value("error").toString();
+            setError(tr("Download service: %1").arg(why.isEmpty() ? reply->errorString() : why));
+            return;
+        }
+        setError({});
+        if (ok)
+            ok(res);
+    });
+}
+
+void FetchClient::refresh()
+{
+    request("GET", "/presets", {}, [this](const QVariantMap &r) {
+        m_presets = r.value("presets").toList();
+        emit presetsChanged();
+    });
+    request("GET", "/subscriptions", {}, [this](const QVariantMap &r) {
+        m_subs = r.value("subscriptions").toList();
+        emit subscriptionsChanged();
+    });
+    poll();
+}
+
+void FetchClient::poll()
+{
+    request("GET", "/jobs", {}, [this](const QVariantMap &r) {
+        m_jobs = r.value("jobs").toList();
+        emit jobsChanged();
+    });
+    request("GET", "/review", {}, [this](const QVariantMap &r) {
+        m_review = r.value("items").toList();
+        emit reviewChanged();
+    });
+    if (m_openJob > 0)
+        request("GET", "/jobs/" + QString::number(m_openJob), {}, [this](const QVariantMap &r) {
+            m_jobItems = r.value("items").toList();
+            emit jobItemsChanged();
+        });
+}
+
+void FetchClient::add(const QString &text, const QString &preset, const QString &playlist, bool cutNonMusic)
+{
+    const QString t = text.trimmed();
+    if (t.isEmpty())
+        return;
+    QVariantMap body{{"preset", preset}, {"playlistName", playlist}, {"cutNonMusic", cutNonMusic}};
+    if (t.contains('\n'))
+        body.insert("text", t);
+    else if (t.startsWith("http://") || t.startsWith("https://"))
+        body.insert("url", t);
+    else
+        body.insert("query", t);
+    request("POST", "/jobs", body, [this](const QVariantMap &) {
+        setMessage(tr("Added to the download queue"));
+        poll();
+    });
+}
+
+bool FetchClient::readFile(const QUrl &file, QByteArray &out)
+{
+    // Android pickers return content:// URLs, which QFile opens by their full string.
+    QFile f(file.isLocalFile() ? file.toLocalFile() : file.toString());
+    if (!f.open(QIODevice::ReadOnly)) {
+        setError(tr("Can't read %1").arg(file.fileName()));
+        return false;
+    }
+    out = f.readAll();
+    return true;
+}
+
+void FetchClient::importListFile(const QUrl &file, const QString &preset, const QString &playlist)
+{
+    QByteArray data;
+    if (!readFile(file, data))
+        return;
+    request("POST", "/jobs", {{"text", QString::fromUtf8(data)}, {"label", file.fileName()},
+                              {"preset", preset}, {"playlistName", playlist}}, [this](const QVariantMap &) {
+        setMessage(tr("List imported"));
+        poll();
+    });
+}
+
+void FetchClient::importSpotifyFile(const QUrl &file, const QString &preset)
+{
+    QByteArray data;
+    if (!readFile(file, data))
+        return;
+    const QVariant doc = QJsonDocument::fromJson(data).toVariant();
+    if (doc.toMap().value("format") != "tympanicz-import/1") {
+        setError(tr("That isn't a file from the Spotify export script"));
+        return;
+    }
+    request("POST", "/import/spotify", {{"export", doc}, {"preset", preset}}, [this](const QVariantMap &r) {
+        setMessage(tr("%1 Spotify songs queued").arg(r.value("tracks").toInt()));
+        poll();
+    });
+}
+
+void FetchClient::cancel(int jobId)
+{
+    request("POST", QString("/jobs/%1/cancel").arg(jobId), {}, [this](const QVariantMap &) { poll(); });
+}
+
+void FetchClient::retry(int jobId)
+{
+    request("POST", QString("/jobs/%1/retry").arg(jobId), {}, [this](const QVariantMap &) { poll(); });
+}
+
+void FetchClient::choose(int itemId, const QString &videoId)
+{
+    request("POST", QString("/items/%1/choose").arg(itemId), {{"videoId", videoId}},
+            [this](const QVariantMap &) { poll(); });
+}
+
+void FetchClient::skip(int itemId)
+{
+    request("POST", QString("/items/%1/skip").arg(itemId), {}, [this](const QVariantMap &) { poll(); });
+}
+
+void FetchClient::subscribe(const QString &url, const QString &preset, const QString &playlist, double hours)
+{
+    request("POST", "/subscriptions", {{"url", url.trimmed()}, {"preset", preset}, {"playlistName", playlist},
+                                       {"intervalHours", hours}}, [this](const QVariantMap &) {
+        setMessage(tr("Following it now; new songs are fetched automatically"));
+        refresh();
+    });
+}
+
+void FetchClient::unsubscribe(int id)
+{
+    request("DELETE", QString("/subscriptions/%1").arg(id), {}, [this](const QVariantMap &) { refresh(); });
+}
+
+void FetchClient::setError(const QString &e)
+{
+    if (e == m_error)
+        return;
+    m_error = e;
+    emit errorChanged();
+}
+
+void FetchClient::setMessage(const QString &m)
+{
+    m_message = m;
+    emit messageChanged();
+}

@@ -1,9 +1,14 @@
-# Music pipeline plan (draft, awaiting approval)
+# Music pipeline
 
 How Tympanicz gets music onto your own server and into the app:
 YouTube downloads through yt-dlp, a Spotify export script, and a music server
-with optional download to phones. Nothing here is built yet.
-Audio cleanup and pitch-preserving speed are planned separately.
+with optional download to phones. Audio cleanup and pitch-preserving speed are covered separately.
+
+**Status (2026-11-30):** approved and built. Decisions: Navidrome runs next to ABS
+(Evelynn's is at `http://192.168.178.60:4533`); Opus, M4A and MP3 presets all work, Opus is
+the default. Setup: [server/README.md](../server/README.md). Differences from the first draft:
+the app polls `GET /jobs` every 2 s instead of a `/events` stream, the job queue and scheduler
+live in `store.py` + `worker.py`, and "keep this playlist offline" is still open.
 
 ## Goals
 

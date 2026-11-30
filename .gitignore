@@ -3,3 +3,6 @@ build-*/
 .flatpak-builder/
 repo/
 *.user
+server/.env
+server/fetch-data/
+__pycache__/
