@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build into repo
         run: |
-          flatpak-builder --force-clean --repo=repo --default-branch=stable \
+          flatpak-builder --disable-rofiles-fuse --force-clean --repo=repo --default-branch=stable \
             --install-deps-from=flathub build-dir \
             packaging/flatpak/io.github.evelynnsrepos.tympanicz.yml
           flatpak build-update-repo --generate-static-deltas --prune repo
