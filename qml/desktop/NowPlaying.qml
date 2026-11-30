@@ -27,7 +27,6 @@ Popup {
         ColumnLayout {
             Layout.preferredWidth: pop.compact ? pop.availableWidth : 360
             Layout.fillHeight: !pop.compact
-            Layout.fillHeight: true
             spacing: Theme.spacing
             RowLayout {
                 visible: pop.compact
