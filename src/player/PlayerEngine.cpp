@@ -15,6 +15,13 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
     m_songXfade = s.value("player/songCrossfade", 0).toInt();
     wireDeck(0);
     wireDeck(1);
+    m_cleanup.wire(m_deck, m_out);
+    connect(&m_cleanup, &AudioCleanup::silenceChanged, this, [this](int deck, bool silent) {
+        if (deck != m_active || silent == m_rushing || (silent && !m_cleanup.skipSilence()))
+            return;
+        m_rushing = silent;
+        deck().setPlaybackRate(silent ? qMin(m_rate * 2.5, 4.0) : m_rate);
+    });
     applyVolume();
 
     m_syncTimer.setInterval(15000);
@@ -27,7 +34,6 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
 void PlayerEngine::wireDeck(int index)
 {
     QMediaPlayer *d = &m_deck[index];
-    d->setAudioOutput(&m_out[index]);
     connect(d, &QMediaPlayer::positionChanged, this, [this, index] {
         if (index != m_active)
             return;
@@ -91,6 +97,7 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
         stop();
     cancelCrossfade();
     m_finished = false;
+    m_rushing = false;
     m_info = info;
     m_tracks.clear();
     for (const QVariant &v : info.value("tracks").toList()) {
@@ -288,7 +295,7 @@ void PlayerEngine::setVolume(double v)
 void PlayerEngine::applyVolume()
 {
     if (!m_crossfading && m_fadeIn.state() != QAbstractAnimation::Running)   // animations drive volume while they run
-        m_out[m_active].setVolume(float(m_volume * m_fade));
+        setDeckVolume(m_active, float(m_volume * m_fade));
 }
 
 void PlayerEngine::setSkipBackSeconds(int s)

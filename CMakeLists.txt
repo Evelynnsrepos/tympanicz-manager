@@ -1,6 +1,6 @@
 # Top-level build: defines the tympanicz executable, its C++ sources, QML module and themes.
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz VERSION 0.1.0 LANGUAGES CXX)
+project(tympanicz VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,8 @@ qt_add_executable(tympanicz
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+    src/player/CleanupDsp.h src/player/CleanupDsp.cpp
+    src/player/AudioCleanup.h src/player/AudioCleanup.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
@@ -134,6 +136,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test)
     add_test(NAME test_ebook COMMAND test_ebook)
+    qt_add_executable(test_cleanup tests/test_cleanup.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_cleanup PRIVATE src)
+    target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_cleanup COMMAND test_cleanup)
     qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
