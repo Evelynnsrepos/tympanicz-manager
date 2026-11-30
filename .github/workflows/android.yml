@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:   # used by release.yml
 
 permissions:
   contents: write
 
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,6 +51,7 @@ jobs:
           name: tympanicz-android-arm64
           path: tympanicz-android-arm64.apk
       - name: Publish nightly release
+        if: github.workflow == 'Android'   # not when release.yml calls us
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nightly

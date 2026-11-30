@@ -1,0 +1,65 @@
+# Release: on a v* tag, builds Windows (zip) and macOS (dmg) packages plus the Android APK and
+# publishes them as a GitHub release. Linux users install through the Flatpak remote.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.*'
+          modules: 'qtmultimedia'
+          cache: true
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release -j 4
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir dist && cp build/Release/tympanicz.exe dist/Tympanicz.exe
+          windeployqt --release --qmldir qml dist/Tympanicz.exe
+          7z a tympanicz-windows-x64.zip ./dist/*
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          macdeployqt build/tympanicz.app -qmldir=qml -dmg
+          mv build/tympanicz.dmg tympanicz-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: tympanicz-*.*
+
+  android:
+    uses: ./.github/workflows/android.yml
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Tympanicz ${{ github.ref_name }}
+          files: |
+            tympanicz-windows-x64.zip
+            tympanicz-macos.dmg
+            tympanicz-android-arm64.apk
+          body: |
+            **Linux:** `flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo` then `flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz` (updates come with `flatpak update`).
+            **Windows:** unzip and run `Tympanicz.exe`.
+            **macOS:** open the dmg and drag Tympanicz to Applications. It isn't notarized yet, so right-click > Open the first time.
+            **Android:** install the APK (debug-signed, allow installs from unknown sources).
