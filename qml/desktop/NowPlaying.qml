@@ -101,6 +101,7 @@ Popup {
                 TButton { text: qsTr("Chapters"); primary: lists.currentIndex === 0; onClicked: lists.currentIndex = 0 }
                 TButton { text: qsTr("Bookmarks"); primary: lists.currentIndex === 1; onClicked: lists.currentIndex = 1 }
                 TButton { text: qsTr("Queue"); primary: lists.currentIndex === 2; onClicked: lists.currentIndex = 2 }
+                TButton { text: qsTr("Trims"); primary: lists.currentIndex === 3; onClicked: lists.currentIndex = 3 }
                 Item { Layout.fillWidth: true }
                 TButton {
                     text: qsTr("+ Bookmark")
@@ -173,6 +174,7 @@ Popup {
                 }
                 Text { anchors.centerIn: parent; visible: queueList.count === 0; text: qsTr("Queue is empty"); color: Theme.textMuted }
             }
+            TrimEditor {}
             }
         }
     }

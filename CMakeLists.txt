@@ -16,7 +16,7 @@ qt_add_executable(tympanicz
     src/library/LibraryModel.h src/library/LibraryModel.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
-    src/player/PlayerEngine.h src/player/PlayerEngine.cpp
+    src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
@@ -46,6 +46,7 @@ qt_add_qml_module(tympanicz
         qml/desktop/PlayerBar.qml
         qml/desktop/NowPlaying.qml
         qml/desktop/ItemDialog.qml
+        qml/desktop/TrimEditor.qml
     RESOURCES
         themes/default-dark.json
         themes/default-light.json

@@ -1,6 +1,6 @@
 // PlayerEngine: plays one item made of one or more audio files (multi-file audiobooks,
 // single-file podcasts/m4b) as a single timeline. Owns chapters, speed per item, skip,
-// the sleep timer, and emits periodic progress for syncing.
+// the sleep timer, track trims (two decks for crossfaded cuts), and periodic progress.
 #pragma once
 
 #include <QAudioOutput>
@@ -8,6 +8,7 @@
 #include <QMediaPlayer>
 #include <QObject>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QVariantList>
 
 #include "SleepTimer.h"
@@ -36,6 +37,8 @@ class PlayerEngine : public QObject
     Q_PROPERTY(int skipForwardSeconds READ skipForwardSeconds WRITE setSkipForwardSeconds NOTIFY skipChanged)
     Q_PROPERTY(QObject *sleep READ sleep CONSTANT)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // Parts to skip: [{start, end, fade}] in item seconds. An end at the item's end stops early.
+    Q_PROPERTY(QVariantList trims READ trims WRITE setTrims NOTIFY trimsChanged)
 
 public:
     explicit PlayerEngine(QObject *parent = nullptr);
@@ -56,7 +59,7 @@ public:
     Q_INVOKABLE void seekChapter(int index);
 
     bool loaded() const { return !m_tracks.isEmpty(); }
-    bool playing() const { return m_player.playbackState() == QMediaPlayer::PlayingState; }
+    bool playing() const { return deck().playbackState() == QMediaPlayer::PlayingState; }
     bool buffering() const;
     QString itemId() const { return m_info.value("itemId").toString(); }
     QString episodeId() const { return m_info.value("episodeId").toString(); }
@@ -81,6 +84,8 @@ public:
     void setSkipForwardSeconds(int s);
     QObject *sleep() { return &m_sleep; }
     QString error() const { return m_error; }
+    QVariantList trims() const { return m_trims; }
+    void setTrims(const QVariantList &trims);
 
 signals:
     void itemChanged();
@@ -92,6 +97,7 @@ signals:
     void volumeChanged();
     void skipChanged();
     void errorChanged();
+    void trimsChanged();
     // Emitted every 15 s while playing, and on pause/stop/finish.
     void progress(const QVariantMap &info, double currentTime, double timeListened, bool finished);
     void finished();
@@ -104,9 +110,22 @@ private:
     void updateChapter();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
+    void wireDeck(int index);
+    QMediaPlayer &deck() { return m_deck[m_active]; }
+    const QMediaPlayer &deck() const { return m_deck[m_active]; }
+    // Trims (PlayerEngineTrims.cpp)
+    void checkTrims(double pos);
+    void crossfadeTo(double target, double fadeSeconds);
+    void finishEarly(double fadeSeconds);
+    void cancelCrossfade();
 
-    QMediaPlayer m_player;
-    QAudioOutput m_output;
+    QMediaPlayer m_deck[2];
+    QAudioOutput m_out[2];
+    int m_active = 0;
+    QVariantAnimation m_xfade;
+    bool m_crossfading = false;
+    bool m_finished = false;   // reached the end (or an end trim); play() restarts
+    QVariantList m_trims;
     SleepTimer m_sleep;
     QTimer m_syncTimer;
     QElapsedTimer m_listenClock;

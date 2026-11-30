@@ -1,27 +1,45 @@
 // PlayerEngine implementation: track switching on a global timeline, pending seeks across
 // file loads, chapter tracking, per-item speed, sleep-timer fade, and progress reporting.
-// shortcut: single QMediaPlayer deck; the second deck for trims/crossfade lands in step 4 (see ARCHITECTURE.md).
 #include "PlayerEngine.h"
 
 #include <QSettings>
 #include <QtGlobal>
+#include <utility>
 
 PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
 {
-    m_player.setAudioOutput(&m_output);
     QSettings s;
     m_skipBack = s.value("player/skipBack", 10).toInt();
     m_skipForward = s.value("player/skipForward", 30).toInt();
     m_volume = s.value("player/volume", 1.0).toDouble();
+    wireDeck(0);
+    wireDeck(1);
     applyVolume();
 
-    connect(&m_player, &QMediaPlayer::positionChanged, this, [this] {
+    m_syncTimer.setInterval(15000);
+    connect(&m_syncTimer, &QTimer::timeout, this, [this] { reportProgress(); });
+    connect(&m_sleep, &SleepTimer::volumeFactor, this, [this](double f) { m_fade = f; applyVolume(); });
+    connect(&m_sleep, &SleepTimer::expired, this, &PlayerEngine::pause);
+}
+
+// Both decks share these handlers; only the active deck's events count.
+void PlayerEngine::wireDeck(int index)
+{
+    QMediaPlayer *d = &m_deck[index];
+    d->setAudioOutput(&m_out[index]);
+    connect(d, &QMediaPlayer::positionChanged, this, [this, index] {
+        if (index != m_active)
+            return;
         emit positionChanged();
         updateChapter();
+        const double pos = position();
+        checkTrims(pos);
         if (m_sleep.endOfChapter())
-            m_sleep.setChapterRemaining((chapterEnd() - position()) / qMax(0.1, m_rate));
+            m_sleep.setChapterRemaining((chapterEnd() - pos) / qMax(0.1, m_rate));
     });
-    connect(&m_player, &QMediaPlayer::playbackStateChanged, this, [this] {
+    connect(d, &QMediaPlayer::playbackStateChanged, this, [this, index] {
+        if (index != m_active)
+            return;
         const bool on = playing();
         m_sleep.setPlaying(on);
         if (on) {
@@ -34,39 +52,41 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
         }
         emit playingChanged();
     });
-    connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus st) {
+    connect(d, &QMediaPlayer::mediaStatusChanged, this, [this, index](QMediaPlayer::MediaStatus st) {
+        if (index != m_active)
+            return;
         emit bufferingChanged();
         if ((st == QMediaPlayer::LoadedMedia || st == QMediaPlayer::BufferedMedia) && m_pendingSeekMs >= 0) {
-            m_player.setPosition(m_pendingSeekMs);
+            deck().setPosition(m_pendingSeekMs);
             m_pendingSeekMs = -1;
             if (m_pendingPlay)
-                m_player.play();
+                deck().play();
             m_pendingPlay = false;
         }
         if (st == QMediaPlayer::EndOfMedia) {
             if (m_track + 1 < m_tracks.size()) {
                 openTrack(m_track + 1, 0, true);
             } else {
+                m_finished = true;
                 reportProgress(true);
                 emit finished();
             }
         }
     });
-    connect(&m_player, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString &msg) {
+    connect(d, &QMediaPlayer::errorOccurred, this, [this, index](QMediaPlayer::Error, const QString &msg) {
+        if (index != m_active)
+            return;
         m_error = msg;
         emit errorChanged();
     });
-
-    m_syncTimer.setInterval(15000);
-    connect(&m_syncTimer, &QTimer::timeout, this, [this] { reportProgress(); });
-    connect(&m_sleep, &SleepTimer::volumeFactor, this, [this](double f) { m_fade = f; applyVolume(); });
-    connect(&m_sleep, &SleepTimer::expired, this, &PlayerEngine::pause);
 }
 
 void PlayerEngine::load(const QVariantMap &info, bool autoplay)
 {
     if (loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
         stop();
+    cancelCrossfade();
+    m_finished = false;
     m_info = info;
     m_tracks.clear();
     for (const QVariant &v : info.value("tracks").toList()) {
@@ -74,6 +94,8 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
         m_tracks.append({t.value("url").toUrl(), t.value("startOffset").toDouble(), t.value("duration").toDouble()});
     }
     m_chapters = info.value("chapters").toList();
+    m_trims = info.value("trims").toList();
+    emit trimsChanged();
     m_duration = info.value("duration").toDouble();
     if (m_duration <= 0 && !m_tracks.isEmpty())
         m_duration = m_tracks.last().start + m_tracks.last().length;
@@ -91,6 +113,11 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
     double start = info.value("currentTime").toDouble();
     if (m_duration > 0 && start >= m_duration - 2)
         start = 0;   // finished items restart from the beginning
+    for (const QVariant &v : std::as_const(m_trims)) {   // don't start inside a trimmed part
+        const QVariantMap tr = v.toMap();
+        if (start >= tr.value("start").toDouble() && start < tr.value("end").toDouble())
+            start = qMin(tr.value("end").toDouble(), qMax(0.0, m_duration - 1));
+    }
     const int t = trackAt(start);
     openTrack(t, start - m_tracks[t].start, autoplay);
 }
@@ -108,13 +135,13 @@ void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
     m_track = index;
     m_pendingSeekMs = qMax<qint64>(0, qint64(offsetInTrack * 1000));
     m_pendingPlay = autoplay;
-    m_player.setSource(m_tracks[index].url);
-    m_player.setPlaybackRate(m_rate);
+    deck().setSource(m_tracks[index].url);
+    deck().setPlaybackRate(m_rate);
     if (m_pendingSeekMs == 0) {
         m_pendingSeekMs = -1;
         m_pendingPlay = false;
         if (autoplay)
-            m_player.play();
+            deck().play();
     }
 }
 
@@ -122,28 +149,35 @@ void PlayerEngine::play()
 {
     if (!loaded())
         return;
-    if (m_player.mediaStatus() == QMediaPlayer::EndOfMedia && m_track == m_tracks.size() - 1)
+    if (m_finished)
         seek(0);
-    m_player.play();
+    deck().play();
 }
 
-void PlayerEngine::pause() { m_player.pause(); }
+void PlayerEngine::pause()
+{
+    cancelCrossfade();
+    deck().pause();
+}
 void PlayerEngine::toggle() { playing() ? pause() : play(); }
 
 void PlayerEngine::stop()
 {
     if (!loaded())
         return;
+    cancelCrossfade();
     if (playing())
-        m_player.pause();   // triggers a final progress report
-    m_player.stop();
-    m_player.setSource({});
+        deck().pause();   // triggers a final progress report
+    for (QMediaPlayer &d : m_deck) {
+        d.stop();
+        d.setSource({});
+    }
     m_sleep.cancel();
 }
 
 bool PlayerEngine::buffering() const
 {
-    const auto st = m_player.mediaStatus();
+    const auto st = deck().mediaStatus();
     return st == QMediaPlayer::LoadingMedia || st == QMediaPlayer::StalledMedia
            || st == QMediaPlayer::BufferingMedia;
 }
@@ -154,20 +188,22 @@ double PlayerEngine::position() const
         return m_info.value("currentTime").toDouble();
     if (m_pendingSeekMs >= 0)
         return m_tracks[m_track].start + m_pendingSeekMs / 1000.0;
-    return m_tracks[m_track].start + m_player.position() / 1000.0;
+    return m_tracks[m_track].start + deck().position() / 1000.0;
 }
 
 void PlayerEngine::seek(double seconds)
 {
     if (!loaded())
         return;
+    cancelCrossfade();
+    m_finished = false;
     seconds = qBound(0.0, seconds, qMax(0.0, m_duration - 0.5));
     const int t = trackAt(seconds);
     const double offset = seconds - m_tracks[t].start;
     if (t != m_track) {
         openTrack(t, offset, playing());
     } else {
-        m_player.setPosition(qint64(offset * 1000));
+        deck().setPosition(qint64(offset * 1000));
     }
     emit positionChanged();
     updateChapter();
@@ -230,7 +266,8 @@ void PlayerEngine::setRate(double r)
     if (qFuzzyCompare(r, m_rate))
         return;
     m_rate = r;
-    m_player.setPlaybackRate(r);
+    for (QMediaPlayer &d : m_deck)
+        d.setPlaybackRate(r);
     if (!itemId().isEmpty())
         QSettings().setValue("rate/" + itemId(), r);
     emit rateChanged();
@@ -244,7 +281,11 @@ void PlayerEngine::setVolume(double v)
     emit volumeChanged();
 }
 
-void PlayerEngine::applyVolume() { m_output.setVolume(float(m_volume * m_fade)); }
+void PlayerEngine::applyVolume()
+{
+    if (!m_crossfading)   // the crossfade animation drives both decks while it runs
+        m_out[m_active].setVolume(float(m_volume * m_fade));
+}
 
 void PlayerEngine::setSkipBackSeconds(int s)
 {

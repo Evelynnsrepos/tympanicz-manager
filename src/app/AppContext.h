@@ -39,7 +39,7 @@ private:
     void playFromSession(const QVariantMap &session);
     void useOfflineLibrary();
     void playEntry(const QVariantMap &entry);
-    void loadAndTrack(const QVariantMap &info);   // load into the player and keep the queue in sync
+    void loadAndTrack(const QVariantMap &infoIn);   // load into the player and keep the queue in sync
 
     AbsClient *m_abs;
     LibraryModel *m_library;

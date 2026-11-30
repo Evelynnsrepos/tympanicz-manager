@@ -48,6 +48,10 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
 
     connect(m_player, &PlayerEngine::itemChanged, this, [this] { m_theme->setCoverImage(m_player->cover()); });
+    connect(m_player, &PlayerEngine::trimsChanged, this, [this] {
+        if (!m_player->itemId().isEmpty())
+            QSettings().setValue("trims/" + m_player->itemId() + '/' + m_player->episodeId(), m_player->trims());
+    });
     connect(m_player, &PlayerEngine::finished, this, [this] {
         const QVariantMap next = m_queue->next(true);
         if (!next.isEmpty())
@@ -144,10 +148,13 @@ void AppContext::playFromSession(const QVariantMap &session)
     loadAndTrack(info);
 }
 
-void AppContext::loadAndTrack(const QVariantMap &info)
+void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
+    const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
+    QVariantMap info = infoIn;
+    // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
+    info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
     m_player->load(info);
-    const QString itemId = info.value("itemId").toString(), episodeId = info.value("episodeId").toString();
     const QVariantMap cur = m_queue->current();
     if (cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId)
         return;
