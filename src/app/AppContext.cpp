@@ -55,7 +55,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     connect(m_abs, &AbsClient::onlineChanged, this, [this] {
         if (m_abs->online())
             m_library->reload();
-        else if (m_library->count() == 0)
+        else if (m_library->rowCount() == 0)
             useOfflineLibrary();
     });
 
