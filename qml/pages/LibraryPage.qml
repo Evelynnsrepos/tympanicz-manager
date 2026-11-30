@@ -42,7 +42,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.spacing / 2
             Repeater {
-                model: [["", qsTr("All")], ["author", qsTr("Authors")], ["series", qsTr("Series")],
+                model: [["", qsTr("All")], ["author", qsTr("Authors & artists")], ["album", qsTr("Albums")], ["series", qsTr("Series")],
                         ["narrator", qsTr("Narrators")], ["genre", qsTr("Genres")]]
                 TButton {
                     required property var modelData

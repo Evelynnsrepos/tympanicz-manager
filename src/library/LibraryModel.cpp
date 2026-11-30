@@ -81,6 +81,10 @@ QStringList LibraryModel::namesFor(const QVariantMap &item, const QString &which
 {
     if (which == "genre")
         return item.value("media").toMap().value("metadata").toMap().value("genres").toStringList();
+    if (which == "album") {   // album names can contain commas: never split them
+        const QString a = field(item, "album");
+        return a.isEmpty() ? QStringList() : QStringList{a};
+    }
     static const QRegularExpression seq(R"(\s+#[\d.]+$)");
     QStringList out;
     for (QString n : field(item, which.toLatin1().constData()).split(", ", Qt::SkipEmptyParts)) {
@@ -123,8 +127,12 @@ QString LibraryModel::field(const QVariantMap &item, const char *key) const
     const QVariantMap meta = item.value("media").toMap().value("metadata").toMap();
     const QString k = QString::fromLatin1(key);
     if (k == "author") {
-        const QString a = meta.value("authorName").toString();
-        return a.isEmpty() ? meta.value("author").toString() : a;   // podcasts use "author"
+        QString a = meta.value("authorName").toString();
+        if (a.isEmpty())   // music items: artists list / album artist; podcasts: "author"
+            a = meta.value("artists").toStringList().join(", ");
+        if (a.isEmpty())
+            a = meta.value("albumArtist").toString();
+        return a.isEmpty() ? meta.value("author").toString() : a;
     }
     if (k == "series")
         return meta.value("seriesName").toString();
