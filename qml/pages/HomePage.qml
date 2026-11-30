@@ -29,15 +29,45 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: home.shelves.length === 0
+        visible: home.shelves.length === 0 && home.suggested.length === 0
         text: Abs.online ? qsTr("Nothing here yet – pick a library on the left.") : qsTr("Offline. Your downloads are in Downloads.")
         color: Theme.textMuted
     }
+
+    // On-device suggestions, refreshed when the library or progress changes.
+    property var suggested: []
+    function refreshSuggestions() { suggested = Library.suggestions(16) }
+    Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
+    Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
 
     ListView {
         anchors.fill: parent
         clip: true
         spacing: Theme.spacing * 2
+        header: Column {
+            width: ListView.view.width
+            visible: home.suggested.length > 0
+            height: visible ? implicitHeight + Theme.spacing * 2 : 0
+            spacing: Theme.spacing
+            Text { text: qsTr("Suggested for you"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            ListView {
+                width: parent.width
+                height: 250
+                orientation: ListView.Horizontal
+                clip: true
+                spacing: Theme.spacing
+                model: home.suggested
+                delegate: ItemCard {
+                    required property var modelData
+                    itemId: modelData.itemId
+                    title: modelData.title
+                    author: modelData.reason
+                    cover: Abs.coverUrl(modelData.itemId)
+                    onClicked: home.openItem(modelData.itemId)
+                    onPlayClicked: App.playItem(modelData.itemId, "")
+                }
+            }
+        }
         model: home.shelves
         delegate: Column {
             id: shelf

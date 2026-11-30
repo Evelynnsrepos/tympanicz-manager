@@ -117,6 +117,7 @@ Popup {
                 TButton { text: qsTr("Bookmarks"); primary: lists.currentIndex === 1; onClicked: lists.currentIndex = 1 }
                 TButton { text: qsTr("Queue"); primary: lists.currentIndex === 2; onClicked: lists.currentIndex = 2 }
                 TButton { text: qsTr("Trims"); primary: lists.currentIndex === 3; onClicked: lists.currentIndex = 3 }
+                TButton { text: qsTr("Lyrics"); primary: lists.currentIndex === 4; onClicked: lists.currentIndex = 4 }
                 Item { Layout.fillWidth: true }
                 TButton {
                     text: qsTr("+ Bookmark")
@@ -190,6 +191,29 @@ Popup {
                 Text { anchors.centerIn: parent; visible: queueList.count === 0; text: qsTr("Queue is empty"); color: Theme.textMuted }
             }
             TrimEditor {}
+            ListView {
+                id: lyricsView
+                clip: true
+                readonly property int current: Lyrics.lineAt(Player.position)
+                onVisibleChanged: if (visible) Lyrics.fetch(Player.title, Player.author, Player.duration)
+                Connections { target: Player; function onItemChanged() { if (lyricsView.visible) Lyrics.fetch(Player.title, Player.author, Player.duration) } }
+                onCurrentChanged: if (current >= 0) positionViewAtIndex(current, ListView.Center)
+                model: Lyrics.lines
+                delegate: Text {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view.width
+                    wrapMode: Text.Wrap
+                    padding: Theme.spacing / 2
+                    text: modelData.text || "♪"
+                    color: index === lyricsView.current ? Theme.accent : Theme.text
+                    opacity: lyricsView.current < 0 || index === lyricsView.current ? 1 : 0.6
+                    font.pixelSize: index === lyricsView.current ? Theme.fontSize * 1.3 : Theme.fontSize * 1.1
+                    font.bold: index === lyricsView.current
+                    MouseArea { anchors.fill: parent; enabled: modelData.time >= 0; onClicked: Player.seek(modelData.time) }
+                }
+                Text { anchors.centerIn: parent; visible: lyricsView.count === 0; text: Lyrics.status; color: Theme.textMuted }
+            }
             }
         }
     }

@@ -13,12 +13,13 @@ qt_add_executable(tympanicz
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
-    src/library/LibraryModel.h src/library/LibraryModel.cpp
+    src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
+    src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -89,6 +90,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_queue PRIVATE src)
     target_link_libraries(test_queue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_queue COMMAND test_queue)
+    qt_add_executable(test_lyrics tests/test_lyrics.cpp src/lyrics/Lyrics.cpp)
+    target_include_directories(test_lyrics PRIVATE src)
+    target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
+    add_test(NAME test_lyrics COMMAND test_lyrics)
 endif()
 
 include(GNUInstallDirs)

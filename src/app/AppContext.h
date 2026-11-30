@@ -14,6 +14,7 @@ class ProgressSync;
 class ThemeEngine;
 class Tray;
 class PlaybackQueue;
+class Lyrics;
 
 class AppContext : public QObject
 {
@@ -49,6 +50,7 @@ private:
     ThemeEngine *m_theme;
     Tray *m_tray;
     PlaybackQueue *m_queue;
+    Lyrics *m_lyrics;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };

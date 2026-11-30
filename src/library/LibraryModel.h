@@ -57,6 +57,9 @@ public:
     Q_INVOKABLE QVariantMap get(int row) const;
     // Visible rows as queue entries [{itemId, episodeId, title, author}], for "play all".
     Q_INVOKABLE QVariantList entries() const;
+    // Local suggestions from your listening: unstarted items sharing series, author, narrator or
+    // genre with what you listened to recently. [{itemId, title, author, reason}] (Suggestions.cpp)
+    Q_INVOKABLE QVariantList suggestions(int limit = 12) const;
 
 signals:
     void libraryIdChanged();

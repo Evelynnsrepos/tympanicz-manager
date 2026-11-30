@@ -54,10 +54,10 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] Gapless playback and crossfade
 - [ ] Equalizer
 - [ ] Smart playlists (recently added, most played, ...)
-- [ ] Suggestions from your own listening history (local, no cloud)
+- [x] Suggestions from your own listening history (on device, no cloud)
 - [ ] Podcasts: subscribe, auto-download new episodes, mark played
 - [x] Listening stats: total, today, streak, last 7 days, most listened
-- [ ] Lyrics where available
+- [x] Lyrics where available (synced from LRCLIB, tap a line to jump)
 - [x] **Track trims**: mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; timeline editor with preview; works for books, podcasts and songs
 - [ ] Track trims: waveform view; sync across devices
 - [ ] YouTube Music as an optional source (unofficial API, may break)
