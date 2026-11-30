@@ -28,6 +28,9 @@ public:
     explicit DownloadManager(AbsClient *abs, QObject *parent = nullptr);
 
     Q_INVOKABLE void download(const QString &itemId, const QString &episodeId = {});
+    // Queues a download whose files are already known (non-Audiobookshelf sources such as Navidrome).
+    // spec: {itemId, title, author, duration, mediaType, url, ext, cover}
+    void downloadDirect(const QVariantMap &spec);
     Q_INVOKABLE void cancel(const QString &itemId, const QString &episodeId = {});
     Q_INVOKABLE void remove(const QString &itemId, const QString &episodeId = {});
     Q_INVOKABLE bool isDownloaded(const QString &itemId, const QString &episodeId = {}) const;
@@ -68,6 +71,7 @@ private:
     QDir itemDir(const QString &k) const;
     void prepare(const QVariantMap &item, const QString &episodeId);
     void startNext();
+    void beginFiles();
     void fetchNextFile();
     void finishJob();
     void failJob(const QString &message);

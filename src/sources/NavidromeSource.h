@@ -1,0 +1,86 @@
+// NavidromeSource: music from a Navidrome (or any Subsonic API) server: sign in, albums, playlists,
+// search, stream URLs (optionally transcoded to AAC), offline download specs and play scrobbles.
+// Items get ids "nd:<songId>". Only a salted token is stored, never the password.
+#pragma once
+
+#include <QHash>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QUrl>
+#include <QVariantList>
+#include <functional>
+
+class NavidromeSource : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY accountChanged)
+    Q_PROPERTY(QString username READ username NOTIFY accountChanged)
+    Q_PROPERTY(bool signedIn READ signedIn NOTIFY accountChanged)
+    // Stream as AAC 256k instead of the original file (for iPhones with Opus files, or mobile data).
+    Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
+    Q_PROPERTY(QVariantList albums READ albums NOTIFY albumsChanged)         // [{id, title, author, cover, year, songCount}]
+    Q_PROPERTY(QVariantList playlists READ playlists NOTIFY playlistsChanged) // [{id, title, songCount, cover}]
+    Q_PROPERTY(QVariantList songs READ songs NOTIFY songsChanged)           // queue entries of the open album/playlist/search
+    Q_PROPERTY(QString songsTitle READ songsTitle NOTIFY songsChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+
+public:
+    explicit NavidromeSource(QObject *parent = nullptr);
+
+    static bool owns(const QString &itemId) { return itemId.startsWith("nd:"); }
+    // Subsonic token auth: md5(password + salt) as hex. Public for tests.
+    static QString tokenFor(const QString &password, const QString &salt);
+
+    QString serverUrl() const { return m_url; }
+    QString username() const { return m_user; }
+    bool signedIn() const { return !m_token.isEmpty(); }
+    bool transcode() const { return m_transcode; }
+    void setTranscode(bool on);
+    QVariantList albums() const { return m_albums; }
+    QVariantList playlists() const { return m_playlists; }
+    QVariantList songs() const { return m_songs; }
+    QString songsTitle() const { return m_songsTitle; }
+    bool busy() const { return m_busy > 0; }
+    QString error() const { return m_error; }
+
+    Q_INVOKABLE void signIn(const QString &url, const QString &user, const QString &password);
+    Q_INVOKABLE void signOut();
+    // sort: newest, alphabeticalByName, alphabeticalByArtist, frequent, recent, random
+    Q_INVOKABLE void loadAlbums(const QString &sort = QStringLiteral("newest"));
+    Q_INVOKABLE void loadPlaylists();
+    Q_INVOKABLE void openAlbum(const QString &id, const QString &title);
+    Q_INVOKABLE void openPlaylist(const QString &id, const QString &title);
+    Q_INVOKABLE void search(const QString &query);
+
+    // PlayerEngine info for "nd:<id>"; calls done with an empty map on failure.
+    void resolve(const QString &itemId, std::function<void(const QVariantMap &)> done);
+    // What DownloadManager::downloadDirect needs to save a song (original file + cover).
+    QVariantMap downloadSpec(const QVariantMap &entry) const;
+    // Tells the server a song was played to the end (play counts, "most played").
+    void scrobble(const QString &itemId);
+
+signals:
+    void accountChanged();
+    void transcodeChanged();
+    void albumsChanged();
+    void playlistsChanged();
+    void songsChanged();
+    void busyChanged();
+    void errorChanged();
+
+private:
+    QUrl apiUrl(const QString &method, const QList<QPair<QString, QString>> &params = {}) const;
+    void call(const QString &method, const QList<QPair<QString, QString>> &params,
+              std::function<void(const QVariantMap &)> ok, std::function<void()> fail = {});
+    QVariantMap entryFor(const QVariantMap &song);   // Subsonic song -> queue entry; remembers it
+    void setSongs(const QString &title, const QVariantList &songs);
+    void setError(const QString &e);
+
+    QNetworkAccessManager m_net;
+    QString m_url, m_user, m_salt, m_token, m_error, m_songsTitle;
+    bool m_transcode = false;
+    QVariantList m_albums, m_playlists, m_songs;
+    QHash<QString, QVariantMap> m_known;   // song id -> Subsonic song, for resolve() without a request
+    int m_busy = 0;
+};

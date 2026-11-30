@@ -36,6 +36,7 @@ Item {
             SettingsPage {}
             StatsPage {}
             YouTubePage {}
+            MusicPage {}
         }
 
         MiniPlayer {
@@ -48,7 +49,7 @@ Item {
             Layout.fillWidth: true
             spacing: 0
             Repeater {
-                model: [[0, "⌂", qsTr("Home")], [1, "▤", qsTr("Library")], [2, "♫", qsTr("Playlists")], [6, "▶", qsTr("YouTube")],
+                model: [[0, "⌂", qsTr("Home")], [1, "▤", qsTr("Library")], [2, "♫", qsTr("Playlists")], [7, "♪", qsTr("Music")], [6, "▶", qsTr("YouTube")],
                         [3, "↓", qsTr("Downloads")], [4, "⚙", qsTr("Settings")]]
                 AbstractButton {
                     required property var modelData

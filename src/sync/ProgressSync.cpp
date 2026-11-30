@@ -35,7 +35,7 @@ QString ProgressSync::key(const QString &itemId, const QString &episodeId)
 void ProgressSync::record(const QVariantMap &info, double currentTime, double timeListened, bool finished)
 {
     const QString itemId = info.value("itemId").toString(), episodeId = info.value("episodeId").toString();
-    if (itemId.isEmpty() || itemId.startsWith("yt:") || itemId.startsWith("tts_"))
+    if (itemId.isEmpty() || itemId.startsWith("yt:") || itemId.startsWith("nd:") || itemId.startsWith("tts_"))
         return;   // YouTube items and generated audiobooks aren't on the server
     const double duration = info.value("duration").toDouble();
     const QVariantMap rec{{"itemId", itemId}, {"episodeId", episodeId}, {"currentTime", currentTime},
