@@ -24,11 +24,14 @@ qt_add_qml_module(tympanicz
         themes/default-light.json
 )
 
+# A macOS .app bundle also avoids the "tympanicz" binary clashing with the "Tympanicz/" QML
+# module dir on case-insensitive file systems.
+set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE)
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2)
 
 include(GNUInstallDirs)
-install(TARGETS tympanicz RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS tympanicz BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(UNIX AND NOT APPLE AND NOT ANDROID)
     install(FILES packaging/linux/io.github.evelynnsrepos.tympanicz.desktop
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
