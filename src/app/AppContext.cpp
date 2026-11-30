@@ -13,6 +13,9 @@
 #include "lyrics/Lyrics.h"
 #include "ebook/EbookReader.h"
 #include "sources/YouTubeSource.h"
+#ifdef TYMPANICZ_MEDIAKEYS
+#include "player/MediaKeys.h"
+#endif
 #ifdef TYMPANICZ_MPRIS
 #include "player/Mpris.h"
 #endif
@@ -104,6 +107,9 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
 
 #ifdef TYMPANICZ_MPRIS
     registerMpris(new QObject(this), m_player);
+#endif
+#ifdef TYMPANICZ_MEDIAKEYS
+    registerMediaKeys(this, m_player);
 #endif
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
 }

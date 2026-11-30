@@ -26,7 +26,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Bookmarks (synced with the server)
 - [x] Media keys and desktop media widgets via MPRIS (Linux); player bar
 - [x] System tray with controls; keep playing in tray when closed
-- [ ] Media keys on Windows/macOS
+- [x] Media keys on Windows (global hotkeys) and macOS (Control Center, lock screen, now playing)
 
 ## Step 3: Themes and mobile
 - [x] Follow system Qt/GTK theme (live), or use a custom theme
