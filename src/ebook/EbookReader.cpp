@@ -152,14 +152,19 @@ void EbookReader::goTo(int chapter, double fraction)
     if (m_spine.isEmpty())
         return;
     m_chapter = qBound(0, chapter, int(m_spine.size()) - 1);
-    QFile f(m_extractDir + '/' + m_spine[m_chapter]);
-    m_html = f.open(QIODevice::ReadOnly)
-                 ? simplifyChapter(QString::fromUtf8(f.readAll()), QFileInfo(m_spine[m_chapter]).path(), m_extractDir)
-                 : tr("<p>Missing chapter</p>");
+    m_html = chapterHtml(m_chapter);
     m_startFraction = fraction;
     m_fraction = fraction;
     emit chapterChanged();
     savePosition(fraction);
+}
+
+QString EbookReader::chapterHtml(int index) const
+{
+    QFile f(m_extractDir + '/' + m_spine.value(index));
+    return index >= 0 && index < m_spine.size() && f.open(QIODevice::ReadOnly)
+               ? simplifyChapter(QString::fromUtf8(f.readAll()), QFileInfo(m_spine[index]).path(), m_extractDir)
+               : tr("<p>Missing chapter</p>");
 }
 
 void EbookReader::savePosition(double fraction)

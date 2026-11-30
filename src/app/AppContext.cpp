@@ -13,6 +13,7 @@
 #include "lyrics/Lyrics.h"
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
+#include "ebook/AudiobookMaker.h"
 #include "sources/YouTubeSource.h"
 #ifdef TYMPANICZ_MEDIAKEYS
 #include "player/MediaKeys.h"
@@ -42,6 +43,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_reader = new EbookReader(m_abs, this);
     m_youtube = new YouTubeSource(this);
     m_readAloud = new ReadAloud(m_reader, this);
+    m_maker = new AudiobookMaker(m_reader, m_downloads, this);
     connect(m_readAloud, &ReadAloud::started, m_player, &PlayerEngine::pause);
 
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
@@ -132,6 +134,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);
     ctx->setContextProperty("ReadAloud", m_readAloud);
+    ctx->setContextProperty("AudiobookMaker", m_maker);
 }
 
 void AppContext::useOfflineLibrary()

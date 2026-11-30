@@ -23,6 +23,7 @@ qt_add_executable(tympanicz
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/ebook/ZipFile.h src/ebook/ZipFile.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
+    src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
@@ -50,6 +51,7 @@ qt_add_qml_module(tympanicz
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
         qml/pages/YouTubePage.qml
+        qml/pages/AudiobookDialog.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Sidebar.qml
         qml/desktop/PlayerBar.qml

@@ -32,6 +32,8 @@ public:
     Q_INVOKABLE void savePosition(double fraction);
 
     bool isOpen() const { return !m_spine.isEmpty(); }
+    QString itemId() const { return m_itemId; }
+    QString chapterHtml(int index) const;   // simplified HTML of any chapter
     bool busy() const { return m_busy; }
     QString title() const { return m_title; }
     QStringList chapters() const { return m_titles; }

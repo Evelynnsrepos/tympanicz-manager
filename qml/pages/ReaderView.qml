@@ -42,6 +42,7 @@ Popup {
                 }
                 IconButton { glyph: "A−"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
                 IconButton { glyph: "A+"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
+                TButton { text: qsTr("Make audiobook"); onClicked: makeDialog.open() }
                 TButton {
                     visible: ReadAloud.available
                     text: ReadAloud.speaking || ReadAloud.paused ? qsTr("■ Stop") : qsTr("🔊 Listen")
@@ -124,4 +125,5 @@ Popup {
             TButton { text: qsTr("Next ›"); primary: true; enabled: Reader.chapter < Reader.chapters.length - 1; onClicked: Reader.goTo(Reader.chapter + 1, 0) }
         }
     }
+    AudiobookDialog { id: makeDialog }
 }

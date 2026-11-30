@@ -54,6 +54,10 @@ signals:
     void settingsChanged();
     void errorChanged();
 
+    // Root of the offline media folders (other modules may add items there, then call scan()).
+    QString rootPath() const { return m_root.path(); }
+    void scan();
+
 private:
     struct Job {
         QString itemId, episodeId;
@@ -68,7 +72,6 @@ private:
     void fetchNextFile();
     void finishJob();
     void failJob(const QString &message);
-    void scan();
     void setError(const QString &e);
 
     AbsClient *m_abs;
