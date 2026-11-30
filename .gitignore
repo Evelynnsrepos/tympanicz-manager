@@ -3,3 +3,4 @@ build-*/
 .flatpak-builder/
 repo/
 *.user
+__pycache__/
