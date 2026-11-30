@@ -92,7 +92,7 @@ QString EbookReader::simplifyChapter(const QString &xhtml, const QString &chapte
     static const QRegularExpression head(R"(<head[\s\S]*?</head>)", QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression junk(R"(<(script|style)[\s\S]*?</\1>|<\?xml[^>]*>|<!DOCTYPE[^>]*>)",
                                          QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression img(R"((<(?:img|image)\b[^>]*?(?:src|xlink:href)=")([^"]+)")",
+    static const QRegularExpression img(R"re((<(?:img|image)\b[^>]*?(?:src|xlink:href)=")([^"]+)")re",
                                         QRegularExpression::CaseInsensitiveOption);
     h.remove(head);
     h.remove(junk);
@@ -119,7 +119,7 @@ bool EbookReader::loadEpub(const QString &file)
         setError(tr("This EPUB could not be opened"));
         return false;
     }
-    static const QRegularExpression rootfile(R"(full-path="([^"]+)")");
+    static const QRegularExpression rootfile(R"re(full-path="([^"]+)")re";
     const QString opfPath = rootfile.match(QString::fromUtf8(zip.fileData("META-INF/container.xml"))).captured(1);
     if (opfPath.isEmpty()) {
         setError(tr("This EPUB has no table of contents"));
