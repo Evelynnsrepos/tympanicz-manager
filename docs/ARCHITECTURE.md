@@ -28,7 +28,7 @@ Arrows point down only. A lower module never includes a higher one.
 |---|---|---|---|
 | core | `src/core/` | `MediaItem`, `Chapter`, `Progress`, `TrimRegion` types; `Settings` (QSettings wrapper); logging | step 2 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | `MediaSource` interface so the player and library don't care where audio comes from. `AbsSource` first, `YtMusicSource` later | step 2 / 4 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable) | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |

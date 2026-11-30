@@ -2,6 +2,9 @@
 #include <QTest>
 
 #include "ebook/EbookReader.h"
+#include "ebook/ZipFile.h"
+
+#include <QTemporaryDir>
 
 class EbookTest : public QObject
 {
@@ -23,6 +26,21 @@ private slots:
         QVERIFY(!h.contains("<head"));
         QVERIFY(h.contains("<p>Hi</p>"));
         QVERIFY(h.contains("file:///cache/book/OEBPS/img/a.png"));
+    }
+    void unzip()
+    {
+        QTemporaryDir tmp;
+        QFile f(tmp.filePath("b.epub"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray::fromBase64("UEsDBBQAAAAAAESIfl1vYassFAAAABQAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi9lcHViK3ppcFBLAwQUAAAACABEiH5d9TUKYxIAAAAzAQAADwAAAE9FQlBTL2NoMS54aHRtbLMpsMtIzcnJVxgliSFt9AvsAFBLAwQUAAAAAABEiH5dgxbcjAEAAAABAAAACwAAAC4uL2V2aWwudHh0eFBLAQIUAxQAAAAAAESIfl1vYassFAAAABQAAAAIAAAAAAAAAAAAAACAAQAAAABtaW1ldHlwZVBLAQIUAxQAAAAIAESIfl31NQpjEgAAADMBAAAPAAAAAAAAAAAAAACAAToAAABPRUJQUy9jaDEueGh0bWxQSwECFAMUAAAAAABEiH5dgxbcjAEAAAABAAAACwAAAAAAAAAAAAAAgAF5AAAALi4vZXZpbC50eHRQSwUGAAAAAAMAAwCsAAAAowAAAAAA"));
+        f.close();
+        ZipFile zip(f.fileName());
+        QVERIFY(zip.isReadable());
+        QCOMPARE(zip.fileData("mimetype"), QByteArray("application/epub+zip"));
+        QVERIFY(zip.fileData("OEBPS/ch1.xhtml").startsWith("<p>hello hello"));
+        QVERIFY(zip.extractAll(tmp.filePath("out")));
+        QVERIFY(QFile::exists(tmp.filePath("out/OEBPS/ch1.xhtml")));
+        QVERIFY(!QFile::exists(tmp.filePath("evil.txt")));
     }
 };
 

@@ -16,6 +16,7 @@ class Tray;
 class PlaybackQueue;
 class Lyrics;
 class EbookReader;
+class YouTubeSource;
 
 class AppContext : public QObject
 {
@@ -53,6 +54,7 @@ private:
     PlaybackQueue *m_queue;
     Lyrics *m_lyrics;
     EbookReader *m_reader;
+    YouTubeSource *m_youtube;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };

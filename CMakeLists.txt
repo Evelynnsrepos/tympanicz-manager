@@ -21,6 +21,8 @@ qt_add_executable(tympanicz
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
+    src/ebook/ZipFile.h src/ebook/ZipFile.cpp
+    src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -46,6 +48,7 @@ qt_add_qml_module(tympanicz
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
+        qml/pages/YouTubePage.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Sidebar.qml
         qml/desktop/PlayerBar.qml
@@ -75,9 +78,17 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     target_link_libraries(tympanicz PRIVATE Qt6::DBus)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
 endif()
-# QZipReader (EPUB unpacking) is private Qt API; Qt >= 6.9 ships it as a separate package.
-find_package(Qt6 QUIET COMPONENTS GuiPrivate)
-target_link_libraries(tympanicz PRIVATE Qt6::GuiPrivate)
+# EPUB unzip: system zlib where there is one, else Qt's private QZipReader (Windows).
+find_package(ZLIB QUIET)
+if(ZLIB_FOUND)
+    set(TYMPANICZ_ZIP_LIBS ZLIB::ZLIB)
+    set(TYMPANICZ_ZIP_DEFS TYMPANICZ_ZLIB)
+else()
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+    set(TYMPANICZ_ZIP_LIBS Qt6::GuiPrivate)
+endif()
+target_link_libraries(tympanicz PRIVATE ${TYMPANICZ_ZIP_LIBS})
+target_compile_definitions(tympanicz PRIVATE ${TYMPANICZ_ZIP_DEFS})
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
@@ -99,10 +110,15 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
     target_include_directories(test_ebook PRIVATE src)
-    target_link_libraries(test_ebook PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::Network Qt6::Test)
+    target_compile_definitions(test_ebook PRIVATE ${TYMPANICZ_ZIP_DEFS})
+    target_link_libraries(test_ebook PRIVATE Qt6::Gui ${TYMPANICZ_ZIP_LIBS} Qt6::Network Qt6::Test)
     add_test(NAME test_ebook COMMAND test_ebook)
+    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp)
+    target_include_directories(test_sources PRIVATE src)
+    target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
+    add_test(NAME test_sources COMMAND test_sources)
     set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 

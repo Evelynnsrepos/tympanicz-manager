@@ -1,8 +1,9 @@
-// EbookReader implementation: download + cache (<AppData>/ebooks), EPUB unzip via QZipReader,
+// EbookReader implementation: download + cache (<AppData>/ebooks), EPUB unzip via ZipFile,
 // OPF spine/TOC parsing, HTML clean-up for QML rich text, position + progress saving.
 #include "EbookReader.h"
 
 #include "abs/AbsClient.h"
+#include "ebook/ZipFile.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -14,7 +15,6 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QXmlStreamReader>
-#include <QtGui/private/qzipreader_p.h>
 
 namespace {
 QString cacheRoot() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ebooks"; }
@@ -114,7 +114,7 @@ QString EbookReader::simplifyChapter(const QString &xhtml, const QString &chapte
 
 bool EbookReader::loadEpub(const QString &file)
 {
-    QZipReader zip(file);
+    ZipFile zip(file);
     if (!zip.isReadable()) {
         setError(tr("This EPUB could not be opened"));
         return false;

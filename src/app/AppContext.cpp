@@ -12,6 +12,7 @@
 #include "player/PlaybackQueue.h"
 #include "lyrics/Lyrics.h"
 #include "ebook/EbookReader.h"
+#include "sources/YouTubeSource.h"
 #ifdef TYMPANICZ_MPRIS
 #include "player/Mpris.h"
 #endif
@@ -35,6 +36,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_queue = new PlaybackQueue(this);
     m_lyrics = new Lyrics(this);
     m_reader = new EbookReader(m_abs, this);
+    m_youtube = new YouTubeSource(this);
 
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
@@ -113,6 +115,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Queue", m_queue);
     ctx->setContextProperty("Lyrics", m_lyrics);
     ctx->setContextProperty("Reader", m_reader);
+    ctx->setContextProperty("YouTube", m_youtube);
 }
 
 void AppContext::useOfflineLibrary()
@@ -124,6 +127,13 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
 {
     if (m_player->itemId() == itemId && m_player->episodeId() == episodeId && m_player->loaded()) {
         m_player->play();
+        return;
+    }
+    if (YouTubeSource::owns(itemId)) {
+        m_youtube->resolve(itemId, [this](const QVariantMap &info) {
+            if (!info.isEmpty())
+                loadAndTrack(info);
+        });
         return;
     }
     QVariantMap local = m_downloads->localInfo(itemId, episodeId);

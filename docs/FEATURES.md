@@ -62,7 +62,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Lyrics where available (synced from LRCLIB, tap a line to jump)
 - [x] **Track trims**: mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; timeline editor with preview; works for books, podcasts and songs
 - [ ] Track trims: waveform view; sync across devices
-- [ ] YouTube Music as an optional source (unofficial API, may break)
+- [x] YouTube Music as an optional source: search, play, queue (through an Invidious instance; unofficial, may break)
+- [ ] YouTube Music account library / playlists (needs Google sign-in, not possible without an official API)
 - [ ] Windows, macOS, iOS packaging; CarPlay
 
 ## Later / nice to have

@@ -53,8 +53,8 @@ QVariantList DownloadManager::queue() const
 
 void DownloadManager::download(const QString &itemId, const QString &episodeId)
 {
-    if (isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId))
-        return;
+    if (isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId) || itemId.startsWith("yt:"))
+        return;   // YouTube streams can't be downloaded here
     m_jobs.append({itemId, episodeId, {}, {}, {}});
     emit queueChanged();
     if (!m_active)

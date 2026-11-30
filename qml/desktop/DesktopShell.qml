@@ -7,7 +7,7 @@ import Tympanicz
 
 Item {
     id: shell
-    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 4 playlists, 5 stats
+    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 4 playlists, 5 stats, 6 youtube
 
     function openItem(itemId) { itemDialog.open(itemId) }
 
@@ -38,6 +38,7 @@ Item {
                 SettingsPage {}
                 PlaylistsPage { onOpenItem: (id) => shell.openItem(id) }
                 StatsPage {}
+                YouTubePage {}
             }
         }
 
