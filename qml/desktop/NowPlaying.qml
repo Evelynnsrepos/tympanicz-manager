@@ -8,8 +8,9 @@ Popup {
     id: pop
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(parent.width - 40, 1000)
-    height: Math.min(parent.height - 40, 680)
+    property bool compact: false   // phone: full screen, cover above controls
+    width: compact ? parent.width : Math.min(parent.width - 40, 1000)
+    height: compact ? parent.height : Math.min(parent.height - 40, 680)
     modal: true
     padding: Theme.spacing * 3
     background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
@@ -17,15 +18,29 @@ Popup {
     readonly property var speeds: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
     readonly property var sleepMinutes: [5, 10, 15, 30, 45, 60, 90]
 
-    RowLayout {
+    GridLayout {
         anchors.fill: parent
-        spacing: Theme.spacing * 3
+        columns: pop.compact ? 1 : 2
+        columnSpacing: Theme.spacing * 3
+        rowSpacing: Theme.spacing
 
         ColumnLayout {
-            Layout.preferredWidth: 360
+            Layout.preferredWidth: pop.compact ? pop.availableWidth : 360
+            Layout.fillHeight: !pop.compact
             Layout.fillHeight: true
             spacing: Theme.spacing
-            Cover { Layout.preferredWidth: 360; Layout.preferredHeight: 360; source: Player.cover; fallbackText: Player.title }
+            RowLayout {
+                visible: pop.compact
+                IconButton { glyph: "⌄"; onClicked: pop.close() }
+            }
+            Cover {
+                readonly property real side: pop.compact ? Math.min(pop.availableWidth, pop.availableHeight * 0.35) : 360
+                Layout.preferredWidth: side
+                Layout.preferredHeight: side
+                Layout.alignment: Qt.AlignHCenter
+                source: Player.cover
+                fallbackText: Player.title
+            }
             Text { Layout.fillWidth: true; text: Player.title; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; wrapMode: Text.Wrap }
             Text { Layout.fillWidth: true; text: Player.author; color: Theme.textMuted; elide: Text.ElideRight }
             Text { Layout.fillWidth: true; text: Player.chapterTitle; color: Theme.accent; elide: Text.ElideRight }
@@ -51,7 +66,7 @@ Popup {
                 IconButton { glyph: "↻"; onClicked: Player.skipForward() }
                 IconButton { glyph: "⏭"; onClicked: Player.nextChapter() }
             }
-            Item { Layout.fillHeight: true }
+            Item { Layout.fillHeight: true; visible: !pop.compact }
         }
 
         ColumnLayout {

@@ -38,7 +38,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Accent color from current cover art
 - [x] Light, dark and AMOLED black modes
 - [ ] Real desktop blur behind the window (KDE/Wayland compositor protocols)
-- [ ] Android app with mobile layout
+- [x] Phone layout (bottom navigation, mini player, full-screen player); also used for narrow desktop windows
+- [x] Android APK built on every push (nightly release)
+- [ ] Android background playback service and Play Store signing
 - [ ] Lock screen / notification player
 - [ ] Android Auto
 - [ ] Home screen widgets

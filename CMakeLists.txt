@@ -49,6 +49,8 @@ qt_add_qml_module(tympanicz
         qml/desktop/NowPlaying.qml
         qml/desktop/ItemDialog.qml
         qml/desktop/TrimEditor.qml
+        qml/mobile/MobileShell.qml
+        qml/mobile/MiniPlayer.qml
     RESOURCES
         themes/default-dark.json
         themes/default-light.json
@@ -60,7 +62,10 @@ qt_add_qml_module(tympanicz
 
 # A macOS .app bundle also avoids the "tympanicz" binary clashing with the "Tympanicz/" QML
 # module dir on case-insensitive file systems.
-set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE)
+set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE
+    QT_ANDROID_PACKAGE_NAME io.github.evelynnsrepos.tympanicz
+    QT_ANDROID_APP_NAME Tympanicz
+    QT_ANDROID_VERSION_NAME ${PROJECT_VERSION})
 if(UNIX AND NOT APPLE AND NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     target_sources(tympanicz PRIVATE src/player/Mpris.h src/player/Mpris.cpp)

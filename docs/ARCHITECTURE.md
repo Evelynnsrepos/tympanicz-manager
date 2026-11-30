@@ -97,4 +97,5 @@ Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over th
 - Flatpak manifest: `packaging/flatpak/`. Runtime: `org.kde.Platform`.
 - CI: `.github/workflows/build.yml` (compile on Linux/Windows/macOS) and
   `.github/workflows/flatpak.yml` (build Flatpak, publish repo to GitHub Pages).
-- Android/iOS packaging lands in step 3/4.
+- `.github/workflows/android.yml` builds an arm64 APK and attaches it to the rolling `nightly` release.
+- iOS packaging lands in step 4.

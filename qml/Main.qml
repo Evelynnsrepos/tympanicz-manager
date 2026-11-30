@@ -9,7 +9,7 @@ ApplicationWindow {
     id: root
     width: 1200
     height: 780
-    minimumWidth: 720
+    minimumWidth: 340
     minimumHeight: 520
     visible: true
     title: Player.loaded ? Player.title + " – Tympanicz" : "Tympanicz"
@@ -55,7 +55,11 @@ ApplicationWindow {
         sourceComponent: (Abs.loggedIn && !App.addingAccount) || root.uiTest ? shell : login
     }
     Component { id: login; LoginPage {} }
-    Component { id: shell; DesktopShell {} }
+    Component { id: shell; Loader { sourceComponent: root.mobile ? mobileShell : desktopShell } }
+    Component { id: desktopShell; DesktopShell {} }
+    Component { id: mobileShell; MobileShell {} }
+    readonly property bool mobile: Qt.platform.os === "android" || Qt.platform.os === "ios" || width < 760
+                                   || Qt.application.arguments.indexOf("--mobile") >= 0
 
     Shortcut { sequence: "Space"; onActivated: Player.toggle() }
     Shortcut { sequence: "Left"; onActivated: Player.skipBack() }
