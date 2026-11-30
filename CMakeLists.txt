@@ -1,6 +1,6 @@
 # Top-level build: defines the tympanicz executable, its C++ sources, QML module and themes.
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz VERSION 0.2.0 LANGUAGES CXX)
+project(tympanicz VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
