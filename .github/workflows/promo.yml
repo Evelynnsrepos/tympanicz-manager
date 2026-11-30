@@ -25,6 +25,7 @@ jobs:
             libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libgl1 libpulse0 > /dev/null
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build -j 4
+      - run: python3 -m pip install -q pillow
       - run: scripts/promo/record.sh build/tympanicz promo-out
       - uses: actions/upload-artifact@v4
         if: always()
