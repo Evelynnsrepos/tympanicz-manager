@@ -167,7 +167,7 @@ void SyncClient::pullThenPush()
             if (LocalDocs::fingerprint(local.value(k, QJsonValue::Undefined)) != m_known.value(k).toObject().value("fp").toString())
                 changed.insert(k);
 
-        QStringList applied;
+        QStringList written;
         for (const QJsonValue &v : reply.value("docs").toArray()) {
             const QJsonObject d = v.toObject();
             const QString k = d.value("key").toString();
@@ -181,7 +181,7 @@ void SyncClient::pullThenPush()
             LocalDocs::write(k, d.value("value"), d.value("deleted").toBool());
             m_known.insert(k, QJsonObject{{"fp", LocalDocs::fingerprint(LocalDocs::read(k))}, {"at", at}});
             changed.remove(k);
-            applied.append(k);
+            written.append(k);
         }
         if (m_serverWins) {   // first sign-in: only upload what the server doesn't have yet
             QSet<QString> localOnly;
@@ -191,8 +191,8 @@ void SyncClient::pullThenPush()
             changed = localOnly;
             m_serverWins = false;
         }
-        if (!applied.isEmpty())
-            emit applied(applied);
+        if (!written.isEmpty())
+            emit applied(written);
         push(changed);
     });
 }
