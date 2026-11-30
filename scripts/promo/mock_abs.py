@@ -1,6 +1,7 @@
 # Promo demo server: a tiny fake Audiobookshelf API (stdlib only, plus covers.py for artwork)
 # serving a made-up library of books, albums and podcasts, so the app can be filmed with full shelves.
 # Usage: python3 mock_abs.py [port]   (any username/password logs in; token is "demo")
+import hashlib
 import io
 import json
 import subprocess
@@ -111,7 +112,7 @@ def cover_png(iid):
     if iid not in COVERS:
         buf = io.BytesIO()
         title, author = ITEMS[iid]["_cover"]
-        cover(title, author, sum(map(ord, iid)), 400).save(buf, "PNG")
+        cover(title, author, int(hashlib.md5(iid.encode()).hexdigest()[:8], 16), 400).save(buf, "PNG")
         COVERS[iid] = buf.getvalue()
     return COVERS[iid]
 

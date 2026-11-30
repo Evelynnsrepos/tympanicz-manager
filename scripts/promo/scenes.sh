@@ -1,45 +1,47 @@
 # Promo scenes, sourced by record.sh: what to click in each recorded session.
-# Coordinates are for the window sizes given to start_session; each step is marked for the editor (edit.sh).
+# Coordinates are screen pixels for the sizes given to start_session (UI scaled 1.5x);
+# each step is marked in <session>.marks for the editor (edit.sh).
+NAV_X=90; HOME_Y=120; STATS_Y=324; SETTINGS_Y=459; BOOKS_Y=576; MUSIC_Y=645; PODS_Y=711
 
 # Desktop tour on an image theme: home shelves, library grid, item, playback, now playing.
-start_session desktop "$THEMES/aurora.json" 1280 800
-mark home; shot home; pause 1.5
-hover 400 260; pause 0.8; shot hover
-click 120 404; mark library; pause 1.5; shot library
-scroll 700 6 5; mark scroll; pause 1; shot scrolled
-scroll 700 6 4; pause 0.5
-click 360 260; mark item; pause 1.5; shot item
-xdotool key Escape; pause 0.5
-hover 360 260; pause 0.3; click 420 330; mark play; pause 2; shot playing
-click 640 760; mark nowplaying; pause 2; shot nowplaying
-xdotool key Escape; pause 0.5
-click 120 210; mark stats; pause 1.5; shot stats
-click 120 298; mark settings; pause 1.5; shot settings
+start_session desktop "$THEMES/aurora.json" 1440 900
+mark home; shot home; pause 1.2
+hover 516 315; pause 0.8; shot hover
+click $NAV_X $BOOKS_Y; mark library; pause 1.2; shot library
+scroll 900 8 5; mark scroll; pause 1; shot scrolled
+scroll 900 8 4; pause 0.6
+click 516 315; mark item; pause 1.5; shot item
+xdotool key Escape; pause 0.6
+hover 516 315; pause 0.4; click 624 420; mark play; pause 2; shot playing
+click 72 830; mark nowplaying; pause 2.5; shot nowplaying
+xdotool key Escape; pause 0.6
+click $NAV_X $MUSIC_Y; mark music; pause 1.2; shot music
+click $NAV_X $PODS_Y; mark podcasts; pause 1.2; shot podcasts
+click $NAV_X $STATS_Y; mark stats; pause 1.5; shot stats
 end_session
 
 # Live theme switching from the Settings page.
-start_session themes "$THEMES/lagoon.json" 1280 800
-click 120 298; pause 1.5; mark settings; shot settings
-for x in 330 450 570 690 810 930; do click $x 120; mark "theme-$x"; pause 1.2; shot "theme-$x"; done
+start_session themes "$THEMES/lagoon.json" 1440 900
+click $NAV_X $SETTINGS_Y; pause 1.2; mark settings; shot settings
+for xy in "931 237" "1176 237" "462 165" "831 165" "1051 237" "813 237"; do
+  click $xy; mark "theme-${xy% *}"; pause 1.2; shot "theme-${xy% *}"
+done
 end_session
 
-# One home screen per theme, for quick cuts.
-for t in aurora lagoon ember sakura; do
-  start_session "home-$t" "$THEMES/$t.json" 1280 800
+# One home screen and library per theme, for quick cuts.
+for t in "$THEMES/aurora" "$THEMES/lagoon" "$THEMES/ember" "$THEMES/sakura" "$BUILTIN/default-light" "$BUILTIN/amoled"; do
+  start_session "home-${t##*/}" "$t.json" 1440 900
   mark home; pause 1.5; shot home
-  click 120 404; mark library; pause 1.5; shot library
-  end_session
-done
-for t in default-light amoled; do
-  start_session "home-$t" "$BUILTIN/$t.json" 1280 800
-  mark home; pause 1.5; shot home
-  click 120 404; mark library; pause 1.5; shot library
+  click $NAV_X $BOOKS_Y; mark library; pause 1.5; shot library
   end_session
 done
 
 # Phone layout.
-start_session mobile "$THEMES/sakura.json" 420 860 --mobile
+start_session mobile "$THEMES/sakura.json" 570 1200 --mobile
 mark home; pause 1.5; shot home
-scroll 210 5 5; pause 1; shot scrolled
-click 210 300; mark item; pause 1.5; shot item
+scroll 285 5 5; mark scroll; pause 1; shot scrolled
+scroll 285 5 4; pause 0.6
+click 135 240; mark item; pause 1.5; shot item
+click 258 632; mark play; pause 1.5; shot playing
+click 285 1095; mark nowplaying; pause 2; shot nowplaying
 end_session

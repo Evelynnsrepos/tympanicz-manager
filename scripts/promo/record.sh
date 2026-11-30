@@ -10,7 +10,7 @@ OUT=$(realpath -m "${2:-promo-out}")
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/shots"
 export HOME="$OUT/home" XDG_CONFIG_HOME="$OUT/home/.config" XDG_DATA_HOME="$OUT/home/.local/share"
-export DISPLAY=:99 QT_QPA_PLATFORM=xcb
+export DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5   # big UI reads well when scaled down
 THEMES="$XDG_DATA_HOME/tympanicz/Tympanicz/themes"
 BUILTIN=":/qt/qml/Tympanicz/themes"
 PORT=13378
@@ -20,8 +20,8 @@ trap cleanup EXIT
 
 python3 "$HERE/make_themes.py" "$THEMES"
 (cd "$HERE" && python3 mock_abs.py $PORT) &
-Xvfb :99 -screen 0 1920x1200x24 -nolisten tcp &
-sleep 3
+Xvfb :99 -screen 0 1920x1280x24 -nolisten tcp &
+for _ in $(seq 60); do curl -sf --noproxy '*' "http://127.0.0.1:$PORT/api/libraries" > /dev/null && break; sleep 0.5; done
 
 # --- helpers -------------------------------------------------------------------------------
 T0=0; SESSION=""; STEP=0
@@ -33,7 +33,7 @@ hover() { xdotool mousemove "$1" "$2"; }
 scroll() { local n=$2; xdotool mousemove "$1" 400; for _ in $(seq "$n"); do xdotool click "$3"; sleep 0.06; done; }
 pause() { sleep "$1"; }
 
-# start_session <name> <theme-path> <width> <height> [app args...]
+# start_session <name> <theme-path> <width> <height> [app args...]   (size in screen pixels)
 start_session() {
   SESSION=$1; W=$3; H=$4; STEP=0
   rm -f "$OUT/$SESSION.marks"
@@ -51,7 +51,7 @@ path=$2
 last=lib-books
 EOF
   shift 4
-  "$APP" -qwindowgeometry "${W}x${H}+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
+  "$APP" -qwindowgeometry "$((W * 2 / 3))x$((H * 2 / 3))+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
   APP_PID=$!
   sleep 5   # login, shelves, covers and palette generation
   ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size "${W}x${H}" -i :99+0,0 \
