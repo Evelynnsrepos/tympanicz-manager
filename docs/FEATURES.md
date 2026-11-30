@@ -10,17 +10,21 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Flatpak repo on GitHub Pages (`flatpak update` works)
 
 ## Step 2: Core player (Linux desktop first)
-- [ ] Log in to Audiobookshelf; multiple servers and users
-- [ ] Browse by author, series, narrator, genre, collection; search
-- [ ] Stream audiobooks and podcasts
-- [ ] Two-way progress sync; "continue listening" shelf
-- [ ] Offline downloads: queue, storage limit, auto-delete when finished
-- [ ] Offline progress, synced when back online
-- [ ] Playback speed 0.5x to 3x, remembered per book
-- [ ] Skip forward/back with custom amounts; chapter list
-- [ ] Sleep timer: fixed time, end of chapter, fade out, shake to extend (mobile)
-- [ ] Bookmarks with notes
-- [ ] Media keys, MPRIS (Linux), tray / mini player
+- [x] Log in to Audiobookshelf (remembers session)
+- [ ] Multiple servers and users
+- [x] Browse libraries; search title/author/series/narrator; sort by title, author, series, recently added
+- [ ] Browse by genre and collection; author and series pages
+- [x] Stream audiobooks and podcasts
+- [x] Two-way progress sync; "continue listening" and other home shelves
+- [x] Offline downloads: queue, storage limit, auto-delete when finished
+- [x] Offline progress, synced when back online
+- [x] Playback speed 0.5x to 3x, remembered per book
+- [x] Skip forward/back with custom amounts; chapter list
+- [x] Sleep timer: fixed time, end of chapter, fade out, +5 min
+- [ ] Shake to extend sleep timer (mobile)
+- [x] Bookmarks (synced with the server)
+- [x] Media keys and desktop media widgets via MPRIS (Linux); player bar
+- [ ] System tray; media keys on Windows/macOS
 
 ## Step 3: Themes and mobile
 - [ ] Follow system Qt/GTK theme, or use a custom theme

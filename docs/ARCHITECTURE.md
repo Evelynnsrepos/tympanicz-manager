@@ -44,6 +44,7 @@ QML:
 | `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
 | `qml/desktop/` | Desktop shell: sidebar, library grid, now playing panel, mini player |
 | `qml/mobile/` | Mobile shell: bottom nav, full-screen player, swipe gestures |
+| `qml/pages/` | Pages shared by both shells: login, home, library, downloads, settings |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
 ## Player engine design
@@ -64,7 +65,8 @@ One deck plays; the other is idle until a transition is needed.
 
 ## Data storage
 
-- **SQLite** (`QtSql`) in the app data dir. Tables are listed here as they are added.
+- **Progress store**: `progress.json` in the app data dir (local records + pending uploads).
+- **SQLite** (`QtSql`) for the library cache, playlists, trims and history: added in step 4.
 - **Downloads** in the app data dir under `media/<serverId>/<itemId>/`.
 - **Settings** in `QSettings`. Server tokens in the OS keychain where available.
 - **Themes** as JSON in `themes/` (built in) and the user data dir (user themes).
