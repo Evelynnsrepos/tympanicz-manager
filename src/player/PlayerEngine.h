@@ -11,6 +11,7 @@
 #include <QVariantAnimation>
 #include <QVariantList>
 
+#include "AudioCleanup.h"
 #include "SleepTimer.h"
 
 class PlayerEngine : public QObject
@@ -36,6 +37,7 @@ class PlayerEngine : public QObject
     Q_PROPERTY(int skipBackSeconds READ skipBackSeconds WRITE setSkipBackSeconds NOTIFY skipChanged)
     Q_PROPERTY(int skipForwardSeconds READ skipForwardSeconds WRITE setSkipForwardSeconds NOTIFY skipChanged)
     Q_PROPERTY(QObject *sleep READ sleep CONSTANT)
+    Q_PROPERTY(QObject *cleanup READ cleanup CONSTANT)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     // Parts to skip: [{start, end, fade}] in item seconds. An end at the item's end stops early.
     Q_PROPERTY(QVariantList trims READ trims WRITE setTrims NOTIFY trimsChanged)
@@ -85,6 +87,7 @@ public:
     int skipForwardSeconds() const { return m_skipForward; }
     void setSkipForwardSeconds(int s);
     QObject *sleep() { return &m_sleep; }
+    QObject *cleanup() { return &m_cleanup; }
     QString error() const { return m_error; }
     QVariantList trims() const { return m_trims; }
     void setTrims(const QVariantList &trims);
@@ -116,6 +119,7 @@ private:
     void updateChapter();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
+    void setDeckVolume(int deck, float v) { m_out[deck].setVolume(v); m_cleanup.setVolume(deck, v); }
     void wireDeck(int index);
     QMediaPlayer &deck() { return m_deck[m_active]; }
     const QMediaPlayer &deck() const { return m_deck[m_active]; }
@@ -128,6 +132,7 @@ private:
     void startHandoff();
     void takeOverFromHandoff();
 
+    AudioCleanup m_cleanup;   // before the decks: they hold pointers into it
     QMediaPlayer m_deck[2];
     QAudioOutput m_out[2];
     int m_active = 0;
@@ -139,6 +144,7 @@ private:
     bool m_finished = false;   // reached the end (or an end trim); play() restarts
     QVariantList m_trims;
     SleepTimer m_sleep;
+    bool m_rushing = false;   // playing a silence faster (cleanup.skipSilence)
     QTimer m_syncTimer;
     QElapsedTimer m_listenClock;
     double m_listened = 0;

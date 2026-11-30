@@ -59,7 +59,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Shuffle, repeat one, repeat all
 - [x] Crossfade between songs (0 to 12 s, only when something is queued next)
 - [ ] True gapless playback (preloading the next file on the idle deck)
-- [ ] Equalizer
+- [x] Audio cleanup for audiobooks: clearer voice EQ, volume leveler, hum/hiss reduction, speed through silences
+- [x] Speed changes keep the pitch (Qt 6.10+ builds)
+- [ ] Full user equalizer
 - [ ] Smart playlists (recently added, most played, ...)
 - [x] Suggestions from your own listening history (on device, no cloud)
 - [ ] Podcasts: subscribe, auto-download new episodes, mark played
