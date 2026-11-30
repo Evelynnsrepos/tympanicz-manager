@@ -1,5 +1,5 @@
 # Promo scenes, sourced by record.sh: what to click in each recorded session.
-# Coordinates are for the window sizes given to start_session; each step is marked for the editor.
+# Coordinates are for the window sizes given to start_session; each step is marked for the editor (edit.sh).
 
 # Desktop tour on an image theme: home shelves, library grid, item, playback, now playing.
 start_session desktop "$THEMES/aurora.json" 1280 800
