@@ -43,6 +43,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
             m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
     });
 
+    connect(m_player, &PlayerEngine::itemChanged, this, [this] { m_theme->setCoverImage(m_player->cover()); });
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
     connect(m_abs, &AbsClient::librariesChanged, this, [this] {
         const QVariantList libs = m_abs->libraries();

@@ -1,6 +1,7 @@
-// ThemeEngine: loads a theme JSON file and exposes its tokens (colors, effects, shape,
-// spacing, font) to QML as properties. With "followSystem" it takes colors from the
-// system palette, which follows the Qt/GTK desktop theme.
+// ThemeEngine: loads a theme JSON file and exposes its tokens (colors, effects, background
+// image, shape, spacing, font) to QML. Supports live editing (setToken), colors generated
+// from the background image, accent from cover art, following the system Qt/GTK palette,
+// and saving/importing/exporting theme files.
 #pragma once
 
 #include <QColor>
@@ -8,13 +9,17 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
+
+class ImageCache;
 
 class ThemeEngine : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString name READ name NOTIFY changed)
     Q_PROPERTY(QString path READ path NOTIFY changed)
-    Q_PROPERTY(QVariantList available READ available CONSTANT)
+    Q_PROPERTY(QVariantList available READ available NOTIFY availableChanged)
+    Q_PROPERTY(QVariantMap tokens READ tokens NOTIFY changed)   // whole theme, for the editor
     Q_PROPERTY(bool dark READ dark NOTIFY changed)
     Q_PROPERTY(QColor background READ background NOTIFY changed)
     Q_PROPERTY(QColor surface READ surface NOTIFY changed)
@@ -25,50 +30,78 @@ class ThemeEngine : public QObject
     Q_PROPERTY(QColor accentText READ accentText NOTIFY changed)
     Q_PROPERTY(QColor border READ border NOTIFY changed)
     Q_PROPERTY(qreal windowOpacity READ windowOpacity NOTIFY changed)
+    Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity NOTIFY changed)
     Q_PROPERTY(int blurRadius READ blurRadius NOTIFY changed)
     Q_PROPERTY(bool shadow READ shadow NOTIFY changed)
+    Q_PROPERTY(QString backgroundImage READ backgroundImage NOTIFY changed)   // local file URL or ""
+    Q_PROPERTY(QString backgroundFit READ backgroundFit NOTIFY changed)       // cover|tile|center|stretch
+    Q_PROPERTY(qreal backgroundDim READ backgroundDim NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
     Q_PROPERTY(int radiusSmall READ radiusSmall NOTIFY changed)
     Q_PROPERTY(int spacing READ spacing NOTIFY changed)
     Q_PROPERTY(QString fontFamily READ fontFamily NOTIFY changed)
     Q_PROPERTY(int fontSize READ fontSize NOTIFY changed)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)   // last image/save message
 
 public:
     explicit ThemeEngine(QObject *parent = nullptr);
 
     // Loads a theme file (resource or disk path). Returns false and keeps the current theme on error.
     Q_INVOKABLE bool load(const QString &path);
+    // Live edit. section is "", "colors", "effects", "background", "shape", "spacing" or "font".
+    Q_INVOKABLE void setToken(const QString &section, const QString &key, const QVariant &value);
+    // Regenerates all colors from the background image (dark/light kept).
+    Q_INVOKABLE void colorsFromImage();
+    Q_INVOKABLE bool saveAs(const QString &name);
+    Q_INVOKABLE bool importTheme(const QString &fileUrl);
+    Q_INVOKABLE bool exportTheme(const QString &fileUrl) const;
+    // Accent taken from the current cover art when the theme enables "accentFromCover".
+    void setCoverImage(const QString &coverUrl);
 
     QString name() const { return m_name; }
     QString path() const { return m_path; }
-    // Built-in themes plus user themes from <AppData>/themes: [{name, path}]
-    QVariantList available() const;
+    QVariantList available() const;   // [{name, path}] built-in + user themes
+    QVariantMap tokens() const { return m_root.toVariantMap(); }
     bool dark() const { return m_dark; }
     QColor background() const { return color("background"); }
-    QColor surface() const { return color("surface"); }
-    QColor surfaceAlt() const { return color("surfaceAlt"); }
+    QColor surface() const { return withAlpha(color("surface")); }
+    QColor surfaceAlt() const { return withAlpha(color("surfaceAlt")); }
     QColor text() const { return color("text"); }
     QColor textMuted() const { return color("textMuted"); }
-    QColor accent() const { return color("accent"); }
-    QColor accentText() const { return color("accentText"); }
+    QColor accent() const;
+    QColor accentText() const;
     QColor border() const { return color("border"); }
     qreal windowOpacity() const;
+    qreal surfaceOpacity() const;
     int blurRadius() const;
     bool shadow() const;
+    QString backgroundImage() const { return m_imageUrl; }
+    QString backgroundFit() const;
+    qreal backgroundDim() const;
     int radius() const;
     int radiusSmall() const;
     int spacing() const;
     QString fontFamily() const;
     int fontSize() const;
+    QString status() const { return m_status; }
 
 signals:
     void changed();
+    void availableChanged();
+    void statusChanged();
 
 private:
+    void apply();                   // re-read every token from m_root
+    void resolveImage();
     QColor color(const QString &key) const;
+    QColor withAlpha(QColor c) const;
+    QJsonObject section(const char *name) const { return m_root.value(name).toObject(); }
     void applySystemPalette();
+    void setStatus(const QString &s);
 
-    QString m_name, m_path;
+    ImageCache *m_images;
+    QJsonObject m_root, m_colors;
+    QString m_name, m_path, m_imageUrl, m_imageRef, m_status, m_coverUrl;
+    QColor m_coverAccent;
     bool m_dark = true;
-    QJsonObject m_colors, m_effects, m_shape, m_spacing, m_font;
 };

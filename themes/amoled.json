@@ -1,0 +1,12 @@
+{
+  "name": "AMOLED Black",
+  "mode": "dark",
+  "colors": {
+    "background": "#000000", "surface": "#000000", "surfaceAlt": "#0d0d0f",
+    "text": "#f2f2f2", "textMuted": "#8a8a92", "accent": "#ff5c8a", "accentText": "#000000", "border": "#1c1c22"
+  },
+  "effects": { "windowOpacity": 1.0, "surfaceOpacity": 1.0, "blurRadius": 0, "shadow": false, "accentFromCover": true },
+  "shape": { "radius": 14, "radiusSmall": 8 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 14 }
+}

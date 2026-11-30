@@ -1,0 +1,13 @@
+{
+  "name": "Glass (image background)",
+  "mode": "dark",
+  "colors": {
+    "background": "#0f0d16", "surface": "#1b1826", "surfaceAlt": "#262236",
+    "text": "#f1eefa", "textMuted": "#a9a3bd", "accent": "#9ad0ff", "accentText": "#0f0d16", "border": "#3a3550"
+  },
+  "background": { "image": "", "fit": "cover", "dim": 0.35, "paletteFromImage": true },
+  "effects": { "windowOpacity": 1.0, "surfaceOpacity": 0.55, "blurRadius": 32, "shadow": true, "accentFromCover": false },
+  "shape": { "radius": 18, "radiusSmall": 10 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 14 }
+}

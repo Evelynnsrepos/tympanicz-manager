@@ -1,0 +1,9 @@
+{
+  "name": "Follow System (Qt/GTK)",
+  "followSystem": true,
+  "colors": {},
+  "effects": { "windowOpacity": 1.0, "surfaceOpacity": 1.0, "blurRadius": 0, "shadow": true },
+  "shape": { "radius": 10, "radiusSmall": 6 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 14 }
+}

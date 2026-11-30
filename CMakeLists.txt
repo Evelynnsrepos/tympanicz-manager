@@ -18,6 +18,8 @@ qt_add_executable(tympanicz
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
+    src/theme/ImagePalette.h src/theme/ImagePalette.cpp
+    src/theme/ImageCache.h src/theme/ImageCache.cpp
 )
 
 qt_add_qml_module(tympanicz
@@ -36,6 +38,7 @@ qt_add_qml_module(tympanicz
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
+        qml/pages/ThemeEditor.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Sidebar.qml
         qml/desktop/PlayerBar.qml
@@ -44,6 +47,9 @@ qt_add_qml_module(tympanicz
     RESOURCES
         themes/default-dark.json
         themes/default-light.json
+        themes/amoled.json
+        themes/system.json
+        themes/glass.json
 )
 
 # A macOS .app bundle also avoids the "tympanicz" binary clashing with the "Tympanicz/" QML
@@ -57,6 +63,18 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
 endif()
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network)
+
+option(TYMPANICZ_TESTS "Build unit tests" OFF)
+if(TYMPANICZ_TESTS)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    qt_add_executable(test_theme tests/test_theme.cpp
+        src/theme/ImagePalette.cpp src/theme/ImageCache.cpp)
+    target_include_directories(test_theme PRIVATE src)
+    target_link_libraries(test_theme PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_theme COMMAND test_theme)
+    set_tests_properties(test_theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS tympanicz BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -1,7 +1,8 @@
-// Main window: themed translucent backdrop, then the login page or the app shell.
+// Main window: themed backdrop (color or blurred image, translucent), then the login page or the app shell.
 // "--ui-test" shows the shell without a server (used by CI to catch QML errors).
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import Tympanicz
 
 ApplicationWindow {
@@ -18,11 +19,35 @@ ApplicationWindow {
 
     readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0
 
-    // Separate item so windowOpacity fades only the backdrop, not the content.
-    Rectangle {
+    // Backdrop: solid color or background image (blurred + dimmed). Kept separate from the
+    // content so windowOpacity makes only the backdrop see-through.
+    Item {
         anchors.fill: parent
-        color: Theme.background
         opacity: Theme.windowOpacity
+        Rectangle { anchors.fill: parent; color: Theme.background }
+        Image {
+            id: bgImage
+            anchors.fill: parent
+            source: Theme.backgroundImage
+            visible: false
+            asynchronous: true
+            fillMode: ({ cover: Image.PreserveAspectCrop, tile: Image.Tile, center: Image.Pad,
+                         stretch: Image.Stretch })[Theme.backgroundFit] ?? Image.PreserveAspectCrop
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: bgImage
+            visible: Theme.backgroundImage.length > 0
+            blurEnabled: Theme.blurRadius > 0
+            blurMax: 64
+            blur: Math.min(1, Theme.blurRadius / 64)
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: Theme.backgroundImage.length > 0
+            color: Theme.background
+            opacity: Theme.backgroundDim
+        }
     }
 
     Loader {

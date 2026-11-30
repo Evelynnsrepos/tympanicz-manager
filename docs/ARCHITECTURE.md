@@ -33,7 +33,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue`, shuffle/repeat, speed, `SleepTimer`, trims, media keys/MPRIS | step 2 / 4 |
-| theme | `src/theme/` | `ThemeEngine`: loads theme JSON, exposes tokens to QML, follows system Qt/GTK palette, cover-art accent | step 1 (basic) / 3 |
+| theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | ebook | `src/ebook/` | EPUB/PDF rendering and reading position | step 4 |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML | step 1 |
 
@@ -76,16 +76,21 @@ One deck plays; the other is idle until a transition is needed.
 A theme file is JSON. Current tokens (extend here first):
 
 ```
-name, mode (light|dark),
+name, mode (light|dark), followSystem (bool), generatedFrom (image the colors came from),
 colors: background, surface, surfaceAlt, text, textMuted, accent, accentText, border,
-effects: windowOpacity (0..1), blurRadius, shadow (bool),
+background: image (path | file:// | http(s) | imgur page link), fit (cover|tile|center|stretch),
+            dim (0..1), paletteFromImage (bool),
+effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow, accentFromCover,
 shape: radius, radiusSmall,
 spacing: unit,
 font: family, size
 ```
 
-`"followSystem": true` makes the theme take background/surface/text/accent from the
-system palette (Qt platform theme, which on GNOME is the GTK theme via the portal).
+`"followSystem": true` takes colors from the system palette (Qt platform theme; on GNOME that is
+the GTK theme via the portal) and re-applies when the desktop theme changes.
+Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
+`ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).
+Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over the background image.
 
 ## Packaging and releases
 

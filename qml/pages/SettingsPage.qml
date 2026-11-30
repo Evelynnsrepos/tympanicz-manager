@@ -32,6 +32,7 @@ ScrollView {
                 }
             }
         }
+        ThemeEditor { Layout.fillWidth: true; Layout.topMargin: Theme.spacing }
 
         Heading { text: qsTr("Playback") }
         RowLayout {

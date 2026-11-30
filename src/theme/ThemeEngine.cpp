@@ -1,21 +1,47 @@
-// ThemeEngine implementation: JSON parsing, defaults for missing tokens, and
-// mapping of the system palette onto theme colors when "followSystem" is set.
+// ThemeEngine implementation: JSON load/save, defaults for missing tokens, background image
+// resolution (via ImageCache), palette generation, cover accent, system palette following.
 #include "ThemeEngine.h"
+
+#include "ImageCache.h"
+#include "ImagePalette.h"
 
 #include <QDir>
 #include <QFile>
-#include <QStandardPaths>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonDocument>
-#include <QJsonObject>
 #include <QPalette>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QtGlobal>
 
-ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent) {}
+namespace {
+QString userThemeDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/themes";
+}
+QString toLocal(const QString &fileUrl)
+{
+    const QUrl u(fileUrl);
+    return u.isLocalFile() ? u.toLocalFile() : fileUrl;
+}
+}
+
+ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this))
+{
+    QDir().mkpath(userThemeDir());
+    // Desktop theme switched (e.g. GNOME/KDE light <-> dark): re-apply if we follow it.
+    connect(qGuiApp, &QGuiApplication::paletteChanged, this, [this] {
+        if (m_root.value("followSystem").toBool())
+            apply();
+    });
+}
 
 bool ThemeEngine::load(const QString &path)
 {
-    QFile file(path);
+    QFile file(toLocal(path));
     if (!file.open(QIODevice::ReadOnly)) {
         qWarning("ThemeEngine: cannot open %s", qPrintable(path));
         return false;
@@ -26,18 +52,155 @@ bool ThemeEngine::load(const QString &path)
         qWarning("ThemeEngine: %s is not a valid theme: %s", qPrintable(path), qPrintable(err.errorString()));
         return false;
     }
-    const QJsonObject root = doc.object();
-    m_path = path;
-    m_name = root.value("name").toString("Unnamed");
-    m_dark = root.value("mode").toString("dark") != "light";
-    m_colors = root.value("colors").toObject();
-    m_effects = root.value("effects").toObject();
-    m_shape = root.value("shape").toObject();
-    m_spacing = root.value("spacing").toObject();
-    m_font = root.value("font").toObject();
-    if (root.value("followSystem").toBool())
+    m_path = toLocal(path);
+    m_root = doc.object();
+    apply();
+    return true;
+}
+
+void ThemeEngine::apply()
+{
+    m_name = m_root.value("name").toString("Unnamed");
+    const QString mode = m_root.value("mode").toString("dark");
+    m_dark = mode != "light";
+    m_colors = section("colors");
+    if (m_root.value("followSystem").toBool())
         applySystemPalette();
+    resolveImage();
     emit changed();
+}
+
+void ThemeEngine::resolveImage()
+{
+    const QString ref = section("background").value("image").toString();
+    if (ref == m_imageRef)
+        return;
+    m_imageRef = ref;
+    m_imageUrl.clear();
+    if (ref.isEmpty())
+        return;
+    setStatus(tr("Loading background image…"));
+    m_images->resolve(ref, [this, ref](const QString &local, const QString &error) {
+        if (ref != m_imageRef)
+            return;   // user changed the image while this one was loading
+        setStatus(error);
+        m_imageUrl = local.isEmpty() ? QString() : QUrl::fromLocalFile(local).toString();
+        if (!local.isEmpty() && section("background").value("paletteFromImage").toBool()
+            && m_root.value("generatedFrom").toString() != ref) {
+            colorsFromImage();
+            return;
+        }
+        emit changed();
+    });
+}
+
+void ThemeEngine::setToken(const QString &sectionName, const QString &key, const QVariant &value)
+{
+    if (sectionName.isEmpty()) {
+        m_root.insert(key, QJsonValue::fromVariant(value));
+    } else {
+        QJsonObject s = m_root.value(sectionName).toObject();
+        s.insert(key, QJsonValue::fromVariant(value));
+        m_root.insert(sectionName, s);
+    }
+    apply();
+}
+
+void ThemeEngine::colorsFromImage()
+{
+    const QImage img(QUrl(m_imageUrl).toLocalFile());
+    if (img.isNull()) {
+        setStatus(tr("Set a background image first"));
+        return;
+    }
+    m_root.insert("colors", QJsonObject::fromVariantMap(ImagePalette::themeColors(img, m_dark)));
+    m_root.insert("generatedFrom", m_imageRef);
+    m_root.insert("followSystem", false);
+    setStatus(tr("Colors generated from the image"));
+    apply();
+}
+
+void ThemeEngine::setCoverImage(const QString &coverUrl)
+{
+    if (coverUrl == m_coverUrl)
+        return;
+    m_coverUrl = coverUrl;
+    m_coverAccent = QColor();
+    if (coverUrl.isEmpty()) {
+        emit changed();
+        return;
+    }
+    // shortcut: remote covers are cached forever under themes/images; add cleanup if it grows large.
+    m_images->resolve(coverUrl, [this, coverUrl](const QString &local, const QString &) {
+        if (coverUrl != m_coverUrl || local.isEmpty())
+            return;
+        QColor c = ImagePalette::accent(QImage(local));
+        // Same readability rule as generated themes.
+        c = QColor::fromHslF(c.hslHueF() < 0 ? 0 : c.hslHueF(), qMax(0.45f, c.hslSaturationF()),
+                             m_dark ? qMax(c.lightnessF(), 0.62f) : qMin(c.lightnessF(), 0.45f));
+        m_coverAccent = c;
+        emit changed();
+    });
+}
+
+QColor ThemeEngine::accent() const
+{
+    const bool useCover = section("effects").value("accentFromCover").toBool();
+    return useCover && m_coverAccent.isValid() ? m_coverAccent : color("accent");
+}
+
+QColor ThemeEngine::accentText() const
+{
+    const bool useCover = section("effects").value("accentFromCover").toBool();
+    return useCover && m_coverAccent.isValid() ? ImagePalette::textOn(m_coverAccent) : color("accentText");
+}
+
+bool ThemeEngine::saveAs(const QString &name)
+{
+    QString slug = name.trimmed().toLower();
+    slug.replace(QRegularExpression("[^a-z0-9]+"), "-");
+    if (slug.isEmpty() || slug == "-") {
+        setStatus(tr("Give the theme a name"));
+        return false;
+    }
+    m_root.insert("name", name.trimmed());
+    const QString file = userThemeDir() + '/' + slug + ".json";
+    if (!exportTheme(QUrl::fromLocalFile(file).toString()))
+        return false;
+    m_path = file;
+    apply();
+    emit availableChanged();
+    setStatus(tr("Saved \"%1\"").arg(name.trimmed()));
+    return true;
+}
+
+bool ThemeEngine::exportTheme(const QString &fileUrl) const
+{
+    QFile f(toLocal(fileUrl));
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(QJsonDocument(m_root).toJson());
+    return true;
+}
+
+bool ThemeEngine::importTheme(const QString &fileUrl)
+{
+    const QString src = toLocal(fileUrl);
+    const QString dest = userThemeDir() + '/' + QFileInfo(src).fileName();
+    if (src != dest) {
+        QFile::remove(dest);
+        if (!QFile::copy(src, dest)) {
+            setStatus(tr("Could not import %1").arg(src));
+            return false;
+        }
+    }
+    if (!load(dest)) {
+        QFile::remove(dest);
+        setStatus(tr("That file is not a valid theme"));
+        return false;
+    }
+    emit availableChanged();
+    setStatus(tr("Imported \"%1\"").arg(m_name));
     return true;
 }
 
@@ -62,21 +225,22 @@ QColor ThemeEngine::color(const QString &key) const
     return c.isValid() ? c : QColor(Qt::magenta);
 }
 
-qreal ThemeEngine::windowOpacity() const { return qBound(0.0, m_effects.value("windowOpacity").toDouble(1.0), 1.0); }
-int ThemeEngine::blurRadius() const { return m_effects.value("blurRadius").toInt(0); }
-bool ThemeEngine::shadow() const { return m_effects.value("shadow").toBool(true); }
-int ThemeEngine::radius() const { return m_shape.value("radius").toInt(12); }
-int ThemeEngine::radiusSmall() const { return m_shape.value("radiusSmall").toInt(6); }
-int ThemeEngine::spacing() const { return m_spacing.value("unit").toInt(8); }
-QString ThemeEngine::fontFamily() const { return m_font.value("family").toString(); }
-int ThemeEngine::fontSize() const { return m_font.value("size").toInt(14); }
+QColor ThemeEngine::withAlpha(QColor c) const
+{
+    c.setAlphaF(float(surfaceOpacity()));
+    return c;
+}
+
+void ThemeEngine::setStatus(const QString &s)
+{
+    m_status = s;
+    emit statusChanged();
+}
 
 QVariantList ThemeEngine::available() const
 {
     QVariantList out;
-    const QStringList dirs{":/qt/qml/Tympanicz/themes",
-                           QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/themes"};
-    for (const QString &d : dirs) {
+    for (const QString &d : {QString(":/qt/qml/Tympanicz/themes"), userThemeDir()}) {
         const QDir dir(d);
         for (const QString &f : dir.entryList({"*.json"}, QDir::Files, QDir::Name)) {
             QFile file(dir.filePath(f));
@@ -88,3 +252,15 @@ QVariantList ThemeEngine::available() const
     }
     return out;
 }
+
+qreal ThemeEngine::windowOpacity() const { return qBound(0.0, section("effects").value("windowOpacity").toDouble(1.0), 1.0); }
+qreal ThemeEngine::surfaceOpacity() const { return qBound(0.0, section("effects").value("surfaceOpacity").toDouble(1.0), 1.0); }
+int ThemeEngine::blurRadius() const { return section("effects").value("blurRadius").toInt(0); }
+bool ThemeEngine::shadow() const { return section("effects").value("shadow").toBool(true); }
+QString ThemeEngine::backgroundFit() const { return section("background").value("fit").toString("cover"); }
+qreal ThemeEngine::backgroundDim() const { return qBound(0.0, section("background").value("dim").toDouble(0.35), 1.0); }
+int ThemeEngine::radius() const { return section("shape").value("radius").toInt(12); }
+int ThemeEngine::radiusSmall() const { return section("shape").value("radiusSmall").toInt(6); }
+int ThemeEngine::spacing() const { return section("spacing").value("unit").toInt(8); }
+QString ThemeEngine::fontFamily() const { return section("font").value("family").toString(); }
+int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }

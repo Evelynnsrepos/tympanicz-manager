@@ -27,11 +27,15 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] System tray; media keys on Windows/macOS
 
 ## Step 3: Themes and mobile
-- [ ] Follow system Qt/GTK theme, or use a custom theme
-- [ ] Theme files: colors, transparency, blur, fonts, radius, spacing
-- [ ] In-app theme editor with live preview; import/export themes
-- [ ] Accent color from current cover art
-- [ ] Light, dark and AMOLED black modes
+- [x] Follow system Qt/GTK theme (live), or use a custom theme
+- [x] Theme files: colors, transparency, blur, fonts, radius, spacing
+- [x] Background image from a file or link (Imgur page links work), with fit, blur and dimming
+- [x] Generate the whole color scheme from the background image
+- [x] Translucent panels over the image; translucent window
+- [x] In-app theme editor with live preview; save, import and export themes
+- [x] Accent color from current cover art
+- [x] Light, dark and AMOLED black modes
+- [ ] Real desktop blur behind the window (KDE/Wayland compositor protocols)
 - [ ] Android app with mobile layout
 - [ ] Lock screen / notification player
 - [ ] Android Auto
