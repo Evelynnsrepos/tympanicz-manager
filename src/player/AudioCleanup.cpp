@@ -2,6 +2,7 @@
 // runs CleanupDsp on each decoded buffer and pushes the result into a QAudioSink.
 #include "AudioCleanup.h"
 
+#include <QAudioBuffer>
 #include <QAudioDevice>
 #include <QAudioOutput>
 #include <QMediaDevices>

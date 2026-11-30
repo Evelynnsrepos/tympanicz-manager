@@ -16,8 +16,8 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
     wireDeck(0);
     wireDeck(1);
     m_cleanup.wire(m_deck, m_out);
-    connect(&m_cleanup, &AudioCleanup::silenceChanged, this, [this](int deck, bool silent) {
-        if (deck != m_active || silent == m_rushing || (silent && !m_cleanup.skipSilence()))
+    connect(&m_cleanup, &AudioCleanup::silenceChanged, this, [this](int which, bool silent) {
+        if (which != m_active || silent == m_rushing || (silent && !m_cleanup.skipSilence()))
             return;
         m_rushing = silent;
         deck().setPlaybackRate(silent ? qMin(m_rate * 2.5, 4.0) : m_rate);
