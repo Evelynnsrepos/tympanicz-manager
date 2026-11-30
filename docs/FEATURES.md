@@ -1,0 +1,54 @@
+# Features
+
+The master feature list. Tick an item (`[x]`) when it ships.
+Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module owns what.
+
+## Step 1: Foundation
+- [x] AGENTS.md, architecture doc, feature list
+- [x] Qt 6 / QML app skeleton with basic theme engine
+- [x] CI builds for Linux, Windows, macOS
+- [x] Flatpak repo on GitHub Pages (`flatpak update` works)
+
+## Step 2: Core player (Linux desktop first)
+- [ ] Log in to Audiobookshelf; multiple servers and users
+- [ ] Browse by author, series, narrator, genre, collection; search
+- [ ] Stream audiobooks and podcasts
+- [ ] Two-way progress sync; "continue listening" shelf
+- [ ] Offline downloads: queue, storage limit, auto-delete when finished
+- [ ] Offline progress, synced when back online
+- [ ] Playback speed 0.5x to 3x, remembered per book
+- [ ] Skip forward/back with custom amounts; chapter list
+- [ ] Sleep timer: fixed time, end of chapter, fade out, shake to extend (mobile)
+- [ ] Bookmarks with notes
+- [ ] Media keys, MPRIS (Linux), tray / mini player
+
+## Step 3: Themes and mobile
+- [ ] Follow system Qt/GTK theme, or use a custom theme
+- [ ] Theme files: colors, transparency, blur, fonts, radius, spacing
+- [ ] In-app theme editor with live preview; import/export themes
+- [ ] Accent color from current cover art
+- [ ] Light, dark and AMOLED black modes
+- [ ] Android app with mobile layout
+- [ ] Lock screen / notification player
+- [ ] Android Auto
+- [ ] Home screen widgets
+
+## Step 4: Replace Spotify and Audible
+- [ ] Ebook reader (EPUB, PDF) with progress sync, fonts, themes
+- [ ] Music: albums, artists, playlists, queue
+- [ ] Shuffle, repeat one, repeat all
+- [ ] Gapless playback and crossfade
+- [ ] Equalizer
+- [ ] Smart playlists (recently added, most played, ...)
+- [ ] Suggestions from your own listening history (local, no cloud)
+- [ ] Podcasts: subscribe, auto-download new episodes, mark played
+- [ ] Listening stats: time listened, streaks, top authors/artists
+- [ ] Lyrics where available
+- [ ] **Track trims**: per song, mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; edit on a waveform with preview; synced across devices; also works for podcast intros/sponsor reads
+- [ ] YouTube Music as an optional source (unofficial API, may break)
+- [ ] Windows, macOS, iOS packaging; CarPlay
+
+## Later / nice to have
+- [ ] Chromecast / DLNA casting
+- [ ] Last.fm scrobbling
+- [ ] Share themes as a link or QR code

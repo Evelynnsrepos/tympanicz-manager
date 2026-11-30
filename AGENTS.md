@@ -1,0 +1,74 @@
+# AGENTS.md
+
+Rules and workflow for anyone (human or AI agent) changing this repository.
+Read this file fully before touching code.
+
+## What this project is
+
+Tympanicz is a cross-platform client for [Audiobookshelf](https://www.audiobookshelf.org/)
+covering audiobooks, podcasts, ebooks and music, with a strong focus on theming.
+Targets: Linux, Windows, macOS, Android, iOS.
+Stack: Qt 6, QML for UI, C++17 for the core, CMake.
+
+- Feature list: [docs/FEATURES.md](docs/FEATURES.md)
+- Module layout and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+## Hard rules
+
+1. **File size.** No source file (C++, QML, JS, CMake) may exceed **600 lines**.
+   Up to 660 is tolerated briefly; past that, split the file before adding more.
+   Docs and generated files are exempt.
+2. **File header.** Every source file begins with a short comment (1 to 4 lines)
+   saying what the file contains and what it is responsible for.
+   Update it when the file's job changes.
+3. **Modules.** Code lives in the module that owns it (see ARCHITECTURE.md).
+   A module talks to another only through that module's public header.
+   No new module without first adding it to ARCHITECTURE.md.
+4. **Plan before building.** Any change that adds a module, a dependency, a
+   database table or a theme token is written into ARCHITECTURE.md first,
+   in the same commit or earlier.
+5. **No UI logic in C++, no business logic in QML.** QML displays and forwards
+   user intent; C++ owns state, network, storage and playback.
+6. **Themes are data.** Colors, radii, blur, fonts and spacing come from the
+   theme engine. Never hardcode a color or size in QML.
+
+## Workflow for each change
+
+1. Pick the item from docs/FEATURES.md (or the issue) you're working on.
+2. Check ARCHITECTURE.md: which module owns it? If none, update the doc first.
+3. Make the change. Keep each file under the line limit and keep headers accurate.
+4. Build locally (see below) and run the app once.
+5. Run `scripts/check-rules.sh`. It fails on oversized files and missing headers.
+6. Tick the item in docs/FEATURES.md when it's done.
+7. Commit with a short imperative message (`Add sleep timer to player`).
+   One feature or fix per commit.
+8. Push. CI builds Linux, Windows, macOS and the Flatpak.
+
+## Building
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
+./build/tympanicz
+```
+
+Requires Qt 6.5+ with QtQuick, QtQuickControls2, QtMultimedia, QtNetwork and QtSql.
+
+Flatpak (Linux):
+
+```sh
+flatpak-builder --user --install --force-clean build-flatpak \
+  packaging/flatpak/io.github.evelynnsrepos.tympanicz.yml
+flatpak run io.github.evelynnsrepos.tympanicz
+```
+
+## Installing from the Flatpak repo
+
+Every push to `main` publishes a Flatpak repo to GitHub Pages:
+
+```sh
+flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz \
+  https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
+flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
+flatpak update   # picks up new builds
+```

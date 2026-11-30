@@ -1,0 +1,27 @@
+# Flatpak manifest: builds Tympanicz from this repo on the KDE (Qt 6) runtime.
+app-id: io.github.evelynnsrepos.tympanicz
+runtime: org.kde.Platform
+runtime-version: '6.9'
+sdk: org.kde.Sdk
+command: tympanicz
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # MPRIS media controls (step 2)
+  - --own-name=org.mpris.MediaPlayer2.tympanicz
+  # Read the desktop's GTK/Qt theme settings
+  - --filesystem=xdg-config/gtk-3.0:ro
+  - --filesystem=xdg-config/gtk-4.0:ro
+  - --filesystem=xdg-config/kdeglobals:ro
+modules:
+  - name: tympanicz
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - type: dir
+        path: ../..

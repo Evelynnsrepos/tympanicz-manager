@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tympanicz
+Comment=Audiobooks, podcasts, ebooks and music from Audiobookshelf
+Exec=tympanicz
+Icon=io.github.evelynnsrepos.tympanicz
+Categories=AudioVideo;Audio;Player;
+Keywords=audiobook;podcast;ebook;music;audiobookshelf;

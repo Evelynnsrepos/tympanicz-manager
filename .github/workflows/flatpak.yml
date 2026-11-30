@@ -1,0 +1,60 @@
+# Builds the Flatpak and publishes an OSTree repo to GitHub Pages so `flatpak update` gets new builds.
+name: Flatpak
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: flatpak-pages
+  cancel-in-progress: true
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.9
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build into repo
+        run: |
+          flatpak-builder --force-clean --repo=repo --default-branch=stable \
+            --install-deps-from=flathub build-dir \
+            packaging/flatpak/io.github.evelynnsrepos.tympanicz.yml
+          flatpak build-update-repo --generate-static-deltas --prune repo
+      - name: Add repo descriptor and install page
+        run: |
+          cat > repo/tympanicz.flatpakrepo <<DESC
+          [Flatpak Repo]
+          Title=Tympanicz
+          Url=https://evelynnsrepos.github.io/tympanicz-manager/
+          Homepage=https://github.com/Evelynnsrepos/tympanicz-manager
+          Comment=Tympanicz builds from main
+          DefaultBranch=stable
+          DESC
+          cat > repo/index.html <<HTML
+          <!doctype html><meta charset="utf-8"><title>Tympanicz Flatpak repo</title>
+          <pre>flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
+          flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
+          flatpak update</pre>
+          HTML
+          touch repo/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo
+
+  deploy:
+    needs: flatpak
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

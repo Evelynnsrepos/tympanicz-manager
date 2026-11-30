@@ -1,0 +1,19 @@
+{
+  "name": "Default Dark",
+  "mode": "dark",
+  "followSystem": false,
+  "colors": {
+    "background": "#14121a",
+    "surface": "#1e1b26",
+    "surfaceAlt": "#252131",
+    "text": "#ece9f5",
+    "textMuted": "#9a94ad",
+    "accent": "#b48cff",
+    "accentText": "#14121a",
+    "border": "#332e42"
+  },
+  "effects": { "windowOpacity": 0.92, "blurRadius": 24, "shadow": true },
+  "shape": { "radius": 14, "radiusSmall": 8 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 14 }
+}

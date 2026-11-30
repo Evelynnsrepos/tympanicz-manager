@@ -1,0 +1,93 @@
+# Architecture
+
+How Tympanicz is split into modules, what each owns, and how data moves.
+Update this file **before** adding a module, dependency, table or theme token.
+
+## Layers
+
+```
+ QML UI shells (desktop / mobile)          qml/
+        │  properties, signals, invokables
+ App wiring (AppContext)                    src/app/
+        │
+ ┌──────┼──────────┬───────────┬──────────┬──────────┐
+ player  library   downloads   sync       theme      src/<module>/
+ │       │         │           │
+ sources ──────────┴───────────┘                     src/sources/
+ │
+ abs (Audiobookshelf HTTP client)                    src/abs/
+ core (shared types, settings, logging)              src/core/
+```
+
+Arrows point down only. A lower module never includes a higher one.
+`core` may be used by everyone. QML only sees objects registered by `app`.
+
+## Modules
+
+| Module | Folder | Owns | Status |
+|---|---|---|---|
+| core | `src/core/` | `MediaItem`, `Chapter`, `Progress`, `TrimRegion` types; `Settings` (QSettings wrapper); logging | step 2 |
+| abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
+| sources | `src/sources/` | `MediaSource` interface so the player and library don't care where audio comes from. `AbsSource` first, `YtMusicSource` later | step 2 / 4 |
+| library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
+| downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
+| sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue`, shuffle/repeat, speed, `SleepTimer`, trims, media keys/MPRIS | step 2 / 4 |
+| theme | `src/theme/` | `ThemeEngine`: loads theme JSON, exposes tokens to QML, follows system Qt/GTK palette, cover-art accent | step 1 (basic) / 3 |
+| ebook | `src/ebook/` | EPUB/PDF rendering and reading position | step 4 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML | step 1 |
+
+QML:
+
+| Folder | Contents |
+|---|---|
+| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
+| `qml/desktop/` | Desktop shell: sidebar, library grid, now playing panel, mini player |
+| `qml/mobile/` | Mobile shell: bottom nav, full-screen player, swipe gestures |
+| `qml/` root | `Main.qml` picks the shell by screen size / platform |
+
+## Player engine design
+
+Built on Qt Multimedia with **two decks** (two `QMediaPlayer` + `QAudioOutput` pairs).
+One deck plays; the other is idle until a transition is needed.
+
+- **Track trims** (skip intro/outro/bad parts, or keep one section): before playback
+  reaches a trim start, the idle deck loads the same file, seeks to the trim end,
+  and starts; volumes crossfade over the trim's fade length; decks swap.
+  With fade length 0 the active deck just seeks.
+- **Crossfade / gapless between tracks** uses the same deck swap.
+- **Sleep timer** fades the active deck's volume, then pauses.
+- **Speed** is `QMediaPlayer::setPlaybackRate`, stored per item.
+- An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
+  get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
+  own mixing. The deck interface stays the same so callers don't change.
+
+## Data storage
+
+- **SQLite** (`QtSql`) in the app data dir. Tables are listed here as they are added.
+- **Downloads** in the app data dir under `media/<serverId>/<itemId>/`.
+- **Settings** in `QSettings`. Server tokens in the OS keychain where available.
+- **Themes** as JSON in `themes/` (built in) and the user data dir (user themes).
+
+## Theme tokens
+
+A theme file is JSON. Current tokens (extend here first):
+
+```
+name, mode (light|dark),
+colors: background, surface, surfaceAlt, text, textMuted, accent, accentText, border,
+effects: windowOpacity (0..1), blurRadius, shadow (bool),
+shape: radius, radiusSmall,
+spacing: unit,
+font: family, size
+```
+
+`"followSystem": true` makes the theme take background/surface/text/accent from the
+system palette (Qt platform theme, which on GNOME is the GTK theme via the portal).
+
+## Packaging and releases
+
+- Flatpak manifest: `packaging/flatpak/`. Runtime: `org.kde.Platform`.
+- CI: `.github/workflows/build.yml` (compile on Linux/Windows/macOS) and
+  `.github/workflows/flatpak.yml` (build Flatpak, publish repo to GitHub Pages).
+- Android/iOS packaging lands in step 3/4.

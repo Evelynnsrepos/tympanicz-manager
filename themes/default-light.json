@@ -1,0 +1,19 @@
+{
+  "name": "Default Light",
+  "mode": "light",
+  "followSystem": false,
+  "colors": {
+    "background": "#f6f4fb",
+    "surface": "#ffffff",
+    "surfaceAlt": "#efebf8",
+    "text": "#1d1a26",
+    "textMuted": "#6c6680",
+    "accent": "#7c4dff",
+    "accentText": "#ffffff",
+    "border": "#ddd7ea"
+  },
+  "effects": { "windowOpacity": 1.0, "blurRadius": 0, "shadow": true },
+  "shape": { "radius": 14, "radiusSmall": 8 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 14 }
+}
