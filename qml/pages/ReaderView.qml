@@ -1,0 +1,95 @@
+// ReaderView: full-screen EPUB reader: chapter text styled by the theme, chapter list,
+// font size, previous/next chapter, and scroll position saved as you read.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+Popup {
+    id: reader
+    parent: Overlay.overlay
+    x: 0; y: 0
+    width: parent.width
+    height: parent.height
+    modal: true
+    visible: Reader.open || Reader.busy
+    closePolicy: Popup.CloseOnEscape
+    onClosed: Reader.close()
+    padding: 0
+    background: Rectangle { color: Theme.background }
+
+    property int textSize: 18
+    Component.onCompleted: textSize = Math.max(12, Theme.fontSize + 4)
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 52
+            color: Theme.surface
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.spacing
+                IconButton { glyph: "✕"; tip: qsTr("Close"); onClicked: reader.close() }
+                Text { Layout.fillWidth: true; text: Reader.title; color: Theme.text; font.bold: true; elide: Text.ElideRight }
+                ComboBox {
+                    Layout.preferredWidth: Math.min(320, reader.width / 3)
+                    model: Reader.chapters
+                    currentIndex: Reader.chapter
+                    onActivated: Reader.goTo(currentIndex, 0)
+                }
+                IconButton { glyph: "A−"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
+                IconButton { glyph: "A+"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
+            }
+        }
+
+        BusyIndicator { Layout.alignment: Qt.AlignCenter; running: Reader.busy; visible: Reader.busy }
+        Text { visible: Reader.error.length > 0; text: Reader.error; color: Theme.textMuted; Layout.alignment: Qt.AlignHCenter }
+
+        Flickable {
+            id: flick
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: body.height + 80
+            ScrollBar.vertical: ScrollBar {}
+            readonly property real fraction: contentHeight > height ? contentY / (contentHeight - height) : 0
+            onMovementEnded: Reader.savePosition(fraction)
+            Connections {
+                target: Reader
+                function onChapterChanged() {
+                    Qt.callLater(() => flick.contentY = Math.max(0, (flick.contentHeight - flick.height) * Reader.startFraction))
+                }
+            }
+            Text {
+                id: body
+                x: Math.max(Theme.spacing * 2, (flick.width - width) / 2)
+                y: Theme.spacing * 3
+                width: Math.min(flick.width - Theme.spacing * 4, 760)
+                text: Reader.html
+                textFormat: Text.RichText
+                wrapMode: Text.Wrap
+                color: Theme.text
+                linkColor: Theme.accent
+                font.pixelSize: reader.textSize
+                lineHeight: 1.35
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: Theme.spacing
+            TButton { text: qsTr("‹ Previous"); enabled: Reader.chapter > 0; onClicked: Reader.goTo(Reader.chapter - 1, 0) }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: Reader.chapters.length ? qsTr("%1 of %2").arg(Reader.chapter + 1).arg(Reader.chapters.length) : ""
+                color: Theme.textMuted
+            }
+            Item { Layout.fillWidth: true }
+            TButton { text: qsTr("Next ›"); primary: true; enabled: Reader.chapter < Reader.chapters.length - 1; onClicked: Reader.goTo(Reader.chapter + 1, 0) }
+        }
+    }
+}

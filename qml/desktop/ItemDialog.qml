@@ -55,9 +55,17 @@ Popup {
             spacing: Theme.spacing
             Cover { Layout.preferredWidth: 260; Layout.preferredHeight: 260; source: Abs.coverUrl(dlg.itemId); fallbackText: dlg.meta.title || "" }
             TButton {
+                readonly property var ebook: dlg.item && dlg.item.media.ebookFile ? dlg.item.media.ebookFile : null
+                Layout.fillWidth: true
+                primary: !dlg.item || (dlg.item.media.tracks || []).length === 0
+                visible: ebook !== null
+                text: qsTr("Read")
+                onClicked: { Reader.openItem(dlg.itemId, dlg.meta.title || "", ebook.ebookFormat || "epub"); dlg.close() }
+            }
+            TButton {
                 Layout.fillWidth: true
                 primary: true
-                visible: !dlg.isPodcast
+                visible: !dlg.isPodcast && (dlg.item ? (dlg.item.media.tracks || []).length > 0 || dlg.item.media.numTracks > 0 : true)
                 text: qsTr("Play")
                 onClicked: { App.playItem(dlg.itemId, ""); dlg.close() }
             }

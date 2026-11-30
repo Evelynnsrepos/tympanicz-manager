@@ -15,6 +15,7 @@ class ThemeEngine;
 class Tray;
 class PlaybackQueue;
 class Lyrics;
+class EbookReader;
 
 class AppContext : public QObject
 {
@@ -51,6 +52,7 @@ private:
     Tray *m_tray;
     PlaybackQueue *m_queue;
     Lyrics *m_lyrics;
+    EbookReader *m_reader;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };

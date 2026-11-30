@@ -65,5 +65,6 @@ Item {
     }
 
     ItemDialog { id: itemDialog }
+    ReaderView {}
     NowPlaying { id: nowPlaying }
 }

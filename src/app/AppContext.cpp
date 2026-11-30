@@ -11,6 +11,7 @@
 #include "Tray.h"
 #include "player/PlaybackQueue.h"
 #include "lyrics/Lyrics.h"
+#include "ebook/EbookReader.h"
 #ifdef TYMPANICZ_MPRIS
 #include "player/Mpris.h"
 #endif
@@ -33,6 +34,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_tray = new Tray(m_player, this);
     m_queue = new PlaybackQueue(this);
     m_lyrics = new Lyrics(this);
+    m_reader = new EbookReader(m_abs, this);
 
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
@@ -110,6 +112,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Tray", m_tray);
     ctx->setContextProperty("Queue", m_queue);
     ctx->setContextProperty("Lyrics", m_lyrics);
+    ctx->setContextProperty("Reader", m_reader);
 }
 
 void AppContext::useOfflineLibrary()

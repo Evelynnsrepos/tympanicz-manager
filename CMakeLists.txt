@@ -20,6 +20,7 @@ qt_add_executable(tympanicz
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
+    src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -44,6 +45,7 @@ qt_add_qml_module(tympanicz
         qml/pages/ThemeEditor.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
+        qml/pages/ReaderView.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Sidebar.qml
         qml/desktop/PlayerBar.qml
@@ -73,6 +75,9 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     target_link_libraries(tympanicz PRIVATE Qt6::DBus)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
 endif()
+# QZipReader (EPUB unpacking) is private Qt API; Qt >= 6.9 ships it as a separate package.
+find_package(Qt6 QUIET COMPONENTS GuiPrivate)
+target_link_libraries(tympanicz PRIVATE Qt6::GuiPrivate)
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
@@ -94,6 +99,11 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
+    target_include_directories(test_ebook PRIVATE src)
+    target_link_libraries(test_ebook PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::Network Qt6::Test)
+    add_test(NAME test_ebook COMMAND test_ebook)
+    set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 include(GNUInstallDirs)
