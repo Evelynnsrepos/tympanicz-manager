@@ -97,7 +97,7 @@ ColumnLayout {
             }
             TButton { text: qsTr("Preview"); onClicked: { Player.seek(Math.max(0, modelData.start - 4)); Player.play() } }
             IconButton {
-                glyph: "✕"
+                iconName: "x"
                 onClicked: { const l = Player.trims.slice(); l.splice(index, 1); ed.setTrims(l) }
             }
         }

@@ -29,14 +29,23 @@ Rectangle {
             Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.35 }
             Text { Layout.fillWidth: true; text: Player.chapterTitle || Player.author; color: Theme.textMuted; elide: Text.ElideRight }
         }
-        IconButton { glyph: Theme.discCover ? "⏮" : "↺"; onClicked: Theme.discCover ? Player.previousChapter() : Player.skipBack() }
-        IconButton { big: true; glyph: Player.playing ? "⏸" : "▶"; onClicked: Player.toggle() }
-        IconButton { visible: Theme.discCover; glyph: "⏭"; onClicked: Player.nextChapter() }
+        IconButton { iconName: Theme.discCover ? "skip-back" : "rotate-ccw"; onClicked: Theme.discCover ? Player.previousChapter() : Player.skipBack() }
+        IconButton { big: true; iconName: Player.playing ? "pause" : "play"; onClicked: Player.toggle() }
+        IconButton { visible: Theme.discCover; iconName: "skip-forward"; onClicked: Player.nextChapter() }
     }
+    // Progress pill inset from the rounded ends so it never spills past them.
     Rectangle {
-        anchors { left: parent.left; bottom: parent.bottom }
+        id: track
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                  leftMargin: mini.radius; rightMargin: mini.radius; bottomMargin: 4 }
         height: 3
-        width: parent.width * Player.position / Math.max(1, Player.duration)
-        color: Theme.accent
+        radius: 1.5
+        color: Theme.border
+        Rectangle {
+            width: track.width * Player.position / Math.max(1, Player.duration)
+            height: parent.height
+            radius: 1.5
+            color: Theme.accent
+        }
     }
 }

@@ -146,10 +146,10 @@ Popup {
                     required property var modelData
                     width: ListView.view.width
                     Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
-                    IconButton { glyph: "▶"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
-                    IconButton { glyph: "+"; tip: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry(modelData.id, modelData.title)) }
+                    IconButton { iconName: "play"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
+                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry(modelData.id, modelData.title)) }
                     IconButton {
-                        glyph: dlg.downloaded(modelData.id) ? "✕" : "↓"
+                        iconName: dlg.downloaded(modelData.id) ? "x" : "download"
                         tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")
                         enabled: !dlg.queued(modelData.id)
                         onClicked: dlg.downloaded(modelData.id) ? Downloads.remove(dlg.itemId, modelData.id)

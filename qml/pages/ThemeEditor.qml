@@ -65,7 +65,7 @@ ColumnLayout {
     }
     Row2 {
         Name { text: qsTr("Display font (titles)") }
-        TField { Layout.fillWidth: true; placeholderText: qsTr("Same as font family. Bundled: League Gothic, Antonio"); text: ed.tok("font", "display", ""); onAccepted: Theme.setToken("font", "display", text) }
+        TField { Layout.fillWidth: true; placeholderText: qsTr("Same as font family. Bundled: League Gothic Condensed, Sofia Sans Extra Condensed"); text: ed.tok("font", "display", ""); onAccepted: Theme.setToken("font", "display", text) }
     }
     Row2 {
         Name { text: qsTr("Mode") }

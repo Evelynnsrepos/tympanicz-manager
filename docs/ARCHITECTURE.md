@@ -95,7 +95,7 @@ spacing: unit,
 font: family, display (titles and taskbar; defaults to family), size
 ```
 
-Bundled fonts (SIL OFL, `fonts/`): Antonio and League Gothic, registered in `main.cpp` so every
+Bundled fonts (SIL OFL, `fonts/`): Sofia Sans Extra Condensed and League Gothic Condensed, registered in `main.cpp` so every
 platform has them. App preference outside themes: `ui/taskbarRight` (QSettings, `App.taskbarRight`).
 
 What the design tokens mean and how screens use them: [design-language.md](design-language.md).

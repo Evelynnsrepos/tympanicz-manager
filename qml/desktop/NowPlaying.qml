@@ -32,7 +32,7 @@ Popup {
             spacing: Theme.spacing
             RowLayout {
                 visible: pop.compact
-                IconButton { glyph: "⌄"; onClicked: pop.close() }
+                IconButton { iconName: "chevron-down"; onClicked: pop.close() }
             }
             Cover {
                 readonly property real side: pop.compact ? Math.min(pop.availableWidth, pop.availableHeight * 0.35) : Math.min(360, pop.availableHeight * 0.55)
@@ -65,11 +65,11 @@ Popup {
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                IconButton { glyph: "⏮"; onClicked: Player.previousChapter() }
-                IconButton { glyph: "↺"; onClicked: Player.skipBack() }
-                IconButton { big: true; glyph: Player.playing ? "⏸" : "▶"; onClicked: Player.toggle() }
-                IconButton { glyph: "↻"; onClicked: Player.skipForward() }
-                IconButton { glyph: "⏭"; onClicked: Player.nextChapter() }
+                IconButton { iconName: "skip-back"; onClicked: Player.previousChapter() }
+                IconButton { iconName: "rotate-ccw"; onClicked: Player.skipBack() }
+                IconButton { big: true; iconName: Player.playing ? "pause" : "play"; onClicked: Player.toggle() }
+                IconButton { iconName: "rotate-cw"; onClicked: Player.skipForward() }
+                IconButton { iconName: "skip-forward"; onClicked: Player.nextChapter() }
             }
             Item { Layout.fillHeight: true; visible: !pop.compact }
         }
@@ -168,7 +168,7 @@ Popup {
                     contentItem: RowLayout {
                         Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
                         Text { text: App.formatTime(modelData.time); color: Theme.textMuted }
-                        IconButton { glyph: "✕"; onClicked: Abs.removeBookmark(Player.itemId, modelData.time) }
+                        IconButton { iconName: "x"; onClicked: Abs.removeBookmark(Player.itemId, modelData.time) }
                     }
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
                 }
@@ -191,8 +191,8 @@ Popup {
                             color: index === Queue.index ? Theme.accent : Theme.text
                             elide: Text.ElideRight
                         }
-                        IconButton { glyph: "↑"; visible: index > 0; onClicked: Queue.move(index, index - 1) }
-                        IconButton { glyph: "✕"; onClicked: Queue.removeAt(index) }
+                        IconButton { iconName: "arrow-up"; visible: index > 0; onClicked: Queue.move(index, index - 1) }
+                        IconButton { iconName: "x"; onClicked: Queue.removeAt(index) }
                     }
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
                 }

@@ -34,8 +34,8 @@ this checklist:
   faint halo in the accent color (`glow`). Nothing else glows.
 - **Generous rounding and air.** Large radii, a 10 px spacing unit, and no element touches
   another or the screen edge.
-- **Tall type.** Condensed, vertically elongated faces only: League Gothic for titles
-  (`font.display`), Antonio for everything else (`font.family`). Titles and navigation are
+- **Tall type.** Condensed, vertically elongated faces only: League Gothic Condensed for
+  titles (`font.display`), Sofia Sans Extra Condensed for everything else (`font.family`). Titles and navigation are
   uppercase and tracked out; secondary text is `textMuted` rather than a smaller size.
 - **No noise.** No borders on tiles, no drop shadows, no gradients behind text.
 
@@ -72,7 +72,16 @@ Both faces ship with the app (`fonts/`, SIL OFL), so a theme can name them on an
 | Labels, taskbar, captions (level 3) | `font.family` bold | 0.95 | uppercase, tracking 2.5, `textMuted` |
 | Body | `font.family` | 1 | sentence case |
 
-Forest sets `font.size` 16, since condensed faces read small.
+Forest sets `font.size` 19: extra condensed faces are narrow, so a larger size makes them tall
+rather than wide.
+
+## Icons
+
+Line icons from [Lucide](https://lucide.dev) (ISC), drawn by `Icon.qml` in any theme color and
+squeezed to 84 % width so they stand tall like the type. Never emoji or text glyphs.
+`qml/components/icons.js` holds the path data; regenerate it with `scripts/icons/mkicons.py`
+when adding one. Toggles (shuffle, repeat, sleep) are muted when off and accent with a dot when on.
+The play button is the one solid icon, on an accent circle with the glow.
 
 ## Navigation: the accent line
 
