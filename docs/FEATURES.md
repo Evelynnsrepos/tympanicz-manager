@@ -51,7 +51,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 ## Step 4: Replace Spotify and Audible
 - [x] EPUB reader: themed, chapters, font size, position remembered, progress % sent to the server
 - [x] PDF and other ebook formats open in the system viewer
-- [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, pauses music)
+- [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, ducks music)
+- [x] Music alongside an audiobook, podcast or read-aloud: two channels, own volume each, music ducks under speech
 - [x] Turn any EPUB into an offline audiobook (system voice or local Piper neural voice, AAC with chapters, appears in Downloads)
 - [ ] Live read-aloud with Piper voices; Piper bundled in the Flatpak
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
@@ -74,6 +75,16 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] YouTube Music as an optional source: search, play, queue (through an Invidious instance; unofficial, may break)
 - [ ] YouTube Music account library / playlists (needs Google sign-in, not possible without an official API)
 - [ ] Windows, macOS, iOS packaging; CarPlay
+
+## Own music server (see [MUSIC_PIPELINE.md](MUSIC_PIPELINE.md))
+- [x] Navidrome / Subsonic music: albums, playlists, search, stream (optional AAC transcode), play counts
+- [x] Download songs, albums and playlists from the music server for offline play
+- [x] tympanicz-fetch service: YouTube links, playlists, channels and searches downloaded with yt-dlp (Opus, M4A or MP3), tagged, square covers, no duplicates
+- [x] "Get music" page: paste box, presets, live queue, cancel/retry, SponsorBlock non-music cut
+- [x] Playlist list import (.txt/.csv) and followed playlists/channels (auto-fetch new songs)
+- [x] Spotify export script (Web API or data download) + import with matching and a review list
+- [x] Navidrome playlists created from YouTube playlists, lists and Spotify imports
+- [ ] "Keep this playlist offline" (auto-download new songs on the phone)
 
 ## Later / nice to have
 - [ ] Chromecast / DLNA casting

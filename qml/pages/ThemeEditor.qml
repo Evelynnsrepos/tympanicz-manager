@@ -23,12 +23,11 @@ ColumnLayout {
         value: ed.tok(section, key, fallback)
         onMoved: Theme.setToken(section, key, stepSize >= 1 ? Math.round(value) : value)
     }
-    component TokenCheck: CheckBox {
+    component TokenCheck: TCheckBox {
         property string section
         property string key
         checked: ed.tok(section, key, false)
         onToggled: Theme.setToken(section, key, checked)
-        contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
     }
 
     Row2 {
@@ -46,7 +45,7 @@ ColumnLayout {
     }
     Row2 {
         Name { text: qsTr("Image fit") }
-        ComboBox {
+        TComboBox {
             readonly property var keys: ["cover", "tile", "center", "stretch"]
             model: [qsTr("Fill"), qsTr("Tile"), qsTr("Center"), qsTr("Stretch")]
             currentIndex: Math.max(0, keys.indexOf(Theme.backgroundFit))

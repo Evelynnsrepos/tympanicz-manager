@@ -44,19 +44,29 @@ ScrollView {
         Section { text: qsTr("Playback") }
         RowLayout {
             Label2 { text: qsTr("Skip back (seconds)") }
-            SpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: Player.skipBackSeconds = value }
+            TSpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: Player.skipBackSeconds = value }
         }
         RowLayout {
             Label2 { text: qsTr("Skip forward (seconds)") }
-            SpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: Player.skipForwardSeconds = value }
+            TSpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: Player.skipForwardSeconds = value }
         }
         RowLayout {
             Label2 { text: qsTr("Sleep timer fade (seconds)") }
-            SpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: Player.sleep.fadeSeconds = value }
+            TSpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: Player.sleep.fadeSeconds = value }
         }
         RowLayout {
             Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
-            SpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
+            TSpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
+        }
+        TCheckBox {
+            text: qsTr("Lower music while an audiobook, podcast or read-aloud is speaking")
+            checked: Mixer.duck
+            onToggled: Mixer.duck = checked
+        }
+        RowLayout {
+            visible: Mixer.duck
+            Label2 { text: qsTr("Music volume while speech plays (%)") }
+            TSpinBox { from: 0; to: 100; stepSize: 5; value: Math.round(Mixer.duckLevel * 100); editable: true; onValueModified: Mixer.duckLevel = value / 100 }
         }
 
         Section { text: qsTr("Audio cleanup") }
@@ -68,34 +78,31 @@ ScrollView {
                 ["denoise", qsTr("Reduce hum and hiss between words")],
                 ["skipSilence", qsTr("Speed through long silences")]
             ]
-            CheckBox {
+            TCheckBox {
                 required property var modelData
                 visible: modelData[0] !== "pitchCorrection" || Player.cleanup.pitchCorrectionAvailable
                 text: modelData[1]
                 checked: Player.cleanup[modelData[0]]
                 onToggled: Player.cleanup[modelData[0]] = checked
-                contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
             }
         }
 
-        CheckBox {
+        TCheckBox {
             visible: Tray.available
             text: qsTr("Keep playing in the system tray when the window is closed")
             checked: Tray.closeToTray
             onToggled: Tray.closeToTray = checked
-            contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
         }
 
         Section { text: qsTr("Downloads") }
         RowLayout {
             Label2 { text: qsTr("Storage limit (MB, 0 = none)") }
-            SpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
+            TSpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
         }
-        CheckBox {
+        TCheckBox {
             text: qsTr("Delete downloads when finished")
             checked: Downloads.autoDeleteFinished
             onToggled: Downloads.autoDeleteFinished = checked
-            contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
         }
 
         Section { text: qsTr("Accounts") }

@@ -16,7 +16,7 @@ Rectangle {
 
     // [page index in DesktopShell, label]
     readonly property var entries: [[0, qsTr("Home")], [1, qsTr("Library")], [4, qsTr("Playlists")],
-                                    [2, qsTr("Downloads")], [6, qsTr("YouTube")], [5, qsTr("Stats")]]
+                                    [7, qsTr("Music")], [2, qsTr("Downloads")], [6, qsTr("YouTube")], [5, qsTr("Stats")]]
     readonly property Item current: page === 3 ? settingsEntry
                                    : (rep.count, rep.itemAt(entries.findIndex(e => e[0] === page)))
 

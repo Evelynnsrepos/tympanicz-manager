@@ -1,0 +1,18 @@
+# Runs tympanicz-fetch next to your existing Navidrome. Copy .env.example to .env and fill it in,
+# then: docker compose up -d --build
+services:
+  fetch:
+    build: ./fetch
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"   # files get your user, so Navidrome can read them
+    ports:
+      - "8765:8765"
+    environment:
+      FETCH_TOKEN: ${FETCH_TOKEN}
+      NAVIDROME_URL: ${NAVIDROME_URL}
+      NAVIDROME_USER: ${NAVIDROME_USER}
+      NAVIDROME_PASSWORD: ${NAVIDROME_PASSWORD}
+      YTDLP_COOKIES: /data/cookies.txt     # optional, for age-restricted videos
+    volumes:
+      - ${MUSIC_FOLDER}:/music             # the same folder Navidrome (and ABS, if you like) reads
+      - ./fetch-data:/data
