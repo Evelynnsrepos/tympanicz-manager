@@ -14,7 +14,7 @@ Cover {
         duration: 9000
         loops: Animation.Infinite
         running: disc.visible
-        paused: !disc.spinning
+        paused: running && !disc.spinning   // setting paused while stopped logs a warning
     }
     Rectangle {   // rim, drawn over the art
         anchors.fill: parent
