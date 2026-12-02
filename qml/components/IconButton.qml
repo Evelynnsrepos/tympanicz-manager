@@ -10,7 +10,7 @@ AbstractButton {
     implicitWidth: big ? 56 : 40
     implicitHeight: implicitWidth
     contentItem: Text {
-        text: control.glyph
+        text: control.glyph + "\uFE0E"   // text presentation: no color emoji for ⏸ ⏮ 🔁
         color: control.big ? Theme.accentText : Theme.text
         font.pixelSize: control.big ? 22 : 17
         horizontalAlignment: Text.AlignHCenter
