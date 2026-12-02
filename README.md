@@ -14,6 +14,10 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 <br>
 
+<img src="docs/media/screens/taskbar.jpg" width="100%" alt="Forest theme: vertical taskbar, tall titles, library and player bar">
+
+<br>
+
 [Install](#-install) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
 
 </div>
