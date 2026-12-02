@@ -83,6 +83,9 @@ public:
         request("GET", path, {}, std::move(ok), std::move(fail));
     }
     // Direct progress write, used for offline progress replay.
+    // Re-reads one item's progress from the server (another device may have moved it), then
+    // calls done, also when offline or on error so callers can always continue.
+    void fetchProgress(const QString &itemId, const QString &episodeId, std::function<void()> done);
     void updateProgress(const QString &itemId, const QString &episodeId, const QVariantMap &progress,
                         std::function<void(bool ok)> done = {});
 

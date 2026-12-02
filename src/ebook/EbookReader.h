@@ -1,12 +1,15 @@
 // EbookReader: opens an item's ebook from Audiobookshelf. EPUBs are unpacked and served to QML
 // chapter by chapter as simplified HTML (images extracted to a cache); other formats (PDF, ...)
-// open in the system viewer. Remembers the reading position and reports progress to the server.
+// open in the system viewer. Remembers the reading position, reports progress to the server
+// (queued while offline) and resumes from whichever of device / server is newer.
 #pragma once
 
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantList>
+#include <QVariantMap>
 
 class AbsClient;
 
@@ -45,6 +48,9 @@ public:
     // EPUB helpers, public for tests: spine (chapter file paths in reading order) from OPF xml.
     static QStringList spineFromOpf(const QByteArray &opf, const QString &opfDir);
     static QString simplifyChapter(const QString &xhtml, const QString &chapterDir, const QString &imageRoot);
+    // Whole-book progress (0..1, what Audiobookshelf stores) <-> chapter + fraction of chapter.
+    static double bookProgress(int chapter, double fraction, int chapters);
+    static QPair<int, double> positionFromProgress(double progress, int chapters);
 
 signals:
     void bookChanged();
@@ -56,6 +62,8 @@ private:
     bool loadEpub(const QString &file);
     void setError(const QString &e);
     void setBusy(bool b);
+    void resumePosition();      // newest of this device's position and the server's progress
+    void pushProgress();        // send ebookProgress; stays pending if the server is unreachable
 
     AbsClient *m_abs;
     QNetworkAccessManager m_net;
@@ -64,4 +72,6 @@ private:
     int m_chapter = -1;
     double m_startFraction = 0, m_fraction = 0;
     bool m_busy = false;
+    QTimer m_pushTimer;         // debounces progress uploads while scrolling
+    QVariantMap m_unsent;       // itemId -> progress not yet confirmed by the server (QSettings)
 };

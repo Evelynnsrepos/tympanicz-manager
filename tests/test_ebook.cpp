@@ -1,4 +1,5 @@
-// Unit tests for EPUB helpers: spine order from OPF and chapter HTML clean-up.
+// Unit tests for EPUB helpers: spine order from OPF, chapter HTML clean-up, and the mapping
+// between reading position and the whole-book progress Audiobookshelf stores.
 #include <QTest>
 
 #include "ebook/EbookReader.h"
@@ -27,6 +28,19 @@ private slots:
         QVERIFY(!h.contains("<head"));
         QVERIFY(h.contains("<p>Hi</p>"));
         QVERIFY(h.contains("file:///cache/book/OEBPS/img/a.png"));
+    }
+    void progressMapping()
+    {
+        QCOMPARE(EbookReader::bookProgress(0, 0, 4), 0.0);
+        QCOMPARE(EbookReader::bookProgress(2, 0.5, 4), 0.625);
+        QCOMPARE(EbookReader::bookProgress(3, 1.0, 4), 1.0);
+        QCOMPARE(EbookReader::bookProgress(1, 0.5, 0), 0.0);
+        const auto p = EbookReader::positionFromProgress(0.625, 4);
+        QCOMPARE(p.first, 2);
+        QCOMPARE(p.second, 0.5);
+        QCOMPARE(EbookReader::positionFromProgress(1.0, 4).first, 3);   // finished -> last chapter, not past it
+        QCOMPARE(EbookReader::positionFromProgress(1.0, 4).second, 1.0);
+        QCOMPARE(EbookReader::positionFromProgress(-1, 4).first, 0);
     }
     void sentences()
     {

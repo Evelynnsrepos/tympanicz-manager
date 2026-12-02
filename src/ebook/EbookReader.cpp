@@ -5,6 +5,7 @@
 #include "abs/AbsClient.h"
 #include "ebook/ZipFile.h"
 
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -23,6 +24,62 @@ QString cacheRoot() { return QStandardPaths::writableLocation(QStandardPaths::Ap
 EbookReader::EbookReader(AbsClient *abs, QObject *parent) : QObject(parent), m_abs(abs)
 {
     QDir().mkpath(cacheRoot());
+    m_unsent = QSettings().value("ebookUnsent").toMap();
+    m_pushTimer.setSingleShot(true);
+    m_pushTimer.setInterval(5000);
+    connect(&m_pushTimer, &QTimer::timeout, this, &EbookReader::pushProgress);
+    connect(m_abs, &AbsClient::onlineChanged, this, [this] { if (m_abs->online()) pushProgress(); });
+}
+
+double EbookReader::bookProgress(int chapter, double fraction, int chapters)
+{
+    return chapters > 0 ? qBound(0.0, (chapter + qBound(0.0, fraction, 1.0)) / chapters, 1.0) : 0.0;
+}
+
+QPair<int, double> EbookReader::positionFromProgress(double progress, int chapters)
+{
+    if (chapters <= 0)
+        return {0, 0.0};
+    const double at = qBound(0.0, progress, 1.0) * chapters;
+    const int chapter = qMin(int(at), chapters - 1);
+    return {chapter, qBound(0.0, at - chapter, 1.0)};
+}
+
+void EbookReader::resumePosition()
+{
+    // Local format: "chapter:fraction:savedAtMs" (older builds wrote no timestamp).
+    const QStringList pos = QSettings().value("ebook/" + m_itemId).toString().split(':');
+    int chapter = pos.value(0).toInt();
+    double fraction = pos.value(1).toDouble();
+    const qint64 localAt = pos.value(2).toLongLong();
+    // Reading on another device or in the Audiobookshelf web app moves the server's progress.
+    const QVariantMap server = m_abs->progressFor(m_itemId);
+    const double serverProgress = server.value("ebookProgress").toDouble();
+    const bool unsentHere = m_unsent.contains(m_itemId);
+    if (serverProgress > 0 && !unsentHere && server.value("lastUpdate").toLongLong() > localAt
+        && qAbs(serverProgress - bookProgress(chapter, fraction, m_spine.size())) > 0.001) {
+        const auto p = positionFromProgress(serverProgress, m_spine.size());
+        chapter = p.first;
+        fraction = p.second;
+    }
+    goTo(chapter, fraction);
+}
+
+void EbookReader::pushProgress()
+{
+    if (!m_abs->loggedIn() || !m_abs->online())
+        return;
+    for (auto it = m_unsent.cbegin(); it != m_unsent.cend(); ++it) {
+        const QString itemId = it.key();
+        const double progress = it.value().toDouble();
+        m_abs->updateProgress(itemId, {}, {{"ebookProgress", progress}}, [this, itemId, progress](bool ok) {
+            // Only drop it if no newer position was queued meanwhile.
+            if (ok && m_unsent.value(itemId).toDouble() == progress) {
+                m_unsent.remove(itemId);
+                QSettings().setValue("ebookUnsent", m_unsent);
+            }
+        });
+    }
 }
 
 void EbookReader::openItem(const QString &itemId, const QString &title, const QString &format)
@@ -37,10 +94,10 @@ void EbookReader::openItem(const QString &itemId, const QString &title, const QS
             QDesktopServices::openUrl(QUrl::fromLocalFile(m_file));
             return;
         }
-        if (loadEpub(m_file)) {
-            const QStringList pos = QSettings().value("ebook/" + m_itemId).toString().split(':');
-            goTo(pos.value(0).toInt(), pos.value(1).toDouble());
-        }
+        if (!loadEpub(m_file))
+            return;
+        const QString id = m_itemId;
+        m_abs->fetchProgress(id, {}, [this, id] { if (m_itemId == id && isOpen()) resumePosition(); });
     };
     if (QFile::exists(m_file)) {
         ready();
@@ -172,16 +229,18 @@ void EbookReader::savePosition(double fraction)
     if (m_spine.isEmpty())
         return;
     m_fraction = qBound(0.0, fraction, 1.0);
-    QSettings().setValue("ebook/" + m_itemId, QString("%1:%2").arg(m_chapter).arg(m_fraction));
+    QSettings().setValue("ebook/" + m_itemId, QString("%1:%2:%3").arg(m_chapter).arg(m_fraction)
+                                                  .arg(QDateTime::currentMSecsSinceEpoch()));
+    m_unsent.insert(m_itemId, bookProgress(m_chapter, m_fraction, m_spine.size()));
+    QSettings().setValue("ebookUnsent", m_unsent);
+    m_pushTimer.start();
 }
 
 void EbookReader::close()
 {
-    if (!m_spine.isEmpty() && m_abs->loggedIn()) {
-        // Only the percentage goes to the server; ABS's own reader uses EPUB CFIs for location.
-        const double progress = (m_chapter + m_fraction) / m_spine.size();
-        m_abs->updateProgress(m_itemId, {}, {{"ebookProgress", progress}}, {});
-    }
+    // Only the percentage goes to the server; ABS's own reader uses EPUB CFIs for location.
+    m_pushTimer.stop();
+    pushProgress();
     m_spine.clear();
     m_titles.clear();
     m_html.clear();

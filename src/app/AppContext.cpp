@@ -184,13 +184,16 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
         });
         return;
     }
-    QVariantMap local = m_downloads->localInfo(itemId, episodeId);
-    if (!local.isEmpty()) {
-        local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
-        loadAndTrack(local);
-        return;
-    }
-    m_abs->startPlayback(itemId, episodeId);
+    // Fresh server progress first, so a book continued on another device resumes from there.
+    m_abs->fetchProgress(itemId, episodeId, [this, itemId, episodeId] {
+        QVariantMap local = m_downloads->localInfo(itemId, episodeId);
+        if (!local.isEmpty()) {
+            local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
+            loadAndTrack(local);
+            return;
+        }
+        m_abs->startPlayback(itemId, episodeId);
+    });
 }
 
 void AppContext::playFromSession(const QVariantMap &session)
