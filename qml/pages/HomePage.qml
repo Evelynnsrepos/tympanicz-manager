@@ -60,10 +60,14 @@ Item {
         anchors { left: parent.left; right: parent.right; top: greeting.bottom; bottom: parent.bottom }
         clip: true
         spacing: Theme.spacing * 2
+        property bool scrolled: false
+        onMovementStarted: scrolled = true
         header: Column {
             width: ListView.view.width
             visible: home.suggested.length > 0
             height: visible ? implicitHeight + Theme.spacing * 2 : 0
+            // A header that grows after load would otherwise push it above the top of the view.
+            onHeightChanged: if (!ListView.view.scrolled) ListView.view.positionViewAtBeginning()
             spacing: Theme.spacing
             Heading { text: qsTr("Suggested for you") }
             ListView {
