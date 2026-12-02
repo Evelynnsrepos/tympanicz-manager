@@ -1,0 +1,33 @@
+// Disc: round cover art that spins like a CD while playing, with a center hole.
+// Used by the mini player when the theme enables "discCover".
+import QtQuick
+
+Cover {
+    id: disc
+    property bool spinning: false
+    radius: width / 2
+
+    NumberAnimation on rotation {
+        from: 0; to: 360
+        duration: 9000
+        loops: Animation.Infinite
+        running: disc.visible
+        paused: !disc.spinning
+    }
+    Rectangle {   // rim, drawn over the art
+        anchors.fill: parent
+        radius: width / 2
+        color: "transparent"
+        border.color: Theme.waveLight
+        border.width: 2
+    }
+    Rectangle {
+        anchors.centerIn: parent
+        width: parent.width * 0.2
+        height: width
+        radius: width / 2
+        color: Theme.background
+        border.color: Theme.waveLight
+        border.width: 2
+    }
+}

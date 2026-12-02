@@ -43,6 +43,8 @@ qt_add_qml_module(tympanicz
         qml/components/Cover.qml
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
+        qml/components/WaveBackdrop.qml
+        qml/components/Disc.qml
         qml/pages/LoginPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
@@ -68,6 +70,7 @@ qt_add_qml_module(tympanicz
         themes/amoled.json
         themes/system.json
         themes/glass.json
+        themes/forest.json
         packaging/linux/io.github.evelynnsrepos.tympanicz.svg
 )
 

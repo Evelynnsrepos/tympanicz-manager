@@ -37,6 +37,7 @@ Popup {
                 Layout.preferredWidth: side
                 Layout.preferredHeight: side
                 Layout.alignment: Qt.AlignHCenter
+                radius: Theme.radiusLarge
                 source: Player.cover
                 fallbackText: Player.title
             }
@@ -46,6 +47,7 @@ Popup {
             Seekbar {
                 id: chapterSeek
                 Layout.fillWidth: true
+                wavy: true
                 from: Player.chapterStart
                 to: Math.max(Player.chapterStart + 1, Player.chapterEnd)
                 value: pressed ? value : Player.position

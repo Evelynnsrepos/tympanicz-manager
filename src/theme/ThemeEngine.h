@@ -29,6 +29,16 @@ class ThemeEngine : public QObject
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
     Q_PROPERTY(QColor accentText READ accentText NOTIFY changed)
     Q_PROPERTY(QColor border READ border NOTIFY changed)
+    // Design-language tokens (docs/design-language.md). Fall back to the core colors when absent.
+    Q_PROPERTY(QColor accentAlt READ accentAlt NOTIFY changed)   // second accent (pink in Forest)
+    Q_PROPERTY(QColor waveDeep READ waveDeep NOTIFY changed)     // wave layers, back to front
+    Q_PROPERTY(QColor waveMid READ waveMid NOTIFY changed)
+    Q_PROPERTY(QColor waveLight READ waveLight NOTIFY changed)
+    Q_PROPERTY(QColor tile READ tile NOTIFY changed)             // library tile fill
+    Q_PROPERTY(QVariantList gradient READ gradient NOTIFY changed)   // brand gradient stops, top to bottom
+    Q_PROPERTY(bool waves READ waves NOTIFY changed)             // draw wave shapes behind content
+    Q_PROPERTY(bool discCover READ discCover NOTIFY changed)     // mini player shows a spinning disc
+    Q_PROPERTY(bool wavyProgress READ wavyProgress NOTIFY changed)
     Q_PROPERTY(qreal windowOpacity READ windowOpacity NOTIFY changed)
     Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity NOTIFY changed)
     Q_PROPERTY(int blurRadius READ blurRadius NOTIFY changed)
@@ -38,6 +48,7 @@ class ThemeEngine : public QObject
     Q_PROPERTY(qreal backgroundDim READ backgroundDim NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
     Q_PROPERTY(int radiusSmall READ radiusSmall NOTIFY changed)
+    Q_PROPERTY(int radiusLarge READ radiusLarge NOTIFY changed)   // bubble tiles, big cover art
     Q_PROPERTY(int spacing READ spacing NOTIFY changed)
     Q_PROPERTY(QString fontFamily READ fontFamily NOTIFY changed)
     Q_PROPERTY(int fontSize READ fontSize NOTIFY changed)
@@ -71,6 +82,15 @@ public:
     QColor accent() const;
     QColor accentText() const;
     QColor border() const { return color("border"); }
+    QColor accentAlt() const { return colorOr("accentAlt", accent()); }
+    QColor waveDeep() const { return colorOr("waveDeep", color("surfaceAlt")); }
+    QColor waveMid() const { return colorOr("waveMid", accent().darker(140)); }
+    QColor waveLight() const { return colorOr("waveLight", accent()); }
+    QColor tile() const { return withAlpha(colorOr("tile", color("surfaceAlt"))); }
+    QVariantList gradient() const;
+    bool waves() const;
+    bool discCover() const;
+    bool wavyProgress() const;
     qreal windowOpacity() const;
     qreal surfaceOpacity() const;
     int blurRadius() const;
@@ -80,6 +100,7 @@ public:
     qreal backgroundDim() const;
     int radius() const;
     int radiusSmall() const;
+    int radiusLarge() const;
     int spacing() const;
     QString fontFamily() const;
     int fontSize() const;
@@ -94,6 +115,7 @@ private:
     void apply();                   // re-read every token from m_root
     void resolveImage();
     QColor color(const QString &key) const;
+    QColor colorOr(const QString &key, const QColor &fallback) const;
     QColor withAlpha(QColor c) const;
     QJsonObject section(const char *name) const { return m_root.value(name).toObject(); }
     void applySystemPalette();

@@ -79,13 +79,18 @@ A theme file is JSON. Current tokens (extend here first):
 ```
 name, mode (light|dark), followSystem (bool), generatedFrom (image the colors came from),
 colors: background, surface, surfaceAlt, text, textMuted, accent, accentText, border,
+        accentAlt, tile, waveDeep, waveMid, waveLight (optional, with fallbacks),
+gradient: [color, ...] (brand gradient stops, top to bottom),
 background: image (path | file:// | http(s) | imgur page link), fit (cover|tile|center|stretch),
             dim (0..1), paletteFromImage (bool),
 effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow, accentFromCover,
-shape: radius, radiusSmall,
+         waves, discCover, wavyProgress,
+shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
 font: family, size
 ```
+
+What the design tokens mean and how screens use them: [design-language.md](design-language.md).
 
 `"followSystem": true` takes colors from the system palette (Qt platform theme; on GNOME that is
 the GTK theme via the portal) and re-applies when the desktop theme changes.

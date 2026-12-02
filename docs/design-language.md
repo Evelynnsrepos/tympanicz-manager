@@ -1,0 +1,103 @@
+# Tympanicz design language
+
+"Material You, but cleaner and more bubbly." Soft rounded shapes, calm dark greens, flowing
+organic waves, and one bright accent used sparingly. Everything here is expressed as theme
+tokens, so any theme can adopt the look and users can turn parts of it off.
+
+![Original mobile sketch](media/design-language-sketch.png)
+
+The reference theme is **Forest** (`themes/forest.json`).
+
+## Principles
+
+1. **Bubbles, not boxes.** Every surface is rounded. Tiles and cover art use the large radius;
+   chips and small controls use the small radius; pills are fully round (height / 2).
+2. **Flat color, few layers.** Solid fills, no drop shadows, no borders on tiles. Depth comes
+   from lighter shades of the same hue, not from shadows.
+3. **Waves carry the motion.** Organic wave ribbons frame the content at the top and bottom
+   of the screen, and the progress bar is a wave. Nothing else is decorative.
+4. **One loud color.** Mint is the working accent (buttons, active icons, progress). Pink
+   (`accentAlt`) is a rare highlight: the splash mark, a "new" dot, a favourite.
+5. **Content first.** Cover art is the largest thing on any screen. Text is short, and the
+   chrome is line icons in the accent color.
+
+## Palette (Forest)
+
+| Token | Hex | Use |
+|---|---|---|
+| `background` | `#1d3a22` | Dark forest green, every screen |
+| `surface` / `surfaceAlt` | `#24472b` / `#2d5636` | Sheets, dialogs, mini player |
+| `tile` | `#4f8259` | Library tiles before the cover loads |
+| `waveDeep` | `#2f8f5e` | Back wave ribbon |
+| `waveMid` | `#33c283` | Middle wave ribbon (teal) |
+| `waveLight` | `#adfcc4` | Front ribbon, disc rim |
+| `accent` | `#adfcc4` | Icons, controls, progress (mint) |
+| `accentText` | `#16301b` | Text on the accent |
+| `accentAlt` | `#ff5fbf` | Rare highlight (pink) |
+| `text` / `textMuted` | `#e8fff0` / `#9fcbb0` | Body and secondary text |
+
+`gradient` (top to bottom): `#12f01e` → `#33ff99` → `#ff5fbf` → `#33c283` → `#2e7a50` → `#1d3a22`.
+It is for large hero surfaces (splash, empty states, onboarding), never behind text.
+
+Themes that don't set the new colors fall back: `waveDeep` → `surfaceAlt`, `waveMid` → a
+darker `accent`, `waveLight` → `accent`, `accentAlt` → `accent`, `tile` → `surfaceAlt`,
+`gradient` → `accent`, `accentAlt`, `background`.
+
+## Shape and spacing
+
+| Token | Forest | Use |
+|---|---|---|
+| `shape.radiusLarge` | 28 | Tiles, big cover art (defaults to `radius`) |
+| `shape.radius` | 18 | Sheets, cards, dialogs |
+| `shape.radiusSmall` | 12 | Buttons, fields, small covers |
+| `spacing.unit` | 8 | Grid gutter = 1 unit, screen margin = 2 units |
+
+## Decorations (`effects`)
+
+| Token | What it turns on |
+|---|---|
+| `waves` | `WaveBackdrop`: three ribbons at the top and bottom of the window. Hidden while a background image is set. |
+| `discCover` | Mini player shows the cover as a spinning CD (`Disc`), with previous / play-pause / next. It pauses with playback. |
+| `wavyProgress` | The now-playing progress bar draws the played part as a wave. |
+
+All three are toggles in Settings → Theme → Decorations.
+
+## Screens (from the sketch)
+
+**Library (home).**
+- Top bar on the background, line icons in the accent: profile/account (round) and settings
+  on the left, then audiobooks, ebooks and playlists as section switches. Search sits just
+  below on the left.
+- Below it, a 3-column grid of rounded-square tiles (`radiusLarge`) mixing playlists, books
+  and ebooks.
+- Wave ribbons frame the grid top and bottom.
+- Bottom-left is the spinning disc mini player, with previous, pause and next to its right.
+
+**Now playing.**
+- Title at the top, then a large rounded cover (`radiusLarge`).
+- Previous / play / next as large accent glyphs, then the wavy progress bar.
+- A row of repeat, shuffle and player settings.
+- A thin divider, then the chapter list.
+
+**Splash.**
+- Full-bleed `background` with a vertical river of wave ribbons (`waveMid`, `waveLight`).
+- The pink (`accentAlt`) mark sits in the center.
+
+## Motion
+
+- Disc: one turn every 9 s, linear. It pauses in place and never snaps back.
+- Press: tiles scale to 1.03 over 120 ms.
+- Prefer slow, continuous motion over bouncy springs. Waves are static for now, which saves
+  battery on phones.
+
+## Status
+
+Done:
+- Tokens in `ThemeEngine`, the Forest theme, `WaveBackdrop`, `Disc`, rounded cover masking,
+  the wavy `Seekbar`, and the editor toggles.
+
+Still open:
+- The mobile top-bar navigation that replaces the bottom tab bar.
+- The fixed 3-column phone grid.
+- The splash screen.
+- Repeat and shuffle on the now-playing screen.

@@ -25,6 +25,7 @@ ApplicationWindow {
         anchors.fill: parent
         opacity: Theme.windowOpacity
         Rectangle { anchors.fill: parent; color: Theme.background }
+        WaveBackdrop { anchors.fill: parent; visible: Theme.waves && Theme.backgroundImage.length === 0 }
         Image {
             id: bgImage
             anchors.fill: parent

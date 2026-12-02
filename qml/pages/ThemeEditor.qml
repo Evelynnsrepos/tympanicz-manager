@@ -1,6 +1,6 @@
 // ThemeEditor: live theme editing: background image (file or link, Imgur works), blur, dim,
-// transparency, colors from image, accent from cover art, accent color, shape, font, and
-// save / import / export of theme files. Every change previews immediately.
+// transparency, colors from image, accent from cover art, accent color, shape, decorations
+// (waves, disc player, wavy progress), font, and save / import / export. Every change previews immediately.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -80,6 +80,13 @@ ColumnLayout {
         TButton { text: qsTr("Pick color…"); onClicked: colorDialog.open() }
         TokenCheck { text: qsTr("Take accent from the playing cover"); section: "effects"; key: "accentFromCover" }
     }
+    Row2 {
+        Name { text: qsTr("Decorations") }
+        TokenCheck { text: qsTr("Wave shapes"); section: "effects"; key: "waves" }
+        TokenCheck { text: qsTr("Spinning disc player"); section: "effects"; key: "discCover" }
+        TokenCheck { text: qsTr("Wavy progress bar"); section: "effects"; key: "wavyProgress" }
+    }
+    Row2 { Name { text: qsTr("Tile roundness") } TokenSlider { section: "shape"; key: "radiusLarge"; fallback: Theme.radius; from: 0; to: 48; stepSize: 1 } }
     Row2 {
         Name { text: qsTr("Save as") }
         TField { id: saveName; Layout.fillWidth: true; placeholderText: qsTr("My theme"); text: Theme.name }

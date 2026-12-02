@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QPalette>
 #include <QRegularExpression>
@@ -225,6 +226,24 @@ QColor ThemeEngine::color(const QString &key) const
     return c.isValid() ? c : QColor(Qt::magenta);
 }
 
+QColor ThemeEngine::colorOr(const QString &key, const QColor &fallback) const
+{
+    const QColor c(m_colors.value(key).toString());
+    return c.isValid() ? c : fallback;
+}
+
+QVariantList ThemeEngine::gradient() const
+{
+    // Brand gradient: explicit "gradient" stops, else accent -> accentAlt -> background.
+    QVariantList stops;
+    for (const QJsonValue &v : m_root.value("gradient").toArray())
+        if (QColor(v.toString()).isValid())
+            stops.append(v.toString());
+    if (stops.size() < 2)
+        stops = {accent().name(), accentAlt().name(), color("background").name()};
+    return stops;
+}
+
 QColor ThemeEngine::withAlpha(QColor c) const
 {
     c.setAlphaF(float(surfaceOpacity()));
@@ -261,6 +280,10 @@ QString ThemeEngine::backgroundFit() const { return section("background").value(
 qreal ThemeEngine::backgroundDim() const { return qBound(0.0, section("background").value("dim").toDouble(0.35), 1.0); }
 int ThemeEngine::radius() const { return section("shape").value("radius").toInt(12); }
 int ThemeEngine::radiusSmall() const { return section("shape").value("radiusSmall").toInt(6); }
+int ThemeEngine::radiusLarge() const { return section("shape").value("radiusLarge").toInt(radius()); }
+bool ThemeEngine::waves() const { return section("effects").value("waves").toBool(false); }
+bool ThemeEngine::discCover() const { return section("effects").value("discCover").toBool(false); }
+bool ThemeEngine::wavyProgress() const { return section("effects").value("wavyProgress").toBool(false); }
 int ThemeEngine::spacing() const { return section("spacing").value("unit").toInt(8); }
 QString ThemeEngine::fontFamily() const { return section("font").value("family").toString(); }
 int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }
