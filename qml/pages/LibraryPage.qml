@@ -35,18 +35,17 @@ Item {
                 placeholderText: qsTr("Search title, author, series, narrator")
                 onTextChanged: if (!groupGrid.visible) Library.filter = text
             }
-            ComboBox {
+            TComboBox {
                 id: sort
                 model: [qsTr("Title"), qsTr("Author"), qsTr("Series"), qsTr("Recently added")]
                 readonly property var keys: ["title", "author", "series", "added"]
                 currentIndex: Math.max(0, keys.indexOf(Library.sortBy))
                 onActivated: Library.sortBy = keys[currentIndex]
             }
-            CheckBox {
+            TCheckBox {
                 text: qsTr("Downloaded")
                 checked: Library.downloadedOnly
                 onToggled: Library.downloadedOnly = checked
-                contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
             }
         }
         RowLayout {
