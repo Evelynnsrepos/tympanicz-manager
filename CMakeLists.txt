@@ -44,6 +44,9 @@ qt_add_qml_module(tympanicz
         qml/components/TButton.qml
         qml/components/IconButton.qml
         qml/components/Icon.qml
+        qml/components/TCheckBox.qml
+        qml/components/TComboBox.qml
+        qml/components/TSpinBox.qml
         qml/components/icons.js
         qml/components/TField.qml
         qml/components/Cover.qml
