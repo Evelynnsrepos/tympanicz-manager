@@ -14,6 +14,9 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 <br>
 
+<img src="docs/media/screens/taskbar.jpg" width="100%" alt="Forest theme: vertical taskbar, tall titles, library and player bar">
+
+<br>
 
 [Install](#-install) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
 
@@ -27,7 +30,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - 🖼️ **Wallpaper-driven colors.** Drop in any image (a file or an Imgur link) and the whole color scheme is generated from it.
 - 🎧 **One app instead of three.** Audiobooks, podcasts, music and EPUBs, online or fully offline, synced both ways.
 - ✂️ **Track trims.** Cut intros, outros and bad bits once; they're skipped with a crossfade every time.
-- 📱 **Desktop and phone.** A sidebar layout on desktop, bottom navigation and a full-screen player on phones.
+- 📱 **Desktop and phone.** A vertical taskbar on desktop (dock it left or right), tall top navigation and a full-screen player on phones.
 
 ## 🚀 Features
 
@@ -138,8 +141,7 @@ cmake --build build -j
 
 The screenshots are made from the real app. The **Promo footage** workflow
 (`.github/workflows/promo.yml`) builds Tympanicz, runs it against a fake Audiobookshelf server with a
-generated demo library (`scripts/promo/mock_abs.py`) and records it. `scripts/promo/edit.sh` then
-cuts the montage into `docs/media/`.
+generated demo library (`scripts/promo/mock_abs.py`) and screenshots each scene.
 
 ## 🤝 Contributing
 

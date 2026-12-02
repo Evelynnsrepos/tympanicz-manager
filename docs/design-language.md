@@ -34,8 +34,9 @@ this checklist:
   faint halo in the accent color (`glow`). Nothing else glows.
 - **Generous rounding and air.** Large radii, a 10 px spacing unit, and no element touches
   another or the screen edge.
-- **Clean type.** One family (Inter, falling back to the system font), two weights, and
-  secondary text in `textMuted` rather than a smaller size.
+- **Tall type.** Condensed, vertically elongated faces only: League Gothic for titles
+  (`font.display`), Antonio for everything else (`font.family`). Titles and navigation are
+  uppercase and tracked out; secondary text is `textMuted` rather than a smaller size.
 - **No noise.** No borders on tiles, no drop shadows, no gradients behind text.
 
 ## Palette (Forest)
@@ -59,6 +60,31 @@ It is for large hero surfaces (splash, empty states, onboarding), never behind t
 Themes that don't set the new colors fall back: `waveDeep` → `surfaceAlt`, `waveMid` → a
 darker `accent`, `waveLight` → `accent`, `accentAlt` → `accent`, `tile` → `surfaceAlt`,
 `gradient` → `accent`, `accentAlt`, `background`.
+
+## Typography
+
+Both faces ship with the app (`fonts/`, SIL OFL), so a theme can name them on any platform.
+
+| Use | Face | Size (× `font.size`) | Style |
+|---|---|---|---|
+| Page title (`Heading` level 1) | `font.display` | 3.6 | uppercase, line height 0.9 |
+| Section / shelf title (level 2) | `font.display` | 1.6 | uppercase, tracking 1.5 |
+| Labels, taskbar, captions (level 3) | `font.family` bold | 0.95 | uppercase, tracking 2.5, `textMuted` |
+| Body | `font.family` | 1 | sentence case |
+
+Forest sets `font.size` 16, since condensed faces read small.
+
+## Navigation: the accent line
+
+Selection is always a **3 px vertical accent line** with the glow, never a filled pill.
+
+- **Desktop taskbar** (`Taskbar.qml`): a frosted vertical bar the full height of the window.
+  Labels run bottom to top like book spines. The line sits on the bar's outer edge and slides
+  (280 ms, ease-out) to the current entry. The wordmark sits at the top (the drawn logo will
+  replace it), Settings and the account ring at the bottom. It docks left by default; right is
+  a setting (Settings → Appearance, or right-click the bar).
+- **Library switcher and phone navigation** (`LineTabs.qml`): a horizontal row of tall titles;
+  the current one is lit and has the line to its left.
 
 ## Shape and spacing
 
@@ -112,11 +138,11 @@ The decorations are toggles in Settings → Theme → Decorations.
 ## Status
 
 Done:
+- The desktop taskbar, the tall typography and the phone top navigation (`LineTabs`).
 - Tokens in `ThemeEngine`, the Forest theme, `WaveBackdrop`, `Disc`, rounded cover masking,
   the wavy `Seekbar`, the accent glow, the frosted Forest look, and the editor toggles.
 
 Still open:
-- The mobile top-bar navigation that replaces the bottom tab bar.
 - The fixed 3-column phone grid.
 - The splash screen.
 - Repeat and shuffle on the now-playing screen.

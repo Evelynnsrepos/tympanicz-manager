@@ -287,4 +287,9 @@ bool ThemeEngine::wavyProgress() const { return section("effects").value("wavyPr
 qreal ThemeEngine::glow() const { return qBound(0.0, section("effects").value("glow").toDouble(0.0), 1.0); }
 int ThemeEngine::spacing() const { return section("spacing").value("unit").toInt(8); }
 QString ThemeEngine::fontFamily() const { return section("font").value("family").toString(); }
+QString ThemeEngine::displayFamily() const
+{
+    const QString d = section("font").value("display").toString();
+    return d.isEmpty() ? fontFamily() : d;
+}
 int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }

@@ -27,6 +27,8 @@ class AppContext : public QObject
     Q_OBJECT
     // True while the user is signing in to an additional account (shows the login page).
     Q_PROPERTY(bool addingAccount MEMBER m_addingAccount NOTIFY addingAccountChanged)
+    // Desktop taskbar docked on the right instead of the left. Saved in QSettings.
+    Q_PROPERTY(bool taskbarRight READ taskbarRight WRITE setTaskbarRight NOTIFY taskbarRightChanged)
 public:
     explicit AppContext(QObject *parent = nullptr);
     void expose(QQmlContext *ctx);
@@ -38,11 +40,14 @@ public:
     Q_INVOKABLE void nextInQueue();
     Q_INVOKABLE void previousInQueue();
     Q_INVOKABLE QString formatTime(double seconds) const;
+    bool taskbarRight() const;
+    void setTaskbarRight(bool right);
     // GDPR erase: stops playback, removes saved logins and all local data, then quits.
     Q_INVOKABLE void deleteAllData();
 
 signals:
     void addingAccountChanged();
+    void taskbarRightChanged();
 
 private:
     void playFromSession(const QVariantMap &session);

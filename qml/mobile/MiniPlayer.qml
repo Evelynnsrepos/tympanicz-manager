@@ -26,7 +26,7 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            Text { Layout.fillWidth: true; text: Player.title; color: Theme.text; elide: Text.ElideRight; font.bold: true }
+            Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.35 }
             Text { Layout.fillWidth: true; text: Player.chapterTitle || Player.author; color: Theme.textMuted; elide: Text.ElideRight }
         }
         IconButton { glyph: Theme.discCover ? "⏮" : "↺"; onClicked: Theme.discCover ? Player.previousChapter() : Player.skipBack() }

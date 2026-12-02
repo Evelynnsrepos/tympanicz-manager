@@ -11,16 +11,16 @@ ScrollView {
     clip: true
     contentWidth: availableWidth
 
-    component Heading: Text { color: Theme.text; font.pixelSize: Theme.fontSize * 1.2; font.bold: true; Layout.topMargin: Theme.spacing * 2 }
+    component Section: Heading { level: 2; Layout.topMargin: Theme.spacing * 2 }
     component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 220 }
 
     ColumnLayout {
         width: page.availableWidth
         spacing: Theme.spacing
 
-        Text { text: qsTr("Settings"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+        Heading { level: 1; text: qsTr("Settings") }
 
-        Heading { text: qsTr("Appearance") }
+        Section { text: qsTr("Appearance") }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing
@@ -34,9 +34,14 @@ ScrollView {
                 }
             }
         }
+        RowLayout {
+            Label2 { text: qsTr("Taskbar (desktop)") }
+            TButton { text: qsTr("Dock left"); primary: !App.taskbarRight; onClicked: App.taskbarRight = false }
+            TButton { text: qsTr("Dock right"); primary: App.taskbarRight; onClicked: App.taskbarRight = true }
+        }
         ThemeEditor { Layout.fillWidth: true; Layout.topMargin: Theme.spacing }
 
-        Heading { text: qsTr("Playback") }
+        Section { text: qsTr("Playback") }
         RowLayout {
             Label2 { text: qsTr("Skip back (seconds)") }
             SpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: Player.skipBackSeconds = value }
@@ -54,7 +59,7 @@ ScrollView {
             SpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
         }
 
-        Heading { text: qsTr("Audio cleanup") }
+        Section { text: qsTr("Audio cleanup") }
         Repeater {
             model: [
                 ["pitchCorrection", qsTr("Keep voices natural when changing speed (no chipmunk effect)")],
@@ -81,7 +86,7 @@ ScrollView {
             contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
         }
 
-        Heading { text: qsTr("Downloads") }
+        Section { text: qsTr("Downloads") }
         RowLayout {
             Label2 { text: qsTr("Storage limit (MB, 0 = none)") }
             SpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
@@ -93,7 +98,7 @@ ScrollView {
             contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
         }
 
-        Heading { text: qsTr("Accounts") }
+        Section { text: qsTr("Accounts") }
         Repeater {
             model: Abs.accounts
             RowLayout {

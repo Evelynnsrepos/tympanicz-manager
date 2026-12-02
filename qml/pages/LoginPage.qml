@@ -19,7 +19,7 @@ Item {
             anchors.margins: Theme.spacing * 3
             spacing: Theme.spacing * 1.5
 
-            Text { text: "Tympanicz"; color: Theme.accent; font.pixelSize: Theme.fontSize * 2; font.bold: true }
+            Heading { level: 1; text: "Tympanicz"; color: Theme.accent }
             Text { text: qsTr("Sign in to your Audiobookshelf server"); color: Theme.textMuted; font.pixelSize: Theme.fontSize }
             TField { id: server; Layout.fillWidth: true; placeholderText: "https://abs.example.com"; text: App.addingAccount ? "" : Abs.serverUrl; inputMethodHints: Qt.ImhUrlCharactersOnly }
             TField { id: user; Layout.fillWidth: true; placeholderText: qsTr("Username"); text: App.addingAccount ? "" : Abs.username }

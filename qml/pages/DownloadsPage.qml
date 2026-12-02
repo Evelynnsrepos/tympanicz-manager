@@ -12,7 +12,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        Text { text: qsTr("Downloads"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+        Heading { level: 1; text: qsTr("Downloads") }
         Text {
             text: qsTr("%1 used").arg((Downloads.bytesUsed / 1048576).toFixed(0) + " MB")
                   + (Downloads.storageLimitMb > 0 ? " / " + Downloads.storageLimitMb + " MB" : "")
