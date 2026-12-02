@@ -129,13 +129,13 @@ Rectangle {
     // Selection line on the outer edge; slides between entries.
     Rectangle {
         id: line
-        readonly property real top: {
+        readonly property real topY: {
             flick.contentY; flick.height; bar.height   // re-evaluate when anything moves
             return bar.current ? bar.current.mapToItem(bar, 0, 0).y : 0
         }
         visible: bar.current !== null
         x: App.taskbarRight ? bar.width - width - 3 : 3
-        y: top + Theme.spacing
+        y: topY + Theme.spacing
         width: 3
         height: bar.current ? bar.current.height - Theme.spacing * 2 : 0
         radius: 1.5
