@@ -53,9 +53,14 @@ last=lib-books
 ${CONF_EXTRA:-}
 EOF
   shift 4
-  "$APP" -qwindowgeometry "$((W * 2 / 3))x$((H * 2 / 3))+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
+  local geo; geo=$(awk -v w="$W" -v h="$H" -v s="$QT_SCALE_FACTOR" 'BEGIN { printf "%dx%d", w / s, h / s }')
+  "$APP" -qwindowgeometry "$geo+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
   APP_PID=$!
-  sleep 5   # login, shelves, covers and palette generation
+  sleep 4
+  # Tokens live in the keychain now, which this headless display lacks: press "Sign in" on the
+  # login card (server and user are prefilled; the demo server takes any password).
+  click $((W / 2)) "$(awk -v h="$H" -v s="$QT_SCALE_FACTOR" 'BEGIN { printf "%d", h / 2 + 158 * s }')"
+  sleep 4   # shelves, covers and palette generation
   ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size "${W}x${H}" -i :99+0,0 \
     -c:v libx264 -preset ultrafast -crf 14 -pix_fmt yuv420p "$OUT/$SESSION.mp4" &
   REC_PID=$!
