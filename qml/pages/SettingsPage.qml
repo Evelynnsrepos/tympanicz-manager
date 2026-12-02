@@ -53,6 +53,17 @@ ScrollView {
             Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
             SpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
         }
+        CheckBox {
+            text: qsTr("Lower music while an audiobook, podcast or read-aloud is speaking")
+            checked: Mixer.duck
+            onToggled: Mixer.duck = checked
+            contentItem: Text { leftPadding: parent.indicator.width + 4; text: parent.text; color: Theme.text; verticalAlignment: Text.AlignVCenter }
+        }
+        RowLayout {
+            visible: Mixer.duck
+            Label2 { text: qsTr("Music volume while speech plays (%)") }
+            SpinBox { from: 0; to: 100; stepSize: 5; value: Math.round(Mixer.duckLevel * 100); editable: true; onValueModified: Mixer.duckLevel = value / 100 }
+        }
 
         Heading { text: qsTr("Audio cleanup") }
         Repeater {

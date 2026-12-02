@@ -186,6 +186,18 @@ void PlayerEngine::stop()
     m_sleep.cancel();
 }
 
+void PlayerEngine::unload()
+{
+    stop();
+    m_tracks.clear();
+    m_chapters.clear();
+    m_info.clear();
+    m_track = m_chapterIndex = -1;
+    m_duration = 0;
+    emit itemChanged();
+    emit chapterChanged();
+}
+
 bool PlayerEngine::buffering() const
 {
     const auto st = deck().mediaStatus();
@@ -295,7 +307,7 @@ void PlayerEngine::setVolume(double v)
 void PlayerEngine::applyVolume()
 {
     if (!m_crossfading && m_fadeIn.state() != QAbstractAnimation::Running)   // animations drive volume while they run
-        setDeckVolume(m_active, float(m_volume * m_fade));
+        setDeckVolume(m_active, float(gain()));
 }
 
 void PlayerEngine::setSkipBackSeconds(int s)

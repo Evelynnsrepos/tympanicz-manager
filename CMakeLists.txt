@@ -21,6 +21,7 @@ qt_add_executable(tympanicz
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+    src/player/ChannelMixer.h src/player/ChannelMixer.cpp
     src/player/CleanupDsp.h src/player/CleanupDsp.cpp
     src/player/AudioCleanup.h src/player/AudioCleanup.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
@@ -50,6 +51,7 @@ qt_add_qml_module(tympanicz
         qml/components/WaveBackdrop.qml
         qml/components/Disc.qml
         qml/components/GlowEffect.qml
+        qml/components/SideChannel.qml
         qml/pages/LoginPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
@@ -176,6 +178,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
+    qt_add_executable(test_mixer tests/test_mixer.cpp)
+    target_include_directories(test_mixer PRIVATE src)
+    target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_mixer COMMAND test_mixer)
     set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
