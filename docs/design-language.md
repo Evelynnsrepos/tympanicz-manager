@@ -102,6 +102,14 @@ The decorations are toggles in Settings → Theme → Decorations.
 - Full-bleed `background` with a vertical river of wave ribbons (`waveMid`, `waveLight`).
 - The pink (`accentAlt`) mark sits in the center.
 
+## Logo
+
+The splash mark is `brand/logo.svg` (preview: `brand/logo.png`). It shows a pair of pink
+feathery moth antennae nested in the bend of a mint and teal wave river, on the forest tile,
+with a soft pink glow.
+
+![Logo](brand/logo.png)
+
 ## Motion
 
 - Disc: one turn every 9 s, linear. It pauses in place and never snaps back.
