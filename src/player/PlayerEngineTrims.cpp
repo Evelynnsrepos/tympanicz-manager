@@ -61,7 +61,7 @@ void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
     auto startFade = [this, from, to, track, fadeSeconds, offsetMs] {
         m_deck[to].setPosition(offsetMs);
         m_deck[to].play();
-        const float base = float(m_volume * m_fade);
+        const float base = float(gain());
         m_xfade.stop();
         m_xfade.disconnect(this);
         m_xfade.setStartValue(0.0);
@@ -117,7 +117,7 @@ void PlayerEngine::finishEarly(double fadeSeconds)
         return;
     }
     m_crossfading = true;
-    const float base = float(m_volume * m_fade);
+    const float base = float(gain());
     m_xfade.stop();
     m_xfade.disconnect(this);
     m_xfade.setStartValue(1.0);
@@ -150,7 +150,7 @@ void PlayerEngine::startHandoff()
 {
     m_handingOff = true;
     const int old = m_active;
-    const float base = float(m_volume * m_fade);
+    const float base = float(gain());
     m_fadeOut.stop();
     m_fadeOut.disconnect(this);
     m_fadeOut.setStartValue(1.0);
@@ -180,7 +180,7 @@ void PlayerEngine::takeOverFromHandoff()
     m_syncTimer.stop();
     m_active = 1 - m_active;
     m_deck[m_active].stop();
-    const float base = float(m_volume * m_fade);
+    const float base = float(gain());
     setDeckVolume(m_active, 0);
     m_fadeIn.stop();
     m_fadeIn.disconnect(this);

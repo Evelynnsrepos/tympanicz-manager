@@ -34,7 +34,7 @@ Popup {
                 anchors.margins: Theme.spacing
                 IconButton { iconName: "x"; tip: qsTr("Close"); onClicked: reader.close() }
                 Text { Layout.fillWidth: true; text: Reader.title; color: Theme.text; font.bold: true; elide: Text.ElideRight }
-                ComboBox {
+                TComboBox {
                     Layout.preferredWidth: Math.min(320, reader.width / 3)
                     model: Reader.chapters
                     currentIndex: Reader.chapter
@@ -102,7 +102,7 @@ Popup {
                     IconButton { iconName: ReadAloud.paused ? "play" : "pause"; onClicked: ReadAloud.paused ? ReadAloud.resume() : ReadAloud.pause() }
                     Text { text: qsTr("Speed %1×").arg(ReadAloud.speed.toFixed(2)); color: Theme.textMuted }
                     Seekbar { Layout.fillWidth: true; from: 0.5; to: 2.0; stepSize: 0.05; value: ReadAloud.speed; onMoved: ReadAloud.speed = value }
-                    ComboBox {
+                    TComboBox {
                         visible: ReadAloud.voices.length > 1
                         Layout.preferredWidth: Math.min(260, reader.width / 3)
                         model: ReadAloud.voices

@@ -25,7 +25,9 @@ DownloadManager::DownloadManager(AbsClient *abs, QObject *parent) : QObject(pare
 
 QString DownloadManager::key(const QString &itemId, const QString &episodeId)
 {
-    return episodeId.isEmpty() ? itemId : itemId + '_' + episodeId;
+    // Source prefixes like "nd:" aren't valid in Windows/Android file names.
+    const QString id = QString(itemId).replace(':', '_');
+    return episodeId.isEmpty() ? id : id + '_' + episodeId;
 }
 
 QDir DownloadManager::itemDir(const QString &k) const { return QDir(m_root.filePath(k)); }
@@ -53,9 +55,28 @@ QVariantList DownloadManager::queue() const
 
 void DownloadManager::download(const QString &itemId, const QString &episodeId)
 {
-    if (isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId) || itemId.startsWith("yt:"))
-        return;   // YouTube streams can't be downloaded here
+    if (isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId) || itemId.contains(':'))
+        return;   // other sources ("yt:", "nd:") don't come from Audiobookshelf; see downloadDirect
     m_jobs.append({itemId, episodeId, {}, {}, {}});
+    emit queueChanged();
+    if (!m_active)
+        startNext();
+}
+
+void DownloadManager::downloadDirect(const QVariantMap &spec)
+{
+    const QString itemId = spec.value("itemId").toString();
+    if (itemId.isEmpty() || isDownloaded(itemId) || isQueued(itemId))
+        return;
+    const QString file = "track_000" + spec.value("ext").toString();
+    const QVariantMap meta{{"itemId", itemId}, {"episodeId", QString()}, {"mediaType", spec.value("mediaType")},
+                           {"title", spec.value("title")}, {"author", spec.value("author")},
+                           {"duration", spec.value("duration")}, {"chapters", QVariantList()},
+                           {"tracks", QVariantList{QVariantMap{{"file", file}, {"startOffset", 0},
+                                                               {"duration", spec.value("duration")}}}},
+                           {"addedAt", QDateTime::currentMSecsSinceEpoch()}};
+    m_jobs.append({itemId, {}, meta, {spec.value("url").toUrl().toString(), spec.value("cover").toUrl().toString()},
+                   {file, "cover.jpg"}});
     emit queueChanged();
     if (!m_active)
         startNext();
@@ -71,6 +92,10 @@ void DownloadManager::startNext()
         return;
     }
     m_active = true;
+    if (!m_jobs.first().urls.isEmpty()) {   // files already known (downloadDirect)
+        beginFiles();
+        return;
+    }
     const QString itemId = m_jobs.first().itemId, episodeId = m_jobs.first().episodeId;
     // The job may have been cancelled while this request was in flight: check it's still first.
     auto stillCurrent = [=] {
@@ -141,9 +166,15 @@ void DownloadManager::prepare(const QVariantMap &item, const QString &episodeId)
     job.meta = {{"itemId", job.itemId}, {"episodeId", episodeId}, {"mediaType", item.value("mediaType")},
                 {"title", title}, {"author", author}, {"duration", duration}, {"chapters", chapters},
                 {"tracks", localTracks}, {"addedAt", QDateTime::currentMSecsSinceEpoch()}};
+    beginFiles();
+}
+
+void DownloadManager::beginFiles()
+{
+    const Job &job = m_jobs.first();
     m_activeFileIndex = 0;
     m_activeFileCount = int(job.urls.size());
-    itemDir(key(job.itemId, episodeId)).mkpath(".");
+    itemDir(key(job.itemId, job.episodeId)).mkpath(".");
     emit queueChanged();
     fetchNextFile();
 }

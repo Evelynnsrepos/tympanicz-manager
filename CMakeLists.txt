@@ -21,6 +21,7 @@ qt_add_executable(tympanicz
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+    src/player/ChannelMixer.h src/player/ChannelMixer.cpp
     src/player/CleanupDsp.h src/player/CleanupDsp.cpp
     src/player/AudioCleanup.h src/player/AudioCleanup.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
@@ -31,6 +32,8 @@ qt_add_executable(tympanicz
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
+    src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
+    src/sources/FetchClient.h src/sources/FetchClient.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -44,6 +47,9 @@ qt_add_qml_module(tympanicz
         qml/components/TButton.qml
         qml/components/IconButton.qml
         qml/components/Icon.qml
+        qml/components/TCheckBox.qml
+        qml/components/TComboBox.qml
+        qml/components/TSpinBox.qml
         qml/components/icons.js
         qml/components/TField.qml
         qml/components/Cover.qml
@@ -52,6 +58,7 @@ qt_add_qml_module(tympanicz
         qml/components/WaveBackdrop.qml
         qml/components/Disc.qml
         qml/components/GlowEffect.qml
+        qml/components/SideChannel.qml
         qml/pages/LoginPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
@@ -63,6 +70,8 @@ qt_add_qml_module(tympanicz
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
         qml/pages/YouTubePage.qml
+        qml/pages/MusicPage.qml
+        qml/pages/GetMusicPage.qml
         qml/pages/AudiobookDialog.qml
         qml/desktop/DesktopShell.qml
         qml/desktop/Taskbar.qml
@@ -180,10 +189,14 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_cleanup COMMAND test_cleanup)
-    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp)
+    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
+    qt_add_executable(test_mixer tests/test_mixer.cpp)
+    target_include_directories(test_mixer PRIVATE src)
+    target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_mixer COMMAND test_mixer)
     set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 

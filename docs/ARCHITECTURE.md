@@ -30,11 +30,11 @@ Arrows point down only. A lower module never includes a higher one.
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable) | step 4 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
-| player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (a second engine so music plays beside spoken word, per-kind volume, ducking), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position | step 4 |
@@ -62,6 +62,12 @@ One deck plays; the other is idle until a transition is needed.
 - **Crossfade / gapless between tracks** uses the same deck swap.
 - **Sleep timer** fades the active deck's volume, then pauses.
 - **Speed** is `QMediaPlayer::setPlaybackRate`, stored per item.
+- **Two channels.** The app runs two `PlayerEngine`s. `ChannelMixer` sends each item to the
+  engine that already holds its kind (music: `yt:`, `nd:`, ABS `mediaType` music; everything else is
+  spoken word), else to a free one. The main engine drives the big player UI, tray, MPRIS and media
+  keys; the second shows as the `SideChannel` strip. Each kind keeps its own volume; music ducks to
+  `mixer/duckLevel` while spoken word or read-aloud plays. The queue follows the engine that
+  played its current entry; an item played directly on the other channel leaves the queue alone.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
   own mixing. The deck interface stays the same so callers don't change.
@@ -105,6 +111,15 @@ the GTK theme via the portal) and re-applies when the desktop theme changes.
 Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
 `ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).
 Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over the background image.
+
+## Server-side companions (`server/`, `tools/`)
+
+Not part of the app build; Python, tested by `.github/workflows/music-server.yml`. Design: [MUSIC_PIPELINE.md](MUSIC_PIPELINE.md).
+
+| Part | Folder | Owns |
+|---|---|---|
+| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome) |
+| Spotify export | `tools/spotify-export/` | Standalone script: Spotify Web API or data-download zip -> `tympanicz-import/1` JSON |
 
 ## Packaging and releases
 

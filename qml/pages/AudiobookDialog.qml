@@ -27,13 +27,15 @@ Popup {
             text: qsTr("Every chapter of \"%1\" is spoken and saved on this device. It shows up under Downloads with chapters, ready to play offline.").arg(Reader.title)
         }
         RowLayout {
-            RadioButton {
+            TCheckBox {
+                autoExclusive: true
                 text: qsTr("System voice")
                 enabled: AudiobookMaker.systemVoiceCanSave
                 checked: AudiobookMaker.engine !== "piper"
                 onClicked: AudiobookMaker.engine = "system"
             }
-            RadioButton {
+            TCheckBox {
+                autoExclusive: true
                 text: qsTr("Piper (natural, local)")
                 checked: AudiobookMaker.engine === "piper"
                 onClicked: AudiobookMaker.engine = "piper"
