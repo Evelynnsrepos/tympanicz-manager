@@ -54,7 +54,7 @@ Item {
                     width: ListView.view.width
                     onClicked: page.selected = modelData
                     contentItem: RowLayout {
-                        Text { text: modelData.items !== undefined ? "♫" : "▤"; color: Theme.accent }
+                        Icon { name: modelData.items !== undefined ? "list-music" : "list"; color: Theme.accent }
                         Text { Layout.fillWidth: true; text: modelData.name; color: Theme.text; elide: Text.ElideRight }
                         Text { text: (modelData.items || modelData.books || []).length; color: Theme.textMuted }
                     }
@@ -78,9 +78,9 @@ Item {
 
             RowLayout {
                 Text { Layout.fillWidth: true; text: page.selected ? page.selected.name : ""; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; elide: Text.ElideRight }
-                TButton { text: qsTr("▶ Play"); primary: true; enabled: detail.entries.length > 0; onClicked: { Queue.shuffle = false; App.playList(detail.entries, 0) } }
+                TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: detail.entries.length > 0; onClicked: { Queue.shuffle = false; App.playList(detail.entries, 0) } }
                 TButton {
-                    text: qsTr("⤮ Shuffle")
+                    iconName: "shuffle"; text: qsTr("Shuffle")
                     enabled: detail.entries.length > 1
                     onClicked: { App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length)); Queue.shuffle = true }
                 }
@@ -105,9 +105,9 @@ Item {
                             Text { Layout.fillWidth: true; text: row.modelData.title; color: Theme.text; elide: Text.ElideRight }
                             Text { Layout.fillWidth: true; text: row.modelData.author; color: Theme.textMuted; elide: Text.ElideRight }
                         }
-                        IconButton { glyph: "ⓘ"; onClicked: page.openItem(row.modelData.itemId) }
+                        IconButton { iconName: "info"; onClicked: page.openItem(row.modelData.itemId) }
                         IconButton {
-                            glyph: "✕"
+                            iconName: "x"
                             visible: page.selected && page.selected.items !== undefined
                             onClicked: Abs.removeFromPlaylist(page.selected.id, row.modelData.itemId, row.modelData.episodeId)
                         }

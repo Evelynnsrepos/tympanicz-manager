@@ -32,7 +32,7 @@ Popup {
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: Theme.spacing
-                IconButton { glyph: "✕"; tip: qsTr("Close"); onClicked: reader.close() }
+                IconButton { iconName: "x"; tip: qsTr("Close"); onClicked: reader.close() }
                 Text { Layout.fillWidth: true; text: Reader.title; color: Theme.text; font.bold: true; elide: Text.ElideRight }
                 ComboBox {
                     Layout.preferredWidth: Math.min(320, reader.width / 3)
@@ -40,12 +40,13 @@ Popup {
                     currentIndex: Reader.chapter
                     onActivated: Reader.goTo(currentIndex, 0)
                 }
-                IconButton { glyph: "A−"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
-                IconButton { glyph: "A+"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
+                IconButton { iconName: "a-arrow-down"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
+                IconButton { iconName: "a-arrow-up"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
                 TButton { text: qsTr("Make audiobook"); onClicked: makeDialog.open() }
                 TButton {
                     visible: ReadAloud.available
-                    text: ReadAloud.speaking || ReadAloud.paused ? qsTr("■ Stop") : qsTr("🔊 Listen")
+                    iconName: ReadAloud.speaking || ReadAloud.paused ? "square" : "volume-2"
+                    text: ReadAloud.speaking || ReadAloud.paused ? qsTr("Stop") : qsTr("Listen")
                     primary: ReadAloud.speaking
                     onClicked: ReadAloud.speaking || ReadAloud.paused ? ReadAloud.stop() : ReadAloud.start(flick.fraction)
                 }
@@ -98,7 +99,7 @@ Popup {
                 Text { Layout.fillWidth: true; text: ReadAloud.sentence; color: Theme.accent; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
                 RowLayout {
                     Layout.fillWidth: true
-                    IconButton { glyph: ReadAloud.paused ? "▶" : "⏸"; onClicked: ReadAloud.paused ? ReadAloud.resume() : ReadAloud.pause() }
+                    IconButton { iconName: ReadAloud.paused ? "play" : "pause"; onClicked: ReadAloud.paused ? ReadAloud.resume() : ReadAloud.pause() }
                     Text { text: qsTr("Speed %1×").arg(ReadAloud.speed.toFixed(2)); color: Theme.textMuted }
                     Seekbar { Layout.fillWidth: true; from: 0.5; to: 2.0; stepSize: 0.05; value: ReadAloud.speed; onMoved: ReadAloud.speed = value }
                     ComboBox {

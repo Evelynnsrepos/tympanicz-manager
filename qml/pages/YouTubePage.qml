@@ -30,7 +30,7 @@ Item {
             TField { id: query; Layout.fillWidth: true; placeholderText: qsTr("Search songs, artists, albums"); onAccepted: YouTube.search(text) }
             TButton { text: qsTr("Search"); primary: true; enabled: query.text.length > 0 && !YouTube.busy; onClicked: YouTube.search(query.text) }
             TButton {
-                text: qsTr("▶ Play all")
+                iconName: "play"; text: qsTr("Play all")
                 enabled: YouTube.results.length > 0
                 onClicked: { Queue.shuffle = false; App.playList(YouTube.results, 0) }
             }
@@ -60,8 +60,8 @@ Item {
                         Text { Layout.fillWidth: true; text: row.modelData.title; color: Theme.text; elide: Text.ElideRight }
                         Text { Layout.fillWidth: true; text: row.modelData.author + " · " + App.formatTime(row.modelData.duration); color: Theme.textMuted; elide: Text.ElideRight }
                     }
-                    IconButton { glyph: "⤵"; tip: qsTr("Play next"); onClicked: Queue.playNext(row.modelData) }
-                    IconButton { glyph: "+"; tip: qsTr("Add to queue"); onClicked: Queue.add(row.modelData) }
+                    IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: Queue.playNext(row.modelData) }
+                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(row.modelData) }
                 }
                 background: Rectangle { radius: Theme.radiusSmall; color: row.hovered ? Theme.surfaceAlt : "transparent" }
             }
