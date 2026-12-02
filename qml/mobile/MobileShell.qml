@@ -20,7 +20,7 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing / 2
             level: 2
-            model: [[0, qsTr("Home")], [1, qsTr("Library")], [2, qsTr("Playlists")], [6, qsTr("YouTube")],
+            model: [[0, qsTr("Home")], [1, qsTr("Library")], [2, qsTr("Playlists")], [7, qsTr("Music")], [6, qsTr("YouTube")],
                     [3, qsTr("Downloads")], [5, qsTr("Stats")], [4, qsTr("Settings")]]
             current: shell.page
             onActivated: (key) => shell.page = key
@@ -37,6 +37,7 @@ Item {
             SettingsPage {}
             StatsPage {}
             YouTubePage {}
+            MusicPage {}
         }
 
         SideChannel { Layout.fillWidth: true }
