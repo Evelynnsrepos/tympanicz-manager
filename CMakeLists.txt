@@ -12,6 +12,10 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
+    src/core/SecretStore.h src/core/SecretStore.cpp
+    src/account/Profile.h src/account/Profile.cpp
+    src/account/LocalDocs.h src/account/LocalDocs.cpp
+    src/account/SyncClient.h src/account/SyncClient.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
@@ -51,6 +55,7 @@ qt_add_qml_module(tympanicz
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
+        qml/pages/SyncSettings.qml
         qml/pages/ThemeEditor.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
@@ -120,6 +125,24 @@ if(NOT ZLIB_FOUND)
     add_library(ZLIB::ZLIB ALIAS zlibstatic)
 endif()
 target_link_libraries(tympanicz PRIVATE ZLIB::ZLIB)
+# Logins live in the OS keychain through QtKeychain, built from source as a static library.
+include(FetchContent)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND AND UNIX AND NOT APPLE AND NOT ANDROID)
+    pkg_check_modules(LIBSECRET QUIET libsecret-1)
+endif()
+set(LIBSECRET_SUPPORT ${LIBSECRET_FOUND} CACHE BOOL "" FORCE)   # else KWallet over D-Bus only
+set(BUILD_WITH_QT6 ON CACHE BOOL "" FORCE)
+set(BUILD_TRANSLATIONS OFF CACHE BOOL "" FORCE)
+set(BUILD_TEST_APPLICATION OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)   # QtKeychain's own tests need a desktop keyring
+FetchContent_Declare(qtkeychain
+    GIT_REPOSITORY https://github.com/frankosterfeld/qtkeychain.git
+    GIT_TAG 0.15.0
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(qtkeychain)
+target_link_libraries(tympanicz PRIVATE qt6keychain)
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
@@ -141,10 +164,15 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
-    target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test)
+    target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
+    qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp src/account/LocalDocs.cpp
+        src/account/SyncClient.cpp src/core/SecretStore.cpp)
+    target_include_directories(test_profile PRIVATE src)
+    target_link_libraries(test_profile PRIVATE Qt6::Network Qt6::Test qt6keychain)
+    add_test(NAME test_profile COMMAND test_profile)
     qt_add_executable(test_cleanup tests/test_cleanup.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
