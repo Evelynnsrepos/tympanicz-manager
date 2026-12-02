@@ -3,6 +3,13 @@
 name: Promo footage
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: Scene file in scripts/promo
+        default: scenes.sh
+      tag:
+        description: Draft release tag for the output
+        default: promo-footage
 
 permissions:
   contents: write
@@ -27,6 +34,8 @@ jobs:
       - run: cmake --build build -j 4
       - run: python3 -m pip install -q pillow
       - run: scripts/promo/record.sh build/tympanicz promo-out
+        env:
+          SCENES: ${{ inputs.scenes }}
       # Footage goes to a draft release (only visible to maintainers) so it can be fetched for editing.
       - name: Publish footage as a draft release
         if: always()
@@ -34,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tar czf promo-footage.tgz -C promo-out --exclude=home .
-          gh release delete promo-footage --yes 2>/dev/null || true
-          gh release create promo-footage --draft --title "Promo footage (draft)" --notes "Raw promo clips" \
+          TAG="${{ inputs.tag }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" --draft --title "Promo footage (draft)" --notes "Raw promo clips" \
             --target "$GITHUB_SHA" promo-footage.tgz
