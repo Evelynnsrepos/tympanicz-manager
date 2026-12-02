@@ -27,7 +27,7 @@ Rectangle {
         ColumnLayout {
             Layout.preferredWidth: 240
             spacing: 2
-            Text { Layout.fillWidth: true; text: Player.title; color: Theme.text; elide: Text.ElideRight; font.bold: true }
+            Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.5 }
             Text {
                 Layout.fillWidth: true
                 text: Player.chapterTitle.length ? Player.chapterTitle : Player.author

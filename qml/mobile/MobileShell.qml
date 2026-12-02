@@ -1,4 +1,4 @@
-// MobileShell: phone layout: page stack, mini player above a bottom navigation bar,
+// MobileShell: phone layout: tall top navigation (LineTabs), page stack, floating mini player,
 // full-screen now playing and item details. Reuses the shared pages.
 import QtQuick
 import QtQuick.Controls
@@ -15,14 +15,15 @@ Item {
         anchors.margins: Theme.spacing
         spacing: Theme.spacing
 
-        // Library picker for the Library tab (the sidebar does this on desktop).
-        ComboBox {
+        // Top navigation: tall labels, the open page carries the vertical accent line.
+        LineTabs {
             Layout.fillWidth: true
-            visible: shell.page === 1 && Abs.libraries.length > 1
-            model: Abs.libraries
-            textRole: "name"
-            currentIndex: Abs.libraries.findIndex(l => l.id === Library.libraryId)
-            onActivated: Library.libraryId = Abs.libraries[currentIndex].id
+            Layout.topMargin: Theme.spacing / 2
+            level: 2
+            model: [[0, qsTr("Home")], [1, qsTr("Library")], [2, qsTr("Playlists")], [6, qsTr("YouTube")],
+                    [3, qsTr("Downloads")], [5, qsTr("Stats")], [4, qsTr("Settings")]]
+            current: shell.page
+            onActivated: (key) => shell.page = key
         }
 
         StackLayout {
@@ -42,26 +43,6 @@ Item {
             Layout.fillWidth: true
             visible: Player.loaded
             onExpand: nowPlaying.open()
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 0
-            Repeater {
-                model: [[0, "⌂", qsTr("Home")], [1, "▤", qsTr("Library")], [2, "♫", qsTr("Playlists")], [6, "▶", qsTr("YouTube")],
-                        [3, "↓", qsTr("Downloads")], [4, "⚙", qsTr("Settings")]]
-                AbstractButton {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    implicitHeight: 56
-                    onClicked: shell.page = modelData[0]
-                    contentItem: Column {
-                        spacing: 2
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: 20; color: shell.page === modelData[0] ? Theme.accent : Theme.textMuted }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[2]; font.pixelSize: Theme.fontSize * 0.75; color: shell.page === modelData[0] ? Theme.accent : Theme.textMuted }
-                    }
-                }
-            }
         }
     }
 

@@ -1,6 +1,7 @@
 // Application entry point: creates the Qt app and AppContext (which builds all modules),
 // exposes them to QML and loads the UI.
 #include <QApplication>  // widgets app: needed for the system tray menu
+#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -13,6 +14,9 @@ int main(int argc, char *argv[])
     app.setApplicationName("Tympanicz");
     app.setOrganizationName("tympanicz");
     app.setDesktopFileName("io.github.evelynnsrepos.tympanicz");
+    // Bundled display faces (SIL OFL, see fonts/OFL-*.txt) so themes can use them on every platform.
+    for (const char *f : {"Antonio-Regular", "Antonio-Bold", "LeagueGothic-Regular"})
+        QFontDatabase::addApplicationFont(QStringLiteral(":/qt/qml/Tympanicz/fonts/%1.ttf").arg(QLatin1String(f)));
     QQuickStyle::setStyle("Basic"); // fully restyleable controls; colors come from ThemeEngine
 
     AppContext context;

@@ -45,7 +45,7 @@ Popup {
                 source: Player.cover
                 fallbackText: Player.title
             }
-            Text { Layout.fillWidth: true; text: Player.title; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; wrapMode: Text.Wrap }
+            Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 2 }
             Text { Layout.fillWidth: true; text: Player.author; color: Theme.textMuted; elide: Text.ElideRight }
             Text { Layout.fillWidth: true; text: Player.chapterTitle; color: Theme.accent; elide: Text.ElideRight }
             Seekbar {

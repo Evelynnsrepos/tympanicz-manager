@@ -1,6 +1,6 @@
 // ThemeEditor: live theme editing: background image (file or link, Imgur works), blur, dim,
 // transparency, colors from image, accent from cover art, accent color, shape, decorations
-// (waves, disc player, wavy progress), font, and save / import / export. Every change previews immediately.
+// (waves, disc player, wavy progress), body and display fonts, and save / import / export. Every change previews immediately.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -62,6 +62,10 @@ ColumnLayout {
     Row2 {
         Name { text: qsTr("Font family") }
         TField { Layout.fillWidth: true; placeholderText: qsTr("System default"); text: ed.tok("font", "family", ""); onAccepted: Theme.setToken("font", "family", text) }
+    }
+    Row2 {
+        Name { text: qsTr("Display font (titles)") }
+        TField { Layout.fillWidth: true; placeholderText: qsTr("Same as font family. Bundled: League Gothic, Antonio"); text: ed.tok("font", "display", ""); onAccepted: Theme.setToken("font", "display", text) }
     }
     Row2 {
         Name { text: qsTr("Mode") }

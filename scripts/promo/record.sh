@@ -3,14 +3,15 @@
 # drives it with xdotool and records each session with ffmpeg into <out>/<session>.mp4,
 # plus a screenshot per step in <out>/shots and step times in <out>/<session>.marks.
 # Usage: scripts/promo/record.sh <path-to-tympanicz-binary> [out-dir]
-# Needs: Xvfb, xdotool, ffmpeg, python3 with Pillow.
+# Needs: Xvfb, xdotool, ffmpeg, python3 with Pillow. Env: SCENES (scene file), SCALE (UI scale),
+# CONF_EXTRA (extra lines for the app config of the next session).
 set -euo pipefail
 APP=$(realpath "$1")
 OUT=$(realpath -m "${2:-promo-out}")
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/shots"
 export HOME="$OUT/home" XDG_CONFIG_HOME="$OUT/home/.config" XDG_DATA_HOME="$OUT/home/.local/share"
-export DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5   # big UI reads well when scaled down
+export DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=${SCALE:-1.5}   # big UI reads well when scaled down
 THEMES="$XDG_DATA_HOME/tympanicz/Tympanicz/themes"
 BUILTIN=":/qt/qml/Tympanicz/themes"
 PORT=13378
@@ -49,6 +50,7 @@ path=$2
 
 [library]
 last=lib-books
+${CONF_EXTRA:-}
 EOF
   shift 4
   "$APP" -qwindowgeometry "$((W * 2 / 3))x$((H * 2 / 3))+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &

@@ -30,7 +30,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: home.shelves.length === 0 && home.suggested.length === 0
-        text: Abs.online ? qsTr("Nothing here yet – pick a library on the left.") : qsTr("Offline. Your downloads are in Downloads.")
+        text: Abs.online ? qsTr("Nothing here yet – pick a library in Library.") : qsTr("Offline. Your downloads are in Downloads.")
         color: Theme.textMuted
     }
 
@@ -46,11 +46,21 @@ Item {
         spacing: Theme.spacing * 2
         header: Column {
             width: ListView.view.width
-            visible: home.suggested.length > 0
-            height: visible ? implicitHeight + Theme.spacing * 2 : 0
+            height: implicitHeight + Theme.spacing * 2
             spacing: Theme.spacing
-            Text { text: qsTr("Suggested for you"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            Heading {
+                level: 1
+                readonly property int hour: new Date().getHours()
+                text: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
+            }
+            Heading {
+                level: 3
+                bottomPadding: Theme.spacing
+                text: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
+            }
+            Heading { visible: home.suggested.length > 0; text: qsTr("Suggested for you") }
             ListView {
+                visible: home.suggested.length > 0
                 width: parent.width
                 height: 250
                 orientation: ListView.Horizontal
@@ -74,7 +84,7 @@ Item {
             required property var modelData
             width: ListView.view.width
             spacing: Theme.spacing
-            Text { text: shelf.modelData.label; color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            Heading { text: shelf.modelData.label }
             ListView {
                 width: parent.width
                 height: 250
