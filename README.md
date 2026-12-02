@@ -14,11 +14,6 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 <br>
 
-<a href="docs/media/promo.mp4"><img src="docs/media/promo.gif" width="100%" alt="Tympanicz in action: shelves, themes switching live, the player and the phone layout"></a>
-
-<sub>▶ <a href="docs/media/promo.mp4">Watch in full quality (MP4)</a></sub>
-
-<br>
 
 [Install](#-install) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
 

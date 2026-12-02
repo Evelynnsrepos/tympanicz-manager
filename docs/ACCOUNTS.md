@@ -1,0 +1,63 @@
+# Accounts and sync plan
+
+Status: built (app side in `src/account/`, server in `server/`). Decided 2026-11-30: no central server. An account lives on the
+device, or on a sync server the user hosts. A local account can be linked to a server later and
+keeps its id and data.
+
+## Pieces
+
+| Piece | Where | Job |
+|---|---|---|
+| `account` module | `src/account/` | Local profiles: create, switch, export, delete. Talks to the sync server. |
+| `SecretStore` | `src/core/` | Keychain for server tokens and the sync token (done). |
+| `tympanicz-sync` | `server/` (own CMake target, Docker image) | Self-hosted server: accounts, sync, export, deletion. Qt 6 `QHttpServer` + SQLite, so the project stays one language. |
+
+## Local profile
+
+- `profileId` is a random UUID made on first start. It never changes, also not when linked.
+- Stored in QSettings under `profile/` (id, name, created). The profile's data is the app's
+  settings, themes, trims and server list (addresses and usernames only; tokens stay in the keychain).
+- One profile per device for now. No email, no real name needed.
+- Settings page: "Export my data" (one JSON file: settings + the app's JSON data files, no secrets,
+  no media) and "Delete all my data" (keychain entries, settings, app data and cache folders, then quit).
+
+## Sync server API (v1, JSON over HTTPS)
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. |
+| `POST /api/v1/login` | Username + password -> session token (kept in the keychain; the server stores only its SHA-256). |
+| `POST /api/v1/logout` | Ends this device's session. |
+| `GET /api/v1/sync?since=<t>` / `PUT /api/v1/sync` | Per-key documents with `updatedAt` (client clock, decides conflicts) and `changed` (server clock, drives `since`). Last write wins. |
+| `GET /api/v1/export` | Everything stored for the account as one JSON file (Art. 15/20). |
+| `DELETE /api/v1/account` | Deletes the account and all its rows at once (Art. 17). |
+
+Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDigestor`, no extra dependency). 5 wrong passwords lock that username for 1 minute, doubling up to 1 hour. HTTPS required except for `localhost` and LAN addresses.
+
+## GDPR (DSGVO) design rules
+
+- **Minimisation:** username and password only. No email, no IP logging by default, no analytics.
+- **Consent:** before linking, the app lists exactly what will be uploaded; nothing syncs before the user confirms.
+- **Export and deletion:** built into both the app and the server, one tap each, no admin needed.
+- **Retention:** deleted data is removed immediately; server backups are the admin's job (documented).
+- **Controller:** whoever runs the server. `server/PRIVACY-TEMPLATE.md` gives admins who host for
+  family or friends a ready notice to hand out.
+- App-side privacy policy: `docs/PRIVACY.md`.
+
+## What syncs
+
+`LocalDocs` allow-list: trims, per-item speeds, ebook positions, audio cleanup choices, skip and
+crossfade lengths, read-aloud speed, Invidious address, profile name, selected theme and user
+theme files. Never: logins, downloads, volume, queue, tray, file paths. Some synced settings take
+effect after a restart; themes apply at once.
+
+Sync round (every 3 minutes and on "Sync now"): pull docs since the last stamp, apply those newer
+than what this device last synced unless it was edited here too (local edit wins), then push local
+edits. First sign-in on a new device: server data wins, local-only items are uploaded.
+
+## Build order (done)
+
+1. `account` module: local profiles, export, delete-all (client only).
+2. `tympanicz-sync` server MVP with Docker image: link, login, sync, export, delete.
+3. App: "Link to server" flow, background sync, sign in on a second device.
+4. Admin docs and privacy template.
