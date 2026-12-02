@@ -1,7 +1,7 @@
 # Design-language screenshots, sourced by record.sh with SCENES=scenes-forest.sh and SCALE=1.15:
 # the Forest theme with the vertical taskbar (docked left and right) on desktop, and the phone layout.
 # Taskbar entry centers in screen pixels for a 1600x1000 window at scale 1.15.
-BAR_X=52; HOME_Y=199; LIBRARY_Y=281; PLAYLISTS_Y=383; DOWNLOADS_Y=501; STATS_Y=700; SETTINGS_Y=863
+BAR_X=52; HOME_Y=199; LIBRARY_Y=281; PLAYLISTS_Y=383; DOWNLOADS_Y=501; STATS_Y=783; SETTINGS_Y=863
 
 start_session warmup "$BUILTIN/forest.json" 1600 1000; pause 3; end_session
 

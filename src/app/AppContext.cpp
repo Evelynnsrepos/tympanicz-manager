@@ -18,6 +18,8 @@
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
 #include "sources/YouTubeSource.h"
+#include "sources/NavidromeSource.h"
+#include "sources/FetchClient.h"
 #ifdef TYMPANICZ_MEDIAKEYS
 #include "player/MediaKeys.h"
 #endif
@@ -52,6 +54,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_lyrics = new Lyrics(this);
     m_reader = new EbookReader(m_abs, this);
     m_youtube = new YouTubeSource(this);
+    m_navidrome = new NavidromeSource(this);
+    m_fetch = new FetchClient(this);
     m_readAloud = new ReadAloud(m_reader, this);
     m_maker = new AudiobookMaker(m_reader, m_downloads, this);
     // Reading aloud pauses the audiobook but lets music go on, ducked.
@@ -95,6 +99,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         connect(e, &PlayerEngine::progress, this,
                 [this](const QVariantMap &info, double t, double listened, bool finished) {
             m_sync->record(info, t, listened, finished);
+            if (finished)
+                m_navidrome->scrobble(info.value("itemId").toString());
             if (finished && m_downloads->autoDeleteFinished())
                 m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
         });
@@ -171,6 +177,8 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Lyrics", m_lyrics);
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);
+    ctx->setContextProperty("Navidrome", m_navidrome);
+    ctx->setContextProperty("Fetch", m_fetch);
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
 }
@@ -189,6 +197,18 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
         }
     if (YouTubeSource::owns(itemId)) {
         m_youtube->resolve(itemId, [this](const QVariantMap &info) {
+            if (!info.isEmpty())
+                loadAndTrack(info);
+        });
+        return;
+    }
+    if (NavidromeSource::owns(itemId)) {   // music server: a saved copy, else stream it
+        const QVariantMap local = m_downloads->localInfo(itemId, episodeId);
+        if (!local.isEmpty()) {
+            loadAndTrack(local);
+            return;
+        }
+        m_navidrome->resolve(itemId, [this](const QVariantMap &info) {
             if (!info.isEmpty())
                 loadAndTrack(info);
         });
@@ -302,6 +322,13 @@ void AppContext::previousInQueue()
     const QVariantMap e = m_queue->previous();
     if (!e.isEmpty())
         playEntry(e);
+}
+
+void AppContext::downloadSongs(const QVariantList &entries)
+{
+    for (const QVariant &e : entries)
+        if (NavidromeSource::owns(e.toMap().value("itemId").toString()))
+            m_downloads->downloadDirect(m_navidrome->downloadSpec(e.toMap()));
 }
 
 QString AppContext::formatTime(double seconds) const

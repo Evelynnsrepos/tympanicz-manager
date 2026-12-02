@@ -30,7 +30,7 @@ Arrows point down only. A lower module never includes a higher one.
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable) | step 4 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
@@ -111,6 +111,15 @@ the GTK theme via the portal) and re-applies when the desktop theme changes.
 Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
 `ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).
 Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over the background image.
+
+## Server-side companions (`server/`, `tools/`)
+
+Not part of the app build; Python, tested by `.github/workflows/music-server.yml`. Design: [MUSIC_PIPELINE.md](MUSIC_PIPELINE.md).
+
+| Part | Folder | Owns |
+|---|---|---|
+| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome) |
+| Spotify export | `tools/spotify-export/` | Standalone script: Spotify Web API or data-download zip -> `tympanicz-import/1` JSON |
 
 ## Packaging and releases
 

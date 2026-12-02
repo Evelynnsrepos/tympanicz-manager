@@ -76,6 +76,16 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] YouTube Music account library / playlists (needs Google sign-in, not possible without an official API)
 - [ ] Windows, macOS, iOS packaging; CarPlay
 
+## Own music server (see [MUSIC_PIPELINE.md](MUSIC_PIPELINE.md))
+- [x] Navidrome / Subsonic music: albums, playlists, search, stream (optional AAC transcode), play counts
+- [x] Download songs, albums and playlists from the music server for offline play
+- [x] tympanicz-fetch service: YouTube links, playlists, channels and searches downloaded with yt-dlp (Opus, M4A or MP3), tagged, square covers, no duplicates
+- [x] "Get music" page: paste box, presets, live queue, cancel/retry, SponsorBlock non-music cut
+- [x] Playlist list import (.txt/.csv) and followed playlists/channels (auto-fetch new songs)
+- [x] Spotify export script (Web API or data download) + import with matching and a review list
+- [x] Navidrome playlists created from YouTube playlists, lists and Spotify imports
+- [ ] "Keep this playlist offline" (auto-download new songs on the phone)
+
 ## Later / nice to have
 - [ ] Chromecast / DLNA casting
 - [ ] Last.fm scrobbling
