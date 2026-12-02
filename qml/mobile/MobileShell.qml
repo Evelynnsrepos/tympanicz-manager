@@ -38,6 +38,8 @@ Item {
             YouTubePage {}
         }
 
+        SideChannel { Layout.fillWidth: true }
+
         MiniPlayer {
             Layout.fillWidth: true
             visible: Player.loaded

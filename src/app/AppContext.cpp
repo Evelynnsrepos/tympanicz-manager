@@ -8,6 +8,7 @@
 #include "downloads/DownloadManager.h"
 #include "library/LibraryModel.h"
 #include "player/PlayerEngine.h"
+#include "player/ChannelMixer.h"
 #include "sync/ProgressSync.h"
 #include "theme/ThemeEngine.h"
 #include "Tray.h"
@@ -41,6 +42,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_sync = new ProgressSync(m_abs, this);
     m_library = new LibraryModel(m_abs, this);
     m_player = new PlayerEngine(this);
+    m_side = new PlayerEngine(this);
+    m_mixer = new ChannelMixer(m_player, m_side, this);
     m_theme = new ThemeEngine(this);
     m_tray = new Tray(m_player, this);
     m_queue = new PlaybackQueue(this);
@@ -49,7 +52,12 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_youtube = new YouTubeSource(this);
     m_readAloud = new ReadAloud(m_reader, this);
     m_maker = new AudiobookMaker(m_reader, m_downloads, this);
-    connect(m_readAloud, &ReadAloud::started, m_player, &PlayerEngine::pause);
+    // Reading aloud pauses the audiobook but lets music go on, ducked.
+    connect(m_readAloud, &ReadAloud::started, this, [this] {
+        if (PlayerEngine *spoken = m_mixer->holding("spoken"))
+            spoken->pause();
+    });
+    connect(m_readAloud, &ReadAloud::stateChanged, this, [this] { m_mixer->setSpeaking(m_readAloud->speaking()); });
 
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
@@ -67,29 +75,28 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_library->setDownloadedCheck([this](const QString &id) { return m_downloads->isDownloaded(id); });
     connect(m_downloads, &DownloadManager::downloadsChanged, m_library, &LibraryModel::refreshState);
 
-    connect(m_player, &PlayerEngine::progress, this,
-            [this](const QVariantMap &info, double t, double listened, bool finished) {
-        m_sync->record(info, t, listened, finished);
-        if (finished && m_downloads->autoDeleteFinished())
-            m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
-    });
-
     connect(m_player, &PlayerEngine::itemChanged, this, [this] { m_theme->setCoverImage(m_player->cover()); });
-    connect(m_player, &PlayerEngine::trimsChanged, this, [this] {
-        if (!m_player->itemId().isEmpty())
-            QSettings().setValue("trims/" + m_player->itemId() + '/' + m_player->episodeId(), m_player->trims());
-    });
-    auto updateNextQueued = [this] {
-        m_player->setNextQueued(m_queue->repeat() != "one"
-                                && (m_queue->index() + 1 < m_queue->entries().size() || m_queue->repeat() == "all"));
-    };
-    connect(m_queue, &PlaybackQueue::changed, this, updateNextQueued);
-    connect(m_player, &PlayerEngine::itemChanged, this, updateNextQueued);
-    connect(m_player, &PlayerEngine::finished, this, [this] {
-        const QVariantMap next = m_queue->next(true);
-        if (!next.isEmpty())
-            playEntry(next);
-    });
+    connect(m_queue, &PlaybackQueue::changed, this, &AppContext::updateNextQueued);
+    for (PlayerEngine *e : {m_player, m_side}) {
+        connect(e, &PlayerEngine::progress, this,
+                [this](const QVariantMap &info, double t, double listened, bool finished) {
+            m_sync->record(info, t, listened, finished);
+            if (finished && m_downloads->autoDeleteFinished())
+                m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
+        });
+        connect(e, &PlayerEngine::trimsChanged, this, [e] {
+            if (!e->itemId().isEmpty())
+                QSettings().setValue("trims/" + e->itemId() + '/' + e->episodeId(), e->trims());
+        });
+        connect(e, &PlayerEngine::itemChanged, this, &AppContext::updateNextQueued);
+        connect(e, &PlayerEngine::finished, this, [this, e] {
+            if (e != m_queueEngine)   // the other channel ends on its own
+                return;
+            const QVariantMap next = m_queue->next(true);
+            if (!next.isEmpty())
+                playEntry(next);
+        });
+    }
     connect(m_abs, &AbsClient::sessionChanged, this, [this] {
         const QString key = m_abs->serverUrl() + '|' + m_abs->username();
         if (key == m_sessionKey)
@@ -98,6 +105,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         m_addingAccount = false;
         emit addingAccountChanged();
         m_player->stop();
+        m_side->unload();
         m_library->setLibraryId({});   // librariesChanged picks the new account's library
     });
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
@@ -140,6 +148,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AccountSync", m_accountSync);
     ctx->setContextProperty("Library", m_library);
     ctx->setContextProperty("Player", m_player);
+    ctx->setContextProperty("Mixer", m_mixer);
     ctx->setContextProperty("Downloads", m_downloads);
     ctx->setContextProperty("Sync", m_sync);
     ctx->setContextProperty("Theme", m_theme);
@@ -159,10 +168,11 @@ void AppContext::useOfflineLibrary()
 
 void AppContext::playItem(const QString &itemId, const QString &episodeId)
 {
-    if (m_player->itemId() == itemId && m_player->episodeId() == episodeId && m_player->loaded()) {
-        m_player->play();
-        return;
-    }
+    for (PlayerEngine *e : {m_player, m_side})
+        if (e->itemId() == itemId && e->episodeId() == episodeId && e->loaded()) {
+            e->play();
+            return;
+        }
     if (YouTubeSource::owns(itemId)) {
         m_youtube->resolve(itemId, [this](const QVariantMap &info) {
             if (!info.isEmpty())
@@ -193,6 +203,7 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"itemId", itemId}, {"episodeId", episodeId}, {"sessionId", session.value("id")},
         {"title", session.value("displayTitle")}, {"author", session.value("displayAuthor")},
         {"cover", m_abs->coverUrl(itemId)}, {"duration", session.value("duration")},
+        {"mediaType", session.value("mediaType")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
     loadAndTrack(info);
@@ -204,10 +215,18 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
     QVariantMap info = infoIn;
     // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
     info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
-    m_player->load(info);
+    PlayerEngine *engine = m_mixer->route(info);
+    engine->load(info);
     const QVariantMap cur = m_queue->current();
-    if (cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId)
+    if (cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId) {
+        m_queueEngine = engine;
+        updateNextQueued();
         return;
+    }
+    // Played directly while the other channel runs the queue (music under a book): leave the queue alone.
+    if (m_queueEngine && m_queueEngine != engine && m_queueEngine->loaded())
+        return;
+    m_queueEngine = engine;
     m_queue->markPlaying(itemId, episodeId);
     if (m_queue->current().value("itemId") != itemId) {
         // Played directly from the library: slot it in after the current entry.
@@ -220,6 +239,14 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
             m_queue->next(false);
         }
     }
+}
+
+void AppContext::updateNextQueued()
+{
+    const bool more = m_queue->repeat() != "one"
+                      && (m_queue->index() + 1 < m_queue->entries().size() || m_queue->repeat() == "all");
+    for (PlayerEngine *e : {m_player, m_side})
+        e->setNextQueued(more && e == m_queueEngine);
 }
 
 void AppContext::playEntry(const QVariantMap &entry)
@@ -250,8 +277,9 @@ void AppContext::nextInQueue()
 void AppContext::previousInQueue()
 {
     // Restart the current item if we're more than 5 s in, like every music player.
-    if (m_player->position() > 5) {
-        m_player->seek(0);
+    PlayerEngine *e = m_queueEngine ? m_queueEngine : m_player;
+    if (e->position() > 5) {
+        e->seek(0);
         return;
     }
     const QVariantMap e = m_queue->previous();
@@ -270,6 +298,7 @@ QString AppContext::formatTime(double seconds) const
 void AppContext::deleteAllData()
 {
     m_player->stop();
+    m_side->stop();
     m_abs->forgetAll();   // needs the account list, so before the settings are cleared
     m_accountSync->forgetSecrets();
     m_profile->wipe();

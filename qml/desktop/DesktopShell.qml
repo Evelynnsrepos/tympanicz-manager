@@ -42,6 +42,8 @@ Item {
             }
         }
 
+        SideChannel { Layout.fillWidth: true; Layout.margins: Theme.spacing / 2 }
+
         PlayerBar {
             Layout.fillWidth: true
             visible: Player.loaded

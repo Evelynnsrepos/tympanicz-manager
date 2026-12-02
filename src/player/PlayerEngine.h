@@ -54,6 +54,8 @@ public:
     Q_INVOKABLE void pause();
     Q_INVOKABLE void toggle();
     Q_INVOKABLE void stop();
+    // Stop and forget the item, so `loaded` turns false (closes the second channel's strip).
+    Q_INVOKABLE void unload();
     Q_INVOKABLE void seek(double seconds);
     Q_INVOKABLE void skip(double delta);
     Q_INVOKABLE void skipBack() { skip(-m_skipBack); }
@@ -93,6 +95,8 @@ public:
     void setTrims(const QVariantList &trims);
     int songCrossfade() const { return m_songXfade; }
     void setSongCrossfade(int s);
+    // Set by ChannelMixer: extra volume factor (0..1) that lowers music under spoken word.
+    void setDuck(double f) { m_duck = f; applyVolume(); }
     // Set by the app: true when the queue has something after this item.
     void setNextQueued(bool on) { m_nextQueued = on; }
 
@@ -119,6 +123,7 @@ private:
     void updateChapter();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
+    double gain() const { return m_volume * m_fade * m_duck; }
     void setDeckVolume(int deck, float v) { m_out[deck].setVolume(v); m_cleanup.setVolume(deck, v); }
     void wireDeck(int index);
     QMediaPlayer &deck() { return m_deck[m_active]; }
@@ -155,7 +160,7 @@ private:
     int m_track = -1, m_chapterIndex = -1;
     qint64 m_pendingSeekMs = -1;
     bool m_pendingPlay = false;
-    double m_duration = 0, m_rate = 1.0, m_volume = 1.0, m_fade = 1.0;
+    double m_duration = 0, m_rate = 1.0, m_volume = 1.0, m_fade = 1.0, m_duck = 1.0;
     int m_skipBack = 10, m_skipForward = 30;
     QString m_error;
 };
