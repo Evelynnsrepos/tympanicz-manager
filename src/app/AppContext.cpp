@@ -277,9 +277,9 @@ void AppContext::nextInQueue()
 void AppContext::previousInQueue()
 {
     // Restart the current item if we're more than 5 s in, like every music player.
-    PlayerEngine *e = m_queueEngine ? m_queueEngine : m_player;
-    if (e->position() > 5) {
-        e->seek(0);
+    PlayerEngine *engine = m_queueEngine ? m_queueEngine : m_player;
+    if (engine->position() > 5) {
+        engine->seek(0);
         return;
     }
     const QVariantMap e = m_queue->previous();
