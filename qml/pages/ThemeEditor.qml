@@ -86,6 +86,7 @@ ColumnLayout {
         TokenCheck { text: qsTr("Spinning disc player"); section: "effects"; key: "discCover" }
         TokenCheck { text: qsTr("Wavy progress bar"); section: "effects"; key: "wavyProgress" }
     }
+    Row2 { Name { text: qsTr("Accent glow") } TokenSlider { section: "effects"; key: "glow"; fallback: 0; from: 0; to: 1 } }
     Row2 { Name { text: qsTr("Tile roundness") } TokenSlider { section: "shape"; key: "radiusLarge"; fallback: Theme.radius; from: 0; to: 48; stepSize: 1 } }
     Row2 {
         Name { text: qsTr("Save as") }

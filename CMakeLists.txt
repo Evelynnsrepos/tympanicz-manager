@@ -45,6 +45,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/WaveBackdrop.qml
         qml/components/Disc.qml
+        qml/components/GlowEffect.qml
         qml/pages/LoginPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml

@@ -21,6 +21,23 @@ The reference theme is **Forest** (`themes/forest.json`).
 5. **Content first.** Cover art is the largest thing on any screen. Text is short, and the
    chrome is line icons in the accent color.
 
+## The rice standard
+
+The bar is a desktop screenshot that would do well on r/unixporn. Every screen should pass
+this checklist:
+
+- **One cohesive palette.** All colors come from the theme. Nothing off-palette, not even
+  in a disabled state.
+- **See-through, not opaque.** On desktop the window lets the wallpaper through
+  (`windowOpacity`), the compositor blurs it, and panels are frosted (`surfaceOpacity`).
+- **Soft glow on the hero.** The spinning disc, the big cover and the wave progress carry a
+  faint halo in the accent color (`glow`). Nothing else glows.
+- **Generous rounding and air.** Large radii, a 10 px spacing unit, and no element touches
+  another or the screen edge.
+- **Clean type.** One family (Inter, falling back to the system font), two weights, and
+  secondary text in `textMuted` rather than a smaller size.
+- **No noise.** No borders on tiles, no drop shadows, no gradients behind text.
+
 ## Palette (Forest)
 
 | Token | Hex | Use |
@@ -50,7 +67,7 @@ darker `accent`, `waveLight` → `accent`, `accentAlt` → `accent`, `tile` → 
 | `shape.radiusLarge` | 28 | Tiles, big cover art (defaults to `radius`) |
 | `shape.radius` | 18 | Sheets, cards, dialogs |
 | `shape.radiusSmall` | 12 | Buttons, fields, small covers |
-| `spacing.unit` | 8 | Grid gutter = 1 unit, screen margin = 2 units |
+| `spacing.unit` | 10 | Grid gutter = 1 unit, screen margin = 2 units |
 
 ## Decorations (`effects`)
 
@@ -59,8 +76,10 @@ darker `accent`, `waveLight` → `accent`, `accentAlt` → `accent`, `tile` → 
 | `waves` | `WaveBackdrop`: three ribbons at the top and bottom of the window. Hidden while a background image is set. |
 | `discCover` | Mini player shows the cover as a spinning CD (`Disc`), with previous / play-pause / next. It pauses with playback. |
 | `wavyProgress` | The now-playing progress bar draws the played part as a wave. |
+| `glow` (0..1) | Accent halo on the disc, the big cover and the wave progress (`GlowEffect`). Forest uses 0.55. |
 
-All three are toggles in Settings → Theme → Decorations.
+Forest also sets `windowOpacity` 0.9, `surfaceOpacity` 0.78 and `blurRadius` 24 for the frosted look.
+The decorations are toggles in Settings → Theme → Decorations.
 
 ## Screens (from the sketch)
 
@@ -94,7 +113,7 @@ All three are toggles in Settings → Theme → Decorations.
 
 Done:
 - Tokens in `ThemeEngine`, the Forest theme, `WaveBackdrop`, `Disc`, rounded cover masking,
-  the wavy `Seekbar`, and the editor toggles.
+  the wavy `Seekbar`, the accent glow, the frosted Forest look, and the editor toggles.
 
 Still open:
 - The mobile top-bar navigation that replaces the bottom tab bar.

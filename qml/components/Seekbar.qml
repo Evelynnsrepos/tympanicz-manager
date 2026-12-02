@@ -33,6 +33,8 @@ Slider {
             id: wave
             visible: control.drawWave
             anchors.fill: parent
+            layer.enabled: Theme.glow > 0
+            layer.effect: GlowEffect {}
             onPaint: {
                 const ctx = getContext("2d")
                 ctx.reset()

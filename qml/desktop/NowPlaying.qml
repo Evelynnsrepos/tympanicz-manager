@@ -38,6 +38,8 @@ Popup {
                 Layout.preferredHeight: side
                 Layout.alignment: Qt.AlignHCenter
                 radius: Theme.radiusLarge
+                layer.enabled: Theme.glow > 0
+                layer.effect: GlowEffect {}
                 source: Player.cover
                 fallbackText: Player.title
             }

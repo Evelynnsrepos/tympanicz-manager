@@ -39,6 +39,7 @@ class ThemeEngine : public QObject
     Q_PROPERTY(bool waves READ waves NOTIFY changed)             // draw wave shapes behind content
     Q_PROPERTY(bool discCover READ discCover NOTIFY changed)     // mini player shows a spinning disc
     Q_PROPERTY(bool wavyProgress READ wavyProgress NOTIFY changed)
+    Q_PROPERTY(qreal glow READ glow NOTIFY changed)              // accent glow strength 0..1
     Q_PROPERTY(qreal windowOpacity READ windowOpacity NOTIFY changed)
     Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity NOTIFY changed)
     Q_PROPERTY(int blurRadius READ blurRadius NOTIFY changed)
@@ -91,6 +92,7 @@ public:
     bool waves() const;
     bool discCover() const;
     bool wavyProgress() const;
+    qreal glow() const;
     qreal windowOpacity() const;
     qreal surfaceOpacity() const;
     int blurRadius() const;

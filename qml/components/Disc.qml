@@ -6,6 +6,8 @@ Cover {
     id: disc
     property bool spinning: false
     radius: width / 2
+    layer.enabled: Theme.glow > 0
+    layer.effect: GlowEffect {}
 
     NumberAnimation on rotation {
         from: 0; to: 360

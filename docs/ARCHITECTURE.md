@@ -84,7 +84,7 @@ gradient: [color, ...] (brand gradient stops, top to bottom),
 background: image (path | file:// | http(s) | imgur page link), fit (cover|tile|center|stretch),
             dim (0..1), paletteFromImage (bool),
 effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow, accentFromCover,
-         waves, discCover, wavyProgress,
+         waves, discCover, wavyProgress, glow (0..1),
 shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
 font: family, size
