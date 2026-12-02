@@ -13,8 +13,8 @@ Popup {
     height: compact ? parent.height : Math.min(parent.height - 40, 680)
     modal: true
     padding: Theme.spacing * 3
-    // Full screen on phones: opaque so the page underneath doesn't show through translucent surfaces.
-    background: Rectangle { radius: Theme.radius; color: pop.compact ? Theme.background : Theme.surface; border.color: Theme.border }
+    // Opaque: with translucent themes the page underneath would show through and clutter the player.
+    background: Rectangle { radius: Theme.radius; color: Theme.background; border.color: Theme.border }
 
     readonly property var speeds: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
     readonly property var sleepMinutes: [5, 10, 15, 30, 45, 60, 90]
@@ -26,6 +26,7 @@ Popup {
         rowSpacing: Theme.spacing
 
         ColumnLayout {
+            id: leftColumn
             Layout.preferredWidth: pop.compact ? pop.availableWidth : 360
             Layout.fillHeight: !pop.compact
             spacing: Theme.spacing
@@ -34,7 +35,7 @@ Popup {
                 IconButton { glyph: "⌄"; onClicked: pop.close() }
             }
             Cover {
-                readonly property real side: pop.compact ? Math.min(pop.availableWidth, pop.availableHeight * 0.35) : 360
+                readonly property real side: pop.compact ? Math.min(pop.availableWidth, pop.availableHeight * 0.35) : Math.min(360, pop.availableHeight * 0.55)
                 Layout.preferredWidth: side
                 Layout.preferredHeight: side
                 Layout.alignment: Qt.AlignHCenter
@@ -77,7 +78,7 @@ Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             // On phones the single grid column would otherwise grow to the widest child.
-            Layout.maximumWidth: pop.compact ? pop.availableWidth : Number.POSITIVE_INFINITY
+            Layout.maximumWidth: pop.compact ? pop.availableWidth : pop.availableWidth - leftColumn.width - Theme.spacing * 3
             spacing: Theme.spacing
 
             Text { text: qsTr("Speed: %1×").arg(Player.rate.toFixed(2)); color: Theme.text; font.bold: true }
