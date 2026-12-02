@@ -403,6 +403,24 @@ void AbsClient::updateProgress(const QString &itemId, const QString &episodeId, 
     });
 }
 
+void AbsClient::fetchProgress(const QString &itemId, const QString &episodeId, std::function<void()> done)
+{
+    if (!loggedIn() || !m_online) {
+        done();
+        return;
+    }
+    QString path = "/api/me/progress/" + itemId;
+    if (!episodeId.isEmpty())
+        path += '/' + episodeId;
+    request("GET", path, {}, [=](const QJsonDocument &doc) {
+        if (doc.isObject()) {
+            m_progress.insert(progressKey(itemId, episodeId), doc.object().toVariantMap());
+            emit progressChanged();
+        }
+        done();
+    }, [=](int, const QString &) { done(); });   // 404 = never started
+}
+
 void AbsClient::setError(const QString &e)
 {
     if (e == m_error)

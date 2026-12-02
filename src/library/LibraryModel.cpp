@@ -216,7 +216,11 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case NarratorRole: return field(item, "narrator");
     case CoverRole: return m_abs->coverUrl(id);
     case DurationRole: return item.value("media").toMap().value("duration");
-    case ProgressRole: return m_abs->progressFor(id).value("progress", 0.0);
+    case ProgressRole: {   // listening progress, or reading progress for ebook-only items
+        const QVariantMap p = m_abs->progressFor(id);
+        const double listened = p.value("progress", 0.0).toDouble();
+        return listened > 0 ? listened : p.value("ebookProgress", 0.0).toDouble();
+    }
     case FinishedRole: return m_abs->progressFor(id).value("isFinished", false);
     case MediaTypeRole: return item.value("mediaType");
     case DownloadedRole: return m_isDownloaded ? m_isDownloaded(id) : false;
