@@ -1,5 +1,5 @@
-// DesktopShell: sidebar navigation (libraries, downloads, settings), the page stack,
-// the bottom player bar and the now-playing overlay.
+// DesktopShell: vertical taskbar (left or right), the page stack with the player bar under it,
+// and the now-playing overlay.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,22 +11,23 @@ Item {
 
     function openItem(itemId) { itemDialog.open(itemId) }
 
-    ColumnLayout {
+    RowLayout {
         anchors.fill: parent
         anchors.margins: Theme.spacing * 1.5
-        spacing: Theme.spacing * 1.5
+        spacing: Theme.spacing * 2
+        layoutDirection: App.taskbarRight ? Qt.RightToLeft : Qt.LeftToRight
 
-        RowLayout {
+        Taskbar {
+            Layout.fillHeight: true
+            Layout.preferredWidth: implicitWidth
+            page: shell.page
+            onNavigate: (p) => shell.page = p
+        }
+
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Theme.spacing * 1.5
-
-            Sidebar {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 220
-                page: shell.page
-                onNavigate: (p) => shell.page = p
-            }
 
             StackLayout {
                 Layout.fillWidth: true
@@ -40,12 +41,12 @@ Item {
                 StatsPage {}
                 YouTubePage {}
             }
-        }
 
-        PlayerBar {
-            Layout.fillWidth: true
-            visible: Player.loaded
-            onExpand: nowPlaying.open()
+            PlayerBar {
+                Layout.fillWidth: true
+                visible: Player.loaded
+                onExpand: nowPlaying.open()
+            }
         }
     }
 

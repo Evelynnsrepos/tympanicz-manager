@@ -251,3 +251,13 @@ QString AppContext::formatTime(double seconds) const
     return h > 0 ? QString("%1:%2:%3").arg(h).arg(m, 2, 10, QChar('0')).arg(sec, 2, 10, QChar('0'))
                  : QString("%1:%2").arg(m).arg(sec, 2, 10, QChar('0'));
 }
+
+bool AppContext::taskbarRight() const { return QSettings().value("ui/taskbarRight", false).toBool(); }
+
+void AppContext::setTaskbarRight(bool right)
+{
+    if (right == taskbarRight())
+        return;
+    QSettings().setValue("ui/taskbarRight", right);
+    emit taskbarRightChanged();
+}

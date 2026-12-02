@@ -35,7 +35,7 @@ Item {
             Layout.preferredWidth: 280
             Layout.fillHeight: true
             spacing: Theme.spacing
-            Text { text: qsTr("Playlists"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+            Heading { level: 1; text: qsTr("Playlists") }
             RowLayout {
                 TField { id: newName; Layout.fillWidth: true; placeholderText: qsTr("New playlist") }
                 TButton {

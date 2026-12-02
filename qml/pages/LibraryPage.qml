@@ -15,6 +15,17 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
+        // Library switcher: each library is a giant title; the open one carries the accent line.
+        LineTabs {
+            Layout.fillWidth: true
+            visible: Abs.libraries.length > 0
+            level: 1
+            model: Abs.libraries.map(l => [l.id, l.name])
+            current: Library.libraryId
+            onActivated: (key) => Library.libraryId = key
+        }
+        Heading { visible: Abs.libraries.length === 0; level: 1; text: qsTr("Library") }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing

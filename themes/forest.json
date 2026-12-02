@@ -44,7 +44,8 @@
     "unit": 10
   },
   "font": {
-    "family": "Inter",
-    "size": 15
+    "family": "Antonio",
+    "display": "League Gothic",
+    "size": 16
   }
 }

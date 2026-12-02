@@ -11,7 +11,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        Text { text: qsTr("YouTube Music"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+        Heading { level: 1; text: qsTr("YouTube Music") }
         RowLayout {
             Layout.fillWidth: true
             Text { text: qsTr("Invidious instance"); color: Theme.textMuted }

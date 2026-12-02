@@ -10,6 +10,9 @@ on:
       tag:
         description: Draft release tag for the output
         default: promo-footage
+      scale:
+        description: UI scale factor
+        default: '1.5'
 
 permissions:
   contents: write
@@ -36,6 +39,7 @@ jobs:
       - run: scripts/promo/record.sh build/tympanicz promo-out
         env:
           SCENES: ${{ inputs.scenes }}
+          SCALE: ${{ inputs.scale }}
       # Footage goes to a draft release (only visible to maintainers) so it can be fetched for editing.
       - name: Publish footage as a draft release
         if: always()
