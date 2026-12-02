@@ -63,7 +63,9 @@ qt_add_qml_module(tympanicz
         qml/pages/YouTubePage.qml
         qml/pages/AudiobookDialog.qml
         qml/desktop/DesktopShell.qml
-        qml/desktop/Sidebar.qml
+        qml/desktop/Taskbar.qml
+        qml/components/Heading.qml
+        qml/components/LineTabs.qml
         qml/desktop/PlayerBar.qml
         qml/desktop/NowPlaying.qml
         qml/desktop/ItemDialog.qml
@@ -77,6 +79,9 @@ qt_add_qml_module(tympanicz
         themes/system.json
         themes/glass.json
         themes/forest.json
+        fonts/Antonio-Regular.ttf
+        fonts/Antonio-Bold.ttf
+        fonts/LeagueGothic-Regular.ttf
         packaging/linux/io.github.evelynnsrepos.tympanicz.svg
 )
 

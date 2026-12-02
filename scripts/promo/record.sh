@@ -3,14 +3,15 @@
 # drives it with xdotool and records each session with ffmpeg into <out>/<session>.mp4,
 # plus a screenshot per step in <out>/shots and step times in <out>/<session>.marks.
 # Usage: scripts/promo/record.sh <path-to-tympanicz-binary> [out-dir]
-# Needs: Xvfb, xdotool, ffmpeg, python3 with Pillow.
+# Needs: Xvfb, xdotool, ffmpeg, python3 with Pillow. Env: SCENES (scene file), SCALE (UI scale),
+# CONF_EXTRA (extra lines for the app config of the next session).
 set -euo pipefail
 APP=$(realpath "$1")
 OUT=$(realpath -m "${2:-promo-out}")
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT/shots"
 export HOME="$OUT/home" XDG_CONFIG_HOME="$OUT/home/.config" XDG_DATA_HOME="$OUT/home/.local/share"
-export DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=1.5   # big UI reads well when scaled down
+export DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=${SCALE:-1.5}   # big UI reads well when scaled down
 THEMES="$XDG_DATA_HOME/tympanicz/Tympanicz/themes"
 BUILTIN=":/qt/qml/Tympanicz/themes"
 PORT=13378
@@ -49,11 +50,17 @@ path=$2
 
 [library]
 last=lib-books
+${CONF_EXTRA:-}
 EOF
   shift 4
-  "$APP" -qwindowgeometry "$((W * 2 / 3))x$((H * 2 / 3))+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
+  local geo; geo=$(awk -v w="$W" -v h="$H" -v s="$QT_SCALE_FACTOR" 'BEGIN { printf "%dx%d", w / s, h / s }')
+  "$APP" -qwindowgeometry "$geo+0+0" "$@" > "$OUT/$SESSION.log" 2>&1 &
   APP_PID=$!
-  sleep 5   # login, shelves, covers and palette generation
+  sleep 4
+  # Tokens live in the keychain now, which this headless display lacks: press "Sign in" on the
+  # login card (server and user are prefilled; the demo server takes any password).
+  click $((W / 2)) "$(awk -v h="$H" -v s="$QT_SCALE_FACTOR" 'BEGIN { printf "%d", h / 2 + 158 * s }')"
+  sleep 4   # shelves, covers and palette generation
   ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size "${W}x${H}" -i :99+0,0 \
     -c:v libx264 -preset ultrafast -crf 14 -pix_fmt yuv420p "$OUT/$SESSION.mp4" &
   REC_PID=$!

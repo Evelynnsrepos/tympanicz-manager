@@ -105,7 +105,7 @@ Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Theme.spacing
-            Text { Layout.fillWidth: true; text: dlg.meta.title || ""; color: Theme.text; font.pixelSize: Theme.fontSize * 1.6; font.bold: true; wrapMode: Text.Wrap }
+            Heading { Layout.fillWidth: true; text: dlg.meta.title || ""; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 3 }
             Text { Layout.fillWidth: true; text: dlg.meta.authorName || dlg.meta.author || ""; color: Theme.accent; wrapMode: Text.Wrap }
             Text {
                 Layout.fillWidth: true

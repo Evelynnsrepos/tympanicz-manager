@@ -52,6 +52,7 @@ class ThemeEngine : public QObject
     Q_PROPERTY(int radiusLarge READ radiusLarge NOTIFY changed)   // bubble tiles, big cover art
     Q_PROPERTY(int spacing READ spacing NOTIFY changed)
     Q_PROPERTY(QString fontFamily READ fontFamily NOTIFY changed)
+    Q_PROPERTY(QString displayFamily READ displayFamily NOTIFY changed)   // headings, taskbar; falls back to fontFamily
     Q_PROPERTY(int fontSize READ fontSize NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)   // last image/save message
 
@@ -105,6 +106,7 @@ public:
     int radiusLarge() const;
     int spacing() const;
     QString fontFamily() const;
+    QString displayFamily() const;
     int fontSize() const;
     QString status() const { return m_status; }
 

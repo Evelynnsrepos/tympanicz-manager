@@ -30,7 +30,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: home.shelves.length === 0 && home.suggested.length === 0
-        text: Abs.online ? qsTr("Nothing here yet – pick a library on the left.") : qsTr("Offline. Your downloads are in Downloads.")
+        text: Abs.online ? qsTr("Nothing here yet – pick a library in Library.") : qsTr("Offline. Your downloads are in Downloads.")
         color: Theme.textMuted
     }
 
@@ -40,16 +40,36 @@ Item {
     Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
     Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
 
+    // Greeting stays put above the shelves (a ListView header that changes height scrolls the view).
+    Column {
+        id: greeting
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        Heading {
+            level: 1
+            readonly property int hour: new Date().getHours()
+            text: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
+        }
+        Heading {
+            level: 3
+            bottomPadding: Theme.spacing * 1.5
+            text: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
+        }
+    }
+
     ListView {
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; top: greeting.bottom; bottom: parent.bottom }
         clip: true
         spacing: Theme.spacing * 2
+        property bool scrolled: false
+        onMovementStarted: scrolled = true
         header: Column {
             width: ListView.view.width
             visible: home.suggested.length > 0
             height: visible ? implicitHeight + Theme.spacing * 2 : 0
+            // A header that grows after load would otherwise push it above the top of the view.
+            onHeightChanged: if (!ListView.view.scrolled) ListView.view.positionViewAtBeginning()
             spacing: Theme.spacing
-            Text { text: qsTr("Suggested for you"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            Heading { text: qsTr("Suggested for you") }
             ListView {
                 width: parent.width
                 height: 250
@@ -74,7 +94,7 @@ Item {
             required property var modelData
             width: ListView.view.width
             spacing: Theme.spacing
-            Text { text: shelf.modelData.label; color: Theme.text; font.pixelSize: Theme.fontSize * 1.3; font.bold: true }
+            Heading { text: shelf.modelData.label }
             ListView {
                 width: parent.width
                 height: 250

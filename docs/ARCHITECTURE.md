@@ -45,8 +45,8 @@ QML:
 | Folder | Contents |
 |---|---|
 | `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
-| `qml/desktop/` | Desktop shell: sidebar, library grid, now playing panel, mini player |
-| `qml/mobile/` | Mobile shell: bottom nav, full-screen player, swipe gestures |
+| `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right), now playing panel, player bar |
+| `qml/mobile/` | Mobile shell: tall top navigation, full-screen player, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, home, library, downloads, settings |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
@@ -92,8 +92,11 @@ effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow
          waves, discCover, wavyProgress, glow (0..1),
 shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
-font: family, size
+font: family, display (titles and taskbar; defaults to family), size
 ```
+
+Bundled fonts (SIL OFL, `fonts/`): Antonio and League Gothic, registered in `main.cpp` so every
+platform has them. App preference outside themes: `ui/taskbarRight` (QSettings, `App.taskbarRight`).
 
 What the design tokens mean and how screens use them: [design-language.md](design-language.md).
 

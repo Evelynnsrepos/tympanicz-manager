@@ -23,7 +23,7 @@ ScrollView {
         Column {
             anchors.centerIn: parent
             spacing: 4
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.value; color: Theme.accent; font.pixelSize: Theme.fontSize * 1.8; font.bold: true }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.value; color: Theme.accent; font.family: Theme.displayFamily; font.pixelSize: Theme.fontSize * 2.6 }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.label; color: Theme.textMuted }
         }
     }
@@ -32,7 +32,7 @@ ScrollView {
         width: page.availableWidth
         spacing: Theme.spacing * 2
 
-        Text { text: qsTr("Listening stats"); color: Theme.text; font.pixelSize: Theme.fontSize * 1.5; font.bold: true }
+        Heading { level: 1; text: qsTr("Listening stats") }
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing * 2
@@ -41,7 +41,7 @@ ScrollView {
             Tile { label: qsTr("Day streak"); value: String(page.s.streakDays || 0) }
         }
 
-        Text { text: qsTr("Last 7 days"); color: Theme.text; font.bold: true }
+        Heading { text: qsTr("Last 7 days") }
         Row {
             id: chart
             Layout.fillWidth: true
@@ -72,7 +72,7 @@ ScrollView {
             }
         }
 
-        Text { text: qsTr("Most listened"); color: Theme.text; font.bold: true }
+        Heading { text: qsTr("Most listened") }
         Repeater {
             model: page.s.top || []
             RowLayout {
