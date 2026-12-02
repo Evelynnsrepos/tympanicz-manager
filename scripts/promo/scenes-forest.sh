@@ -9,8 +9,9 @@ start_session forest-desktop "$BUILTIN/forest.json" 1600 1000
 mark home; pause 2; shot home
 click $BAR_X $LIBRARY_Y; mark library; pause 1.5; shot library
 click 230 420; mark item; pause 1.5; shot item
-xdotool key Escape; pause 0.5
-hover 230 420; pause 0.8; click 290 480; mark play; pause 2; shot playing
+click 534 507; mark play; pause 2; shot playing
+click 158 935; mark nowplaying; pause 2.5; shot nowplaying
+xdotool key Escape; pause 1
 click $BAR_X $STATS_Y; mark stats; pause 1.5; shot stats
 click $BAR_X $SETTINGS_Y; mark settings; pause 1.5; shot settings
 end_session
