@@ -13,7 +13,8 @@ Popup {
     height: compact ? parent.height : Math.min(parent.height - 40, 680)
     modal: true
     padding: Theme.spacing * 3
-    background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
+    // Full screen on phones: opaque so the page underneath doesn't show through translucent surfaces.
+    background: Rectangle { radius: Theme.radius; color: pop.compact ? Theme.background : Theme.surface; border.color: Theme.border }
 
     readonly property var speeds: [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
     readonly property var sleepMinutes: [5, 10, 15, 30, 45, 60, 90]
@@ -75,6 +76,8 @@ Popup {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // On phones the single grid column would otherwise grow to the widest child.
+            Layout.maximumWidth: pop.compact ? pop.availableWidth : Number.POSITIVE_INFINITY
             spacing: Theme.spacing
 
             Text { text: qsTr("Speed: %1×").arg(Player.rate.toFixed(2)); color: Theme.text; font.bold: true }
@@ -114,14 +117,15 @@ Popup {
                 Seekbar { Layout.fillWidth: true; from: 0; to: 1; value: Player.volume; onMoved: Player.volume = value }
             }
 
-            RowLayout {
+            Flow {
                 Layout.topMargin: Theme.spacing
+                Layout.fillWidth: true
+                spacing: Theme.spacing / 2
                 TButton { text: qsTr("Chapters"); primary: lists.currentIndex === 0; onClicked: lists.currentIndex = 0 }
                 TButton { text: qsTr("Bookmarks"); primary: lists.currentIndex === 1; onClicked: lists.currentIndex = 1 }
                 TButton { text: qsTr("Queue"); primary: lists.currentIndex === 2; onClicked: lists.currentIndex = 2 }
                 TButton { text: qsTr("Trims"); primary: lists.currentIndex === 3; onClicked: lists.currentIndex = 3 }
                 TButton { text: qsTr("Lyrics"); primary: lists.currentIndex === 4; onClicked: lists.currentIndex = 4 }
-                Item { Layout.fillWidth: true }
                 TButton {
                     text: qsTr("+ Bookmark")
                     enabled: Abs.online
