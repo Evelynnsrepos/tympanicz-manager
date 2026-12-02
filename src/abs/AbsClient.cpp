@@ -9,12 +9,17 @@
 #include <QSettings>
 #include <QSysInfo>
 #include <algorithm>
+#include <utility>
 
 namespace {
 // Keychain entry for one server login.
 QString secretKey(const QString &server, const QString &username)
 {
     return "abs:" + server + '|' + username;
+}
+QString refreshKey(const QString &server, const QString &username)
+{
+    return "absrefresh:" + server + '|' + username;
 }
 
 // Older builds kept tokens in QSettings. Move them into the keychain once, then drop them.
@@ -50,7 +55,7 @@ QString progressKey(const QString &itemId, const QString &episodeId)
 AbsClient::AbsClient(QObject *parent) : QObject(parent) {}
 
 void AbsClient::request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
-                        Handler onOk, ErrorHandler onError)
+                        Handler onOk, ErrorHandler onError, bool retry)
 {
     QNetworkRequest req(QUrl(m_server + path));
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -78,10 +83,48 @@ void AbsClient::request(const QByteArray &verb, const QString &path, const QJson
         if (status == 0)
             setOnline(false);
         const QString msg = data.isEmpty() ? reply->errorString() : QString::fromUtf8(data).left(200);
+        if (status == 401 && retry && !m_refresh.isEmpty() && path != "/login") {
+            refreshSession([=](int refreshStatus) {
+                if (refreshStatus == 200)
+                    request(verb, path, body, onOk, onError, false);
+                else if (onError)   // 0 = server unreachable: stay signed in and offline
+                    onError(refreshStatus == 0 ? 0 : 401, msg);
+            });
+            return;
+        }
         if (onError)
             onError(status, msg);
         else
             setError(msg);
+    });
+}
+
+void AbsClient::refreshSession(std::function<void(int status)> done)
+{
+    m_refreshWaiters.append(std::move(done));
+    if (m_refreshWaiters.size() > 1)
+        return;   // one refresh at a time; the others wait for its result
+    QNetworkRequest req(QUrl(m_server + "/auth/refresh"));
+    req.setRawHeader("x-refresh-token", m_refresh.toUtf8());
+    req.setRawHeader("x-return-tokens", "true");
+    req.setTransferTimeout(20000);
+    QNetworkReply *reply = m_net.post(req, QByteArray());
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const QVariantMap user = QJsonDocument::fromJson(reply->readAll()).object().value("user").toObject().toVariantMap();
+        const bool ok = reply->error() == QNetworkReply::NoError && !user.value("accessToken").toString().isEmpty();
+        const int status = ok ? 200 : reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == 0)
+            setOnline(false);
+        if (ok) {
+            m_token = user.value("accessToken").toString();
+            if (!user.value("refreshToken").toString().isEmpty())
+                m_refresh = user.value("refreshToken").toString();
+            saveSession();
+        }
+        const auto waiters = std::exchange(m_refreshWaiters, {});
+        for (const auto &w : waiters)
+            w(status);
     });
 }
 
@@ -93,9 +136,10 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
     if (!url.startsWith("http"))
         url.prepend("https://");
     // Keep the current account usable if this login (e.g. adding a second account) fails.
-    const QString prevServer = m_server, prevUser = m_username, prevToken = m_token;
+    const QString prevServer = m_server, prevUser = m_username, prevToken = m_token, prevRefresh = m_refresh;
     m_server = url;
     m_token.clear();
+    m_refresh.clear();
     setError({});
 
     const QJsonObject body{{"username", username}, {"password", password}};
@@ -103,7 +147,7 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
         m_username = username;
         applyUser(doc.object().value("user").toObject().toVariantMap());
         if (m_token.isEmpty()) {
-            m_server = prevServer; m_username = prevUser; m_token = prevToken;
+            m_server = prevServer; m_username = prevUser; m_token = prevToken; m_refresh = prevRefresh;
             setError(tr("Server did not return a token"));
             return;
         }
@@ -112,7 +156,7 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
         emit sessionChanged();
         fetchLibraries();
     }, [=](int status, const QString &msg) {
-        m_server = prevServer; m_username = prevUser; m_token = prevToken;
+        m_server = prevServer; m_username = prevUser; m_token = prevToken; m_refresh = prevRefresh;
         setError(status == 401 ? tr("Wrong username or password")
                  : status == 0 ? tr("Could not reach %1").arg(url) : msg);
     });
@@ -125,6 +169,7 @@ void AbsClient::restoreSession()
     m_server = s.value("abs/server").toString();
     m_username = s.value("abs/username").toString();
     m_token = m_server.isEmpty() ? QString() : SecretStore::read(secretKey(m_server, m_username));
+    m_refresh = m_server.isEmpty() ? QString() : SecretStore::read(refreshKey(m_server, m_username));
     authorize();
 }
 
@@ -148,6 +193,7 @@ void AbsClient::switchAccount(int index)
     m_server = a.value("server").toString();
     m_username = a.value("username").toString();
     m_token = SecretStore::read(secretKey(m_server, m_username));
+    m_refresh = SecretStore::read(refreshKey(m_server, m_username));
     m_libraries.clear();
     m_progress.clear();
     m_bookmarks.clear();
@@ -183,6 +229,7 @@ void AbsClient::logout()
     });
     s.setValue("abs/accounts", list);
     m_token.clear();
+    m_refresh.clear();
     m_libraries.clear();
     m_progress.clear();
     m_bookmarks.clear();
@@ -195,10 +242,15 @@ void AbsClient::logout()
 
 void AbsClient::forgetAll()
 {
-    for (const QVariant &v : QSettings().value("abs/accounts").toList())
-        SecretStore::remove(secretKey(v.toMap().value("server").toString(), v.toMap().value("username").toString()));
+    for (const QVariant &v : QSettings().value("abs/accounts").toList()) {
+        const QString server = v.toMap().value("server").toString(), user = v.toMap().value("username").toString();
+        SecretStore::remove(secretKey(server, user));
+        SecretStore::remove(refreshKey(server, user));
+    }
     SecretStore::remove(secretKey(m_server, m_username));
+    SecretStore::remove(refreshKey(m_server, m_username));
     m_token.clear();
+    m_refresh.clear();
     emit sessionChanged();
 }
 
@@ -207,6 +259,8 @@ void AbsClient::applyUser(const QVariantMap &user)
     const QString access = user.value("accessToken").toString();
     if (!access.isEmpty() || !user.value("token").toString().isEmpty())
         m_token = access.isEmpty() ? user.value("token").toString() : access;
+    if (!user.value("refreshToken").toString().isEmpty())
+        m_refresh = user.value("refreshToken").toString();
     if (user.contains("username"))
         m_username = user.value("username").toString();
     m_bookmarks = user.value("bookmarks").toList();
@@ -372,6 +426,7 @@ void AbsClient::saveSession() const
     s.setValue("abs/username", m_username);
     // Empty token (logout) deletes the keychain entry.
     SecretStore::write(secretKey(m_server, m_username), m_token);
+    SecretStore::write(refreshKey(m_server, m_username), m_token.isEmpty() ? QString() : m_refresh);
     if (m_token.isEmpty())
         return;
     QVariantList list = s.value("abs/accounts").toList();

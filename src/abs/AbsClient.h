@@ -106,8 +106,12 @@ signals:
 private:
     using Handler = std::function<void(const QJsonDocument &doc)>;
     using ErrorHandler = std::function<void(int status, const QString &message)>;
+    // A 401 first tries the refresh token once, then repeats the call (retry = false on the repeat).
     void request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
-                 Handler onOk, ErrorHandler onError = {});
+                 Handler onOk, ErrorHandler onError = {}, bool retry = true);
+    // Audiobookshelf 2.26+ access tokens expire; trade the refresh token for new ones.
+    // done gets 200 (new tokens), 0 (server unreachable) or the server's error status.
+    void refreshSession(std::function<void(int status)> done);
     void applyUser(const QVariantMap &user);
     void authorize();
     void setError(const QString &e);
@@ -116,6 +120,8 @@ private:
 
     QNetworkAccessManager m_net;
     QString m_server, m_username, m_token, m_error;
+    QString m_refresh;                                   // empty on servers older than 2.26
+    QList<std::function<void(int)>> m_refreshWaiters;    // calls waiting on a refresh in flight
     QVariantList m_libraries, m_bookmarks, m_playlists;
     QVariantMap m_stats;
     QHash<QString, QVariantMap> m_progress;   // key: itemId or itemId/episodeId
