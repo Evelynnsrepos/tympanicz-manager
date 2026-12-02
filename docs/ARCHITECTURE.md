@@ -34,7 +34,7 @@ Arrows point down only. A lower module never includes a higher one.
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
-| player | `src/player/` | `PlayerEngine` (two-deck playback), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (a second engine so music plays beside spoken word, per-kind volume, ducking), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position | step 4 |
@@ -62,6 +62,12 @@ One deck plays; the other is idle until a transition is needed.
 - **Crossfade / gapless between tracks** uses the same deck swap.
 - **Sleep timer** fades the active deck's volume, then pauses.
 - **Speed** is `QMediaPlayer::setPlaybackRate`, stored per item.
+- **Two channels.** The app runs two `PlayerEngine`s. `ChannelMixer` sends each item to the
+  engine that already holds its kind (music: `yt:`, `nd:`, ABS `mediaType` music; everything else is
+  spoken word), else to a free one. The main engine drives the big player UI, tray, MPRIS and media
+  keys; the second shows as the `SideChannel` strip. Each kind keeps its own volume; music ducks to
+  `mixer/duckLevel` while spoken word or read-aloud plays. The queue follows the engine that
+  played its current entry; an item played directly on the other channel leaves the queue alone.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
   own mixing. The deck interface stays the same so callers don't change.

@@ -42,6 +42,8 @@ Item {
                 YouTubePage {}
             }
 
+            SideChannel { Layout.fillWidth: true }
+
             PlayerBar {
                 Layout.fillWidth: true
                 visible: Player.loaded

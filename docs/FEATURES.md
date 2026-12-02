@@ -51,7 +51,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 ## Step 4: Replace Spotify and Audible
 - [x] EPUB reader: themed, chapters, font size, position remembered, progress % sent to the server
 - [x] PDF and other ebook formats open in the system viewer
-- [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, pauses music)
+- [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, ducks music)
+- [x] Music alongside an audiobook, podcast or read-aloud: two channels, own volume each, music ducks under speech
 - [x] Turn any EPUB into an offline audiobook (system voice or local Piper neural voice, AAC with chapters, appears in Downloads)
 - [ ] Live read-aloud with Piper voices; Piper bundled in the Flatpak
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
