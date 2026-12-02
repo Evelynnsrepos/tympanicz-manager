@@ -1,0 +1,73 @@
+// SyncClient: connects the local profile to the user's self-hosted tympanicz-sync server.
+// Link (upload this profile, keep its id), sign in from another device, two-way sync of
+// LocalDocs every few minutes, server-side export and account deletion.
+#pragma once
+
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QObject>
+#include <QTimer>
+#include <functional>
+
+class Profile;
+
+class SyncClient : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool linked READ linked NOTIFY linkedChanged)
+    Q_PROPERTY(QString server READ server NOTIFY linkedChanged)
+    Q_PROPERTY(QString username READ username NOTIFY linkedChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(QString lastSync READ lastSync NOTIFY statusChanged)
+
+public:
+    explicit SyncClient(Profile *profile, QObject *parent = nullptr);
+
+    bool linked() const { return !m_token.isEmpty(); }
+    QString server() const { return m_server; }
+    QString username() const { return m_username; }
+    bool busy() const { return m_busy; }
+    QString status() const { return m_status; }
+    QString lastSync() const { return m_lastSync; }
+
+    // First device: create the account on the server from this profile (needs an invite).
+    Q_INVOKABLE void linkProfile(const QString &server, const QString &invite, const QString &username,
+                                 const QString &password);
+    // Other devices: sign in; server data wins on the first sync.
+    Q_INVOKABLE void signIn(const QString &server, const QString &username, const QString &password);
+    Q_INVOKABLE void syncNow();
+    Q_INVOKABLE void unlink();                                  // sign out; local data stays
+    Q_INVOKABLE void exportServerData(const QUrl &file);
+    Q_INVOKABLE void deleteServerAccount(const QString &password);
+    void forgetSecrets();                                       // for "delete all my data"
+
+    // https always; plain http only for localhost and LAN addresses.
+    static bool acceptableUrl(const QString &url);
+
+signals:
+    void linkedChanged();
+    void busyChanged();
+    void statusChanged();
+    void applied(const QStringList &keys);   // documents written from the server
+
+private:
+    using Done = std::function<void(int status, const QJsonObject &body)>;
+    void call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done);
+    void adopt(const QString &server, const QJsonObject &reply, bool firstSyncFromServer);
+    void pullThenPush();
+    void push(QSet<QString> changed);
+    void loadState();
+    void saveState() const;
+    void setStatus(const QString &s);
+    void setBusy(bool b);
+
+    Profile *m_profile;
+    QNetworkAccessManager m_net;
+    QTimer m_timer;
+    QString m_server, m_username, m_token, m_status, m_lastSync;
+    bool m_busy = false;
+    bool m_serverWins = false;             // first sync after signIn
+    qint64 m_since = 0;                    // server "changed" stamp of the last pull
+    QJsonObject m_known;                   // key -> {fp, at}: what we last synced
+};
