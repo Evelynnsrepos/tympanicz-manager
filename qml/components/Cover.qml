@@ -1,5 +1,7 @@
-// Cover: rounded cover art with a placeholder initial while loading or when missing.
+// Cover: cover art clipped to the rounded shape (radius; a circle when radius = width / 2),
+// with a placeholder initial while loading or when missing.
 import QtQuick
+import QtQuick.Effects
 
 Rectangle {
     id: root
@@ -7,7 +9,6 @@ Rectangle {
     property string fallbackText: ""
     radius: Theme.radiusSmall
     color: Theme.surfaceAlt
-    clip: true
 
     Text {
         anchors.centerIn: parent
@@ -20,9 +21,27 @@ Rectangle {
         id: img
         anchors.fill: parent
         source: root.source
+        visible: false
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true
         sourceSize.width: 400
+    }
+    // clip only cuts rectangles, so the rounded corners come from a mask.
+    Item {
+        id: mask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        Rectangle { anchors.fill: parent; radius: root.radius; color: "black" }
+    }
+    MultiEffect {
+        anchors.fill: parent
+        source: img
+        visible: img.status === Image.Ready
+        maskEnabled: true
+        maskSource: mask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
     }
 }

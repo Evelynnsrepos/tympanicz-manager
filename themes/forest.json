@@ -1,0 +1,50 @@
+{
+  "name": "Forest",
+  "mode": "dark",
+  "followSystem": false,
+  "colors": {
+    "background": "#1d3a22",
+    "surface": "#24472b",
+    "surfaceAlt": "#2d5636",
+    "text": "#e8fff0",
+    "textMuted": "#9fcbb0",
+    "accent": "#adfcc4",
+    "accentText": "#16301b",
+    "accentAlt": "#ff5fbf",
+    "border": "#3d6d48",
+    "tile": "#4f8259",
+    "waveDeep": "#2f8f5e",
+    "waveMid": "#33c283",
+    "waveLight": "#adfcc4"
+  },
+  "gradient": [
+    "#12f01e",
+    "#33ff99",
+    "#ff5fbf",
+    "#33c283",
+    "#2e7a50",
+    "#1d3a22"
+  ],
+  "effects": {
+    "windowOpacity": 0.9,
+    "surfaceOpacity": 0.78,
+    "blurRadius": 24,
+    "shadow": false,
+    "waves": true,
+    "discCover": true,
+    "wavyProgress": true,
+    "glow": 0.55
+  },
+  "shape": {
+    "radius": 18,
+    "radiusSmall": 12,
+    "radiusLarge": 28
+  },
+  "spacing": {
+    "unit": 10
+  },
+  "font": {
+    "family": "Inter",
+    "size": 15
+  }
+}

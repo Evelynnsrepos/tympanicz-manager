@@ -24,6 +24,8 @@ Item {
             id: art
             width: parent.width
             height: width
+            radius: Theme.radiusLarge
+            color: Theme.tile
             source: card.cover
             fallbackText: card.title
             scale: mouse.containsMouse ? 1.03 : 1
