@@ -1,0 +1,111 @@
+// SyncSettings: settings section for the user's own tympanicz-sync server: link this profile
+// or sign in, sync status, export or delete the server account, sign out.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import Tympanicz
+
+ColumnLayout {
+    id: root
+    spacing: Theme.spacing
+
+    component Note: Text { color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+
+    // Not linked: link (first device) or sign in (other devices).
+    ColumnLayout {
+        visible: !AccountSync.linked
+        spacing: Theme.spacing
+        Layout.fillWidth: true
+
+        Note {
+            text: qsTr("Sync your settings, themes, trims, playback speeds and reading positions between devices through a server you run yourself. Logins, downloads and listening progress are not uploaded (progress already syncs through Audiobookshelf).")
+        }
+        TField { id: serverField; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
+        TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }
+        TField { id: passField; placeholderText: qsTr("Password (10+ characters)"); echoMode: TextInput.Password; Layout.fillWidth: true }
+        TField { id: inviteField; placeholderText: qsTr("Invite code (only to link a new account)"); Layout.fillWidth: true }
+        RowLayout {
+            spacing: Theme.spacing
+            TButton {
+                text: qsTr("Link this profile")
+                primary: true
+                enabled: !AccountSync.busy && inviteField.text.length > 0
+                onClicked: consentDialog.open()
+            }
+            TButton {
+                text: qsTr("Sign in to existing account")
+                enabled: !AccountSync.busy
+                onClicked: AccountSync.signIn(serverField.text, userField.text, passField.text)
+            }
+        }
+    }
+
+    // Linked.
+    ColumnLayout {
+        visible: AccountSync.linked
+        spacing: Theme.spacing
+        Layout.fillWidth: true
+
+        Text {
+            text: qsTr("Synced as %1 on %2").arg(AccountSync.username).arg(AccountSync.server)
+            color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true
+        }
+        Note { visible: AccountSync.lastSync.length > 0; text: qsTr("Last sync: %1").arg(AccountSync.lastSync) }
+        Flow {
+            Layout.fillWidth: true
+            spacing: Theme.spacing
+            TButton { text: qsTr("Sync now"); enabled: !AccountSync.busy; onClicked: AccountSync.syncNow() }
+            TButton { text: qsTr("Export server data…"); onClicked: serverExportDialog.open() }
+            TButton { text: qsTr("Sign out"); onClicked: AccountSync.unlink() }
+            TButton { text: qsTr("Delete account on server…"); onClicked: deleteServerDialog.open() }
+        }
+    }
+
+    Note { visible: AccountSync.status.length > 0; text: AccountSync.status }
+
+    Dialog {
+        id: consentDialog
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Upload this profile?")
+        standardButtons: Dialog.Cancel | Dialog.Ok
+        palette.window: Theme.surface
+        palette.windowText: Theme.text
+        Text {
+            width: 380
+            wrapMode: Text.Wrap
+            color: Theme.text
+            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, trims, playback speeds, audio cleanup choices, skip and crossfade settings, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
+        }
+        onAccepted: AccountSync.linkProfile(serverField.text, inviteField.text, userField.text, passField.text)
+    }
+    FileDialog {
+        id: serverExportDialog
+        title: qsTr("Export server data")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: [qsTr("JSON (*.json)")]
+        onAccepted: AccountSync.exportServerData(selectedFile)
+    }
+    Dialog {
+        id: deleteServerDialog
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Delete your account on the server?")
+        standardButtons: Dialog.Cancel | Dialog.Yes
+        palette.window: Theme.surface
+        palette.windowText: Theme.text
+        ColumnLayout {
+            width: 380
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Theme.text
+                text: qsTr("Everything stored for you on %1 is deleted right away. Data on this device stays. Enter your password to confirm.").arg(AccountSync.server)
+            }
+            TField { id: deletePass; echoMode: TextInput.Password; Layout.fillWidth: true }
+        }
+        onAccepted: { AccountSync.deleteServerAccount(deletePass.text); deletePass.text = "" }
+    }
+}

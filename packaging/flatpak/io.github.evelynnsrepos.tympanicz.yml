@@ -19,9 +19,17 @@ finish-args:
   - --filesystem=xdg-config/kdeglobals:ro
   # Read-aloud for ebooks through the host speech-dispatcher
   - --filesystem=xdg-run/speech-dispatcher:ro
+  # Store logins in the desktop keychain (GNOME Keyring / KWallet; the portal is used when present)
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.kde.kwalletd5
 modules:
   - name: tympanicz
     buildsystem: cmake-ninja
+    build-options:
+      # CMake fetches QtKeychain from GitHub at configure time
+      build-args:
+        - --share=network
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
     sources:

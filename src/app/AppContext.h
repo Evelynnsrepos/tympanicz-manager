@@ -19,6 +19,8 @@ class EbookReader;
 class YouTubeSource;
 class ReadAloud;
 class AudiobookMaker;
+class Profile;
+class SyncClient;
 
 class AppContext : public QObject
 {
@@ -36,6 +38,8 @@ public:
     Q_INVOKABLE void nextInQueue();
     Q_INVOKABLE void previousInQueue();
     Q_INVOKABLE QString formatTime(double seconds) const;
+    // GDPR erase: stops playback, removes saved logins and all local data, then quits.
+    Q_INVOKABLE void deleteAllData();
 
 signals:
     void addingAccountChanged();
@@ -59,6 +63,8 @@ private:
     YouTubeSource *m_youtube;
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;
+    Profile *m_profile;
+    SyncClient *m_accountSync;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };
