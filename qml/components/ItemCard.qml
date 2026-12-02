@@ -31,25 +31,33 @@ Item {
             scale: mouse.containsMouse ? 1.03 : 1
             Behavior on scale { NumberAnimation { duration: 120 } }
 
+            // Progress: a pill inset from the rounded corners so it never spills past them.
             Rectangle {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                          leftMargin: art.radius * 0.7; rightMargin: art.radius * 0.7; bottomMargin: Theme.spacing * 0.8 }
                 height: 4
-                color: Theme.border
+                radius: 2
+                color: Qt.rgba(0, 0, 0, 0.35)
                 visible: card.progress > 0
-                Rectangle { width: parent.width * Math.min(1, card.progress); height: parent.height; color: Theme.accent }
+                Rectangle {
+                    width: Math.max(height, parent.width * Math.min(1, card.progress))
+                    height: parent.height
+                    radius: 2
+                    color: Theme.accent
+                }
             }
             Rectangle {
                 visible: card.downloaded
                 anchors { top: parent.top; right: parent.right; margins: Theme.spacing / 2 }
                 width: 22; height: 22; radius: 11
                 color: Theme.accent
-                Text { anchors.centerIn: parent; text: "↓"; color: Theme.accentText; font.bold: true }
+                Icon { anchors.centerIn: parent; name: "download"; size: 13; color: Theme.accentText }
             }
             IconButton {
                 anchors { right: parent.right; bottom: parent.bottom; margins: Theme.spacing }
                 visible: mouse.containsMouse || hovered
                 big: true
-                glyph: "▶"
+                iconName: "play"
                 onClicked: card.playClicked()
             }
         }

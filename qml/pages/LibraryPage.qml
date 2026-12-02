@@ -64,17 +64,17 @@ Item {
             }
             TButton {
                 visible: Library.groupValue.length > 0
-                text: "← " + Library.groupValue
+                iconName: "arrow-left"; text: Library.groupValue
                 onClicked: Library.groupValue = ""
             }
             TButton {
                 visible: !groupGrid.visible && Library.count > 0
-                text: Library.groupValue.length > 0 ? qsTr("▶ Play all") : qsTr("▶ Play all")
+                iconName: "play"; text: qsTr("Play all")
                 onClicked: App.playList(Library.entries(), 0)
             }
             TButton {
                 visible: !groupGrid.visible && Library.count > 1
-                text: qsTr("⤮ Shuffle")
+                iconName: "shuffle"; text: qsTr("Shuffle")
                 onClicked: { Queue.shuffle = false; App.playList(Library.entries(), Math.floor(Math.random() * Library.count)); Queue.shuffle = true }
             }
             Item { Layout.fillWidth: true }

@@ -59,7 +59,7 @@ Item {
                             elide: Text.ElideRight
                         }
                     }
-                    IconButton { glyph: "▶"; tip: qsTr("Play"); onClicked: App.playItem(modelData.itemId, modelData.episodeId || "") }
+                    IconButton { iconName: "play"; tip: qsTr("Play"); onClicked: App.playItem(modelData.itemId, modelData.episodeId || "") }
                     TButton { text: qsTr("Remove"); onClicked: Downloads.remove(modelData.itemId, modelData.episodeId || "") }
                 }
             }

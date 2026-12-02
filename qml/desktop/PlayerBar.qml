@@ -1,4 +1,7 @@
-// PlayerBar: bottom mini player with cover, title/chapter, transport controls and seek bar.
+// PlayerBar: the desktop's floating player. Left: cover, title, chapter. Center: transport
+// (shuffle, previous, back, play, forward, next, repeat) over the seek bar with times.
+// Right: speed, sleep timer and the now-playing button. Previous/next step chapters in books
+// with chapters and tracks in the queue otherwise.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,26 +10,26 @@ import Tympanicz
 Rectangle {
     id: bar
     signal expand()
-    implicitHeight: 84
-    radius: Theme.radius
+    readonly property bool chaptered: Player.chapters.length > 1
+    implicitHeight: 96
+    radius: Theme.radiusLarge
     color: Theme.surface
-    border.color: Theme.border
 
+    // Left: what's playing.
     RowLayout {
-        anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacing * 1.5
-
+        anchors { left: parent.left; right: center.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacing * 1.2; rightMargin: Theme.spacing * 2 }
+        spacing: Theme.spacing * 1.2
         Cover {
             Layout.preferredWidth: 64
             Layout.preferredHeight: 64
+            radius: Theme.radius
             source: Player.cover
             fallbackText: Player.title
             MouseArea { anchors.fill: parent; onClicked: bar.expand(); cursorShape: Qt.PointingHandCursor }
         }
         ColumnLayout {
-            Layout.preferredWidth: 240
-            spacing: 2
+            Layout.fillWidth: true
+            spacing: 0
             Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.5 }
             Text {
                 Layout.fillWidth: true
@@ -35,24 +38,43 @@ Rectangle {
                 elide: Text.ElideRight
             }
         }
-        IconButton { glyph: "⤮"; tip: qsTr("Shuffle"); opacity: Queue.shuffle ? 1 : 0.45; onClicked: Queue.shuffle = !Queue.shuffle }
-        IconButton { glyph: "⇤"; tip: qsTr("Previous in queue"); onClicked: App.previousInQueue() }
-        IconButton { glyph: "⏮"; tip: qsTr("Previous chapter"); onClicked: Player.previousChapter() }
-        IconButton { glyph: "↺"; tip: qsTr("Back %1 s").arg(Player.skipBackSeconds); onClicked: Player.skipBack() }
-        IconButton { big: true; glyph: Player.playing ? "⏸" : "▶"; onClicked: Player.toggle() }
-        IconButton { glyph: "↻"; tip: qsTr("Forward %1 s").arg(Player.skipForwardSeconds); onClicked: Player.skipForward() }
-        IconButton { glyph: "⏭"; tip: qsTr("Next chapter"); onClicked: Player.nextChapter() }
-        IconButton { glyph: "⇥"; tip: qsTr("Next in queue"); onClicked: App.nextInQueue() }
-        IconButton {
-            glyph: Queue.repeat === "one" ? "🔂" : "🔁"
-            tip: Queue.repeat === "off" ? qsTr("Repeat: off") : Queue.repeat === "all" ? qsTr("Repeat: all") : qsTr("Repeat: one")
-            opacity: Queue.repeat === "off" ? 0.45 : 1
-            onClicked: Queue.cycleRepeat()
-        }
+    }
 
-        ColumnLayout {
+    // Center: transport and seek, centered on the bar.
+    ColumnLayout {
+        id: center
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter }
+        width: Math.min(460, bar.width * 0.42)
+        spacing: 0
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Theme.spacing * 0.6
+            IconButton { iconName: "shuffle"; toggle: true; active: Queue.shuffle; tip: qsTr("Shuffle"); onClicked: Queue.shuffle = !Queue.shuffle }
+            IconButton {
+                iconName: "skip-back"
+                tip: bar.chaptered ? qsTr("Previous chapter") : qsTr("Previous")
+                onClicked: bar.chaptered ? Player.previousChapter() : App.previousInQueue()
+            }
+            IconButton { iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(Player.skipBackSeconds); onClicked: Player.skipBack() }
+            IconButton { big: true; iconName: Player.playing ? "pause" : "play"; tip: Player.playing ? qsTr("Pause") : qsTr("Play"); onClicked: Player.toggle() }
+            IconButton { iconName: "rotate-cw"; tip: qsTr("Forward %1 s").arg(Player.skipForwardSeconds); onClicked: Player.skipForward() }
+            IconButton {
+                iconName: "skip-forward"
+                tip: bar.chaptered ? qsTr("Next chapter") : qsTr("Next")
+                onClicked: bar.chaptered ? Player.nextChapter() : App.nextInQueue()
+            }
+            IconButton {
+                iconName: Queue.repeat === "one" ? "repeat-1" : "repeat"
+                toggle: true
+                active: Queue.repeat !== "off"
+                tip: Queue.repeat === "off" ? qsTr("Repeat: off") : Queue.repeat === "all" ? qsTr("Repeat: all") : qsTr("Repeat: one")
+                onClicked: Queue.cycleRepeat()
+            }
+        }
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 0
+            spacing: Theme.spacing
+            Text { text: App.formatTime(seek.value); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
             Seekbar {
                 id: seek
                 Layout.fillWidth: true
@@ -61,24 +83,39 @@ Rectangle {
                 value: pressed ? value : Player.position
                 onMoved: Player.seek(value)
             }
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: App.formatTime(seek.value); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
-                Item { Layout.fillWidth: true }
-                Text {
-                    text: Player.buffering ? qsTr("Loading…") : "-" + App.formatTime((Player.duration - seek.value) / Player.rate)
-                    color: Theme.textMuted
-                    font.pixelSize: Theme.fontSize * 0.8
-                }
+            Text {
+                text: Player.buffering ? qsTr("Loading…") : "-" + App.formatTime((Player.duration - seek.value) / Player.rate)
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSize * 0.8
             }
         }
-        TButton { text: Player.rate.toFixed(2).replace(/0$/, "") + "×"; onClicked: bar.expand() }
-        IconButton {
-            glyph: "☾"
-            tip: qsTr("Sleep timer")
+    }
+
+    // Right: speed, sleep, expand.
+    RowLayout {
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: Theme.spacing * 1.2 }
+        spacing: Theme.spacing * 0.4
+        AbstractButton {
+            id: speed
+            implicitWidth: speedText.implicitWidth + Theme.spacing * 1.6
+            implicitHeight: 30
+            hoverEnabled: true
             onClicked: bar.expand()
-            Rectangle { visible: Player.sleep.active; width: 8; height: 8; radius: 4; color: Theme.accent; anchors { top: parent.top; right: parent.right } }
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Playback speed")
+            contentItem: Text {
+                id: speedText
+                text: Player.rate.toFixed(2).replace(/0$/, "") + "x"
+                color: Math.abs(Player.rate - 1) > 0.01 ? Theme.accent : Theme.text
+                font.family: Theme.displayFamily
+                font.pixelSize: Theme.fontSize * 1.25
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle { radius: height / 2; color: "transparent"; border.color: speed.hovered ? Theme.accent : Theme.border }
         }
-        IconButton { glyph: "⌃"; tip: qsTr("Now playing"); onClicked: bar.expand() }
+        IconButton { iconName: "moon"; toggle: true; active: Player.sleep.active; tip: qsTr("Sleep timer"); onClicked: bar.expand() }
+        IconButton { iconName: "maximize-2"; tip: qsTr("Now playing"); onClicked: bar.expand() }
     }
 }

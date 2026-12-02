@@ -43,6 +43,8 @@ qt_add_qml_module(tympanicz
         qml/Main.qml
         qml/components/TButton.qml
         qml/components/IconButton.qml
+        qml/components/Icon.qml
+        qml/components/icons.js
         qml/components/TField.qml
         qml/components/Cover.qml
         qml/components/Seekbar.qml
@@ -79,9 +81,10 @@ qt_add_qml_module(tympanicz
         themes/system.json
         themes/glass.json
         themes/forest.json
-        fonts/Antonio-Regular.ttf
-        fonts/Antonio-Bold.ttf
-        fonts/LeagueGothic-Regular.ttf
+        fonts/SofiaSansExtraCondensed-Regular.ttf
+        fonts/SofiaSansExtraCondensed-SemiBold.ttf
+        fonts/SofiaSansExtraCondensed-Bold.ttf
+        fonts/LeagueGothicCondensed-Regular.ttf
         packaging/linux/io.github.evelynnsrepos.tympanicz.svg
 )
 
