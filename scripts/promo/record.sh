@@ -68,5 +68,5 @@ end_session() {
 }
 
 # --- sessions -------------------------------------------------------------------------------
-source "$HERE/scenes.sh"
+source "$HERE/${SCENES:-scenes.sh}"   # SCENES picks another scene file
 echo "done: $OUT"
