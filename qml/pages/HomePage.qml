@@ -40,27 +40,33 @@ Item {
     Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
     Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
 
+    // Greeting stays put above the shelves (a ListView header that changes height scrolls the view).
+    Column {
+        id: greeting
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        Heading {
+            level: 1
+            readonly property int hour: new Date().getHours()
+            text: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
+        }
+        Heading {
+            level: 3
+            bottomPadding: Theme.spacing * 1.5
+            text: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
+        }
+    }
+
     ListView {
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; top: greeting.bottom; bottom: parent.bottom }
         clip: true
         spacing: Theme.spacing * 2
         header: Column {
             width: ListView.view.width
-            height: implicitHeight + Theme.spacing * 2
+            visible: home.suggested.length > 0
+            height: visible ? implicitHeight + Theme.spacing * 2 : 0
             spacing: Theme.spacing
-            Heading {
-                level: 1
-                readonly property int hour: new Date().getHours()
-                text: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
-            }
-            Heading {
-                level: 3
-                bottomPadding: Theme.spacing
-                text: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
-            }
-            Heading { visible: home.suggested.length > 0; text: qsTr("Suggested for you") }
+            Heading { text: qsTr("Suggested for you") }
             ListView {
-                visible: home.suggested.length > 0
                 width: parent.width
                 height: 250
                 orientation: ListView.Horizontal

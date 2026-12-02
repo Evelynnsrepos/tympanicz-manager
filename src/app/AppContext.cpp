@@ -26,6 +26,8 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFont>
+#include <QGuiApplication>
 #include <QQmlContext>
 #include <QSettings>
 #include <QStandardPaths>
@@ -54,7 +56,19 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
         m_theme->load(fallback);
-    connect(m_theme, &ThemeEngine::changed, this, [this] { QSettings().setValue("theme/path", m_theme->path()); });
+    // Plain QML Text takes the application font, not the window's, so the theme font goes there too.
+    const auto applyFont = [this] {
+        QFont f = QGuiApplication::font();
+        if (!m_theme->fontFamily().isEmpty())
+            f.setFamily(m_theme->fontFamily());
+        f.setPixelSize(m_theme->fontSize());
+        QGuiApplication::setFont(f);
+    };
+    applyFont();
+    connect(m_theme, &ThemeEngine::changed, this, [this, applyFont] {
+        QSettings().setValue("theme/path", m_theme->path());
+        applyFont();
+    });
     // A theme picked or edited on another device shows up here without a restart.
     connect(m_accountSync, &SyncClient::applied, this, [this](const QStringList &keys) {
         for (const QString &k : keys)
