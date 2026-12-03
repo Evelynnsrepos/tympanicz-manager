@@ -12,7 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
-    src/core/SecretStore.h src/core/SecretStore.cpp
+    src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/account/Profile.h src/account/Profile.cpp
     src/account/LocalDocs.h src/account/LocalDocs.cpp
     src/account/SyncClient.h src/account/SyncClient.cpp
@@ -60,6 +60,7 @@ qt_add_qml_module(tympanicz
         qml/components/GlowEffect.qml
         qml/components/SideChannel.qml
         qml/pages/LoginPage.qml
+        qml/pages/SetupPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml

@@ -32,6 +32,8 @@ class AppContext : public QObject
     Q_PROPERTY(bool addingAccount MEMBER m_addingAccount NOTIFY addingAccountChanged)
     // Desktop taskbar docked on the right instead of the left. Saved in QSettings.
     Q_PROPERTY(bool taskbarRight READ taskbarRight WRITE setTaskbarRight NOTIFY taskbarRightChanged)
+    // False until the first-run setup (profile, Audiobookshelf, music server) is finished or skipped.
+    Q_PROPERTY(bool setupDone READ setupDone WRITE setSetupDone NOTIFY setupDoneChanged)
 public:
     explicit AppContext(QObject *parent = nullptr);
     void expose(QQmlContext *ctx);
@@ -45,6 +47,8 @@ public:
     Q_INVOKABLE QString formatTime(double seconds) const;
     bool taskbarRight() const;
     void setTaskbarRight(bool right);
+    bool setupDone() const;
+    void setSetupDone(bool done);
     // GDPR erase: stops playback, removes saved logins and all local data, then quits.
     Q_INVOKABLE void deleteAllData();
     // Save music-server songs (queue entries with "nd:" ids) for offline play.
@@ -53,6 +57,7 @@ public:
 signals:
     void addingAccountChanged();
     void taskbarRightChanged();
+    void setupDoneChanged();
 
 private:
     void playFromSession(const QVariantMap &session);
