@@ -1,5 +1,5 @@
 // SecretStore: small synchronous wrapper around the OS keychain (QtKeychain): libsecret/KWallet
-// on Linux, Credential Manager on Windows, Keychain on macOS/iOS, Keystore on Android.
+// on Linux, Credential Manager on Windows, Keychain on macOS/iOS. Android: the app-private settings (Keystore backend cannot hold long tokens).
 // Only secrets (tokens, passwords) go here; everything else stays in QSettings.
 #pragma once
 
