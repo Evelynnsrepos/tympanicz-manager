@@ -18,7 +18,7 @@ There is no tracking, no analytics, no ads and no crash reporting.
 | Data | Where | Why |
 |---|---|---|
 | Server address and username for each login | app settings | to reconnect |
-| Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain, Android Keystore) | to stay signed in without storing them in plain text |
+| Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain; on Android the app's private storage, excluded from cloud backup) | to stay signed in without storing them in plain text |
 | Settings, themes, background images, trims, playback speed | app settings and app data folder | your preferences |
 | Listening progress waiting to be uploaded | app data folder | offline progress sync |
 | Downloaded books, music and ebooks | app data folder | offline playback |
