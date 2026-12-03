@@ -1,5 +1,6 @@
-// Main window: themed backdrop (color or blurred image, translucent), then the login page or the app shell.
-// "--ui-test" shows the shell without a server (used by CI to catch QML errors).
+// Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
+// the login page or the app shell.
+// "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -18,6 +19,7 @@ ApplicationWindow {
     font.pixelSize: Theme.fontSize
 
     readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0
+    readonly property bool setupTest: Qt.application.arguments.indexOf("--setup-test") >= 0   // CI: load the setup page
 
     // Backdrop: solid color or background image (blurred + dimmed). Kept separate from the
     // content so windowOpacity makes only the backdrop see-through.
@@ -53,8 +55,11 @@ ApplicationWindow {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: (Abs.loggedIn && !App.addingAccount) || root.uiTest ? shell : login
+        // Shell also without Audiobookshelf when it was skipped in setup (no server saved yet).
+        sourceComponent: root.setupTest ? setup : root.uiTest ? shell : !App.setupDone ? setup
+                         : (Abs.loggedIn || Abs.serverUrl.length === 0) && !App.addingAccount ? shell : login
     }
+    Component { id: setup; SetupPage {} }
     Component { id: login; LoginPage {} }
     Component { id: shell; Loader { sourceComponent: root.mobile ? mobileShell : desktopShell } }
     Component { id: desktopShell; DesktopShell {} }

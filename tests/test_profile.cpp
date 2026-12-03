@@ -11,6 +11,7 @@
 #include "account/LocalDocs.h"
 #include "account/Profile.h"
 #include "account/SyncClient.h"
+#include "core/HomeNetwork.h"
 
 class ProfileTest : public QObject
 {
@@ -85,6 +86,9 @@ private slots:
         QVERIFY(!SyncClient::acceptableUrl("http://sync.example.com"));
         QVERIFY(!SyncClient::acceptableUrl("http://8.8.8.8"));
         QVERIFY(!SyncClient::acceptableUrl("ftp://nas"));
+        QCOMPARE(HomeNetwork::withScheme("192.168.178.60:13378"), QString("http://192.168.178.60:13378"));
+        QCOMPARE(HomeNetwork::withScheme("abs.example.com/audiobookshelf"), QString("https://abs.example.com/audiobookshelf"));
+        QCOMPARE(HomeNetwork::withScheme("http://abs.example.com"), QString("http://abs.example.com"));
     }
 
     void wipeRemovesEverything()

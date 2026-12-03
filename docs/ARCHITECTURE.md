@@ -26,7 +26,7 @@ Arrows point down only. A lower module never includes a higher one.
 
 | Module | Folder | Owns | Status |
 |---|---|---|---|
-| core | `src/core/` | `SecretStore` (OS keychain via QtKeychain: every token and password goes here, never into QSettings); planned: shared types, logging | step 2 |
+| core | `src/core/` | `SecretStore` (OS keychain via QtKeychain: every token and password goes here, never into QSettings), `HomeNetwork` (LAN host check, http for typed LAN addresses); planned: shared types, logging | step 2 |
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |

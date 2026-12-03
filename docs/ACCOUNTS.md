@@ -18,6 +18,9 @@ keeps its id and data.
 - Stored in QSettings under `profile/` (id, name, created). The profile's data is the app's
   settings, themes, trims and server list (addresses and usernames only; tokens stay in the keychain).
 - One profile per device for now. No email, no real name needed.
+- First run (`qml/pages/SetupPage.qml`): create the account (a name, optionally link to your own sync
+  server), then sign in to Audiobookshelf, then the music server (Navidrome + Get music). Server steps
+  can be skipped; `app/setupDone` in QSettings marks it finished.
 - Settings page: "Export my data" (one JSON file: settings + the app's JSON data files, no secrets,
   no media) and "Delete all my data" (keychain entries, settings, app data and cache folders, then quit).
 
