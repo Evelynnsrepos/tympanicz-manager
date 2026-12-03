@@ -1,6 +1,7 @@
 // AbsClient implementation: request helper, auth flow, and the Audiobookshelf endpoints
 // (/login, /api/authorize, /api/libraries, /api/items, playback sessions, /api/me/progress).
 #include "AbsClient.h"
+#include "core/HomeNetwork.h"
 #include "core/SecretStore.h"
 
 #include <QJsonArray>
@@ -133,8 +134,7 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
     QString url = server.trimmed();
     while (url.endsWith('/'))
         url.chop(1);
-    if (!url.startsWith("http"))
-        url.prepend("https://");
+    url = HomeNetwork::withScheme(url);   // LAN addresses typed without http:// stay plain http
     // Keep the current account usable if this login (e.g. adding a second account) fails.
     const QString prevServer = m_server, prevUser = m_username, prevToken = m_token, prevRefresh = m_refresh;
     m_server = url;

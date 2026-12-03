@@ -3,6 +3,7 @@
 #include "account/SyncClient.h"
 #include "account/LocalDocs.h"
 #include "account/Profile.h"
+#include "core/HomeNetwork.h"
 #include "core/SecretStore.h"
 
 #include <QDateTime>
@@ -49,13 +50,7 @@ bool SyncClient::acceptableUrl(const QString &url)
         return true;
     if (u.scheme() != "http")
         return false;
-    const QString host = u.host().toLower();
-    const QHostAddress ip(host);
-    if (!ip.isNull())
-        return ip.isLoopback() || ip.isPrivateUse() || ip.isLinkLocal();
-    // Bare LAN names ("nas") and mDNS / home suffixes.
-    return host == "localhost" || !host.contains('.') || host.endsWith(".local") || host.endsWith(".lan")
-        || host.endsWith(".home.arpa");
+    return HomeNetwork::isHomeHost(u.host());
 }
 
 void SyncClient::call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done)
@@ -90,7 +85,7 @@ void SyncClient::call(const QByteArray &verb, const QString &path, const QJsonOb
 void SyncClient::linkProfile(const QString &server, const QString &invite, const QString &username,
                              const QString &password)
 {
-    const QString base = server.trimmed().chopped(server.trimmed().endsWith('/') ? 1 : 0);
+    const QString base = HomeNetwork::withScheme(server.trimmed().chopped(server.trimmed().endsWith('/') ? 1 : 0));
     if (!acceptableUrl(base))
         return setStatus(tr("Use an https:// address (plain http only works inside your home network)."));
     const qint64 at = now();
@@ -114,7 +109,7 @@ void SyncClient::linkProfile(const QString &server, const QString &invite, const
 
 void SyncClient::signIn(const QString &server, const QString &username, const QString &password)
 {
-    const QString base = server.trimmed().chopped(server.trimmed().endsWith('/') ? 1 : 0);
+    const QString base = HomeNetwork::withScheme(server.trimmed().chopped(server.trimmed().endsWith('/') ? 1 : 0));
     if (!acceptableUrl(base))
         return setStatus(tr("Use an https:// address (plain http only works inside your home network)."));
     m_server = base;
