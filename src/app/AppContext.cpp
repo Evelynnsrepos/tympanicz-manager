@@ -38,6 +38,9 @@
 AppContext::AppContext(QObject *parent) : QObject(parent)
 {
     QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    QSettings settings;
+    if (!settings.contains("app/setupDone"))   // installs from before the setup flow skip it
+        settings.setValue("app/setupDone", settings.contains("abs/server"));
 
     m_profile = new Profile(this);
     m_accountSync = new SyncClient(m_profile, this);
@@ -359,4 +362,14 @@ void AppContext::deleteAllData()
     // Wipe again on the way out, in case a module saved something while shutting down.
     connect(qApp, &QCoreApplication::aboutToQuit, m_profile, &Profile::wipe);
     QCoreApplication::exit(0);
+}
+
+bool AppContext::setupDone() const { return QSettings().value("app/setupDone", false).toBool(); }
+
+void AppContext::setSetupDone(bool done)
+{
+    if (done == setupDone())
+        return;
+    QSettings().setValue("app/setupDone", done);
+    emit setupDoneChanged();
 }
