@@ -1,9 +1,14 @@
-// SecretStore implementation: runs one QtKeychain job per call and waits for it.
+// SecretStore implementation: runs one QtKeychain job per call and waits for it. On Android,
+// secrets go to the app's private settings instead (see below).
 #include "core/SecretStore.h"
 
 #include <QEventLoop>
 #include <QLoggingCategory>
 #include <qtkeychain/keychain.h>
+#ifdef Q_OS_ANDROID
+#include <QCryptographicHash>
+#include <QSettings>
+#endif
 
 namespace {
 const QString kService = QStringLiteral("io.github.evelynnsrepos.tympanicz");
@@ -24,6 +29,32 @@ bool run(QKeychain::Job &job)
 }
 }
 
+#ifdef Q_OS_ANDROID
+// QtKeychain's Android backend encrypts with one RSA block (max 245 bytes), so Audiobookshelf's
+// longer JWT tokens never saved and every start needed a new login. The app's own settings live
+// in its private data folder, which other apps can't read, and auto-backup is off in the manifest.
+namespace {
+QString settingsKey(const QString &key)
+{
+    return "secrets/" + QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex();
+}
+}
+
+QString SecretStore::read(const QString &key) { return QSettings().value(settingsKey(key)).toString(); }
+
+bool SecretStore::write(const QString &key, const QString &value)
+{
+    QSettings s;
+    if (value.isEmpty())
+        s.remove(settingsKey(key));
+    else
+        s.setValue(settingsKey(key), value);
+    s.sync();
+    return s.status() == QSettings::NoError;
+}
+
+void SecretStore::remove(const QString &key) { QSettings().remove(settingsKey(key)); }
+#else
 QString SecretStore::read(const QString &key)
 {
     QKeychain::ReadPasswordJob job(kService);
@@ -49,3 +80,4 @@ void SecretStore::remove(const QString &key)
     job.setKey(key);
     run(job);
 }
+#endif
