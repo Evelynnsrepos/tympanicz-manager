@@ -12,6 +12,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 
 - Feature list: [docs/FEATURES.md](docs/FEATURES.md)
 - Module layout and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- UI layout and design plan (desktop Stage, mobile dock, motion): [docs/UI-PLAN.md](docs/UI-PLAN.md)
 - Accounts and sync plan: [docs/ACCOUNTS.md](docs/ACCOUNTS.md); privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Hard rules
