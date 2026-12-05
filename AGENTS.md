@@ -34,6 +34,11 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 6. **Themes are data.** Colors, radii, blur, fonts and spacing come from the
    theme engine. Never hardcode a color or size in QML.
 
+## Branches
+
+Only two branches: `unstable` and `main`. All work is committed to `unstable`; `main` gets it
+from `unstable` once it is ready. No feature branches.
+
 ## Workflow for each change
 
 1. Pick the item from docs/FEATURES.md (or the issue) you're working on.
@@ -44,7 +49,8 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 6. Tick the item in docs/FEATURES.md when it's done.
 7. Commit with a short imperative message (`Add sleep timer to player`).
    One feature or fix per commit.
-8. Push. CI builds Linux, Windows, macOS and the Flatpak.
+8. Push to `unstable`. CI (Linux, Windows, macOS, Flatpak) runs on pushes to `main` and on pull
+   requests, so open an `unstable` → `main` PR to get a build check before merging.
 
 ## Building
 
