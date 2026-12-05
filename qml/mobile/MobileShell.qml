@@ -1,4 +1,4 @@
-// MobileShell: phone layout: tall top navigation (LineTabs), page stack, floating mini player,
+// MobileShell: phone layout: tall top navigation (LineTabs), page stack, one floating mini player for both channels,
 // full-screen now playing and item details. Reuses the shared pages.
 import QtQuick
 import QtQuick.Controls
@@ -8,6 +8,13 @@ import Tympanicz
 Item {
     id: shell
     property int page: 0   // index into the page stack below
+    // Which engine the mini player and full player show: the one that started playing last,
+    // falling back to whichever still holds an item.
+    property var active: Player
+    readonly property var shown: active.loaded ? active : (Player.loaded ? Player : Mixer.side)
+    readonly property var hidden: shown === Player ? Mixer.side : Player
+    Connections { target: Player; function onPlayingChanged() { if (Player.playing) shell.active = Player } }
+    Connections { target: Mixer.side; function onPlayingChanged() { if (Mixer.side.playing) shell.active = Mixer.side } }
     function openItem(itemId) { itemDialog.open(itemId) }
 
     ColumnLayout {
@@ -40,16 +47,18 @@ Item {
             MusicPage {}
         }
 
-        SideChannel { Layout.fillWidth: true }
-
+        // One mini player for whichever channel started last; the other one sits behind its swap cover.
         MiniPlayer {
             Layout.fillWidth: true
-            visible: Player.loaded
+            visible: shell.shown.loaded
+            player: shell.shown
+            other: shell.hidden.loaded ? shell.hidden : null
             onExpand: nowPlaying.open()
+            onSwap: shell.active = shell.hidden
         }
     }
 
     ItemDialog { id: itemDialog }
     ReaderView {}
-    NowPlaying { id: nowPlaying; compact: true }
+    NowPlaying { id: nowPlaying; compact: true; player: shell.shown }
 }

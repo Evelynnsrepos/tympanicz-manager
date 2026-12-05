@@ -9,6 +9,7 @@ Popup {
     parent: Overlay.overlay
     anchors.centerIn: parent
     property bool compact: false   // phone: full screen, cover above controls
+    property var player: Player    // which engine to show: Player, or Mixer.side for the second channel
     width: compact ? parent.width : Math.min(parent.width - 40, 1000)
     height: compact ? parent.height : Math.min(parent.height - 40, 680)
     modal: true
@@ -42,34 +43,34 @@ Popup {
                 radius: Theme.radiusLarge
                 layer.enabled: Theme.glow > 0
                 layer.effect: GlowEffect {}
-                source: Player.cover
-                fallbackText: Player.title
+                source: pop.player.cover
+                fallbackText: pop.player.title
             }
-            Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 2 }
-            Text { Layout.fillWidth: true; text: Player.author; color: Theme.textMuted; elide: Text.ElideRight }
-            Text { Layout.fillWidth: true; text: Player.chapterTitle; color: Theme.accent; elide: Text.ElideRight }
+            Heading { Layout.fillWidth: true; text: pop.player.title; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 2 }
+            Text { Layout.fillWidth: true; text: pop.player.author; color: Theme.textMuted; elide: Text.ElideRight }
+            Text { Layout.fillWidth: true; text: pop.player.chapterTitle; color: Theme.accent; elide: Text.ElideRight }
             Seekbar {
                 id: chapterSeek
                 Layout.fillWidth: true
                 wavy: true
-                from: Player.chapterStart
-                to: Math.max(Player.chapterStart + 1, Player.chapterEnd)
-                value: pressed ? value : Player.position
-                onMoved: Player.seek(value)
+                from: pop.player.chapterStart
+                to: Math.max(pop.player.chapterStart + 1, pop.player.chapterEnd)
+                value: pressed ? value : pop.player.position
+                onMoved: pop.player.seek(value)
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: App.formatTime(chapterSeek.value - Player.chapterStart); color: Theme.textMuted }
+                Text { text: App.formatTime(chapterSeek.value - pop.player.chapterStart); color: Theme.textMuted }
                 Item { Layout.fillWidth: true }
-                Text { text: "-" + App.formatTime((Player.chapterEnd - chapterSeek.value) / Player.rate); color: Theme.textMuted }
+                Text { text: "-" + App.formatTime((pop.player.chapterEnd - chapterSeek.value) / pop.player.rate); color: Theme.textMuted }
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                IconButton { iconName: "skip-back"; onClicked: Player.previousChapter() }
-                IconButton { iconName: "rotate-ccw"; onClicked: Player.skipBack() }
-                IconButton { big: true; iconName: Player.playing ? "pause" : "play"; onClicked: Player.toggle() }
-                IconButton { iconName: "rotate-cw"; onClicked: Player.skipForward() }
-                IconButton { iconName: "skip-forward"; onClicked: Player.nextChapter() }
+                IconButton { iconName: "skip-back"; onClicked: pop.player.previousChapter() }
+                IconButton { iconName: "rotate-ccw"; onClicked: pop.player.skipBack() }
+                IconButton { big: true; iconName: pop.player.playing ? "pause" : "play"; onClicked: pop.player.toggle() }
+                IconButton { iconName: "rotate-cw"; onClicked: pop.player.skipForward() }
+                IconButton { iconName: "skip-forward"; onClicked: pop.player.nextChapter() }
             }
             Item { Layout.fillHeight: true; visible: !pop.compact }
         }
@@ -81,21 +82,21 @@ Popup {
             Layout.maximumWidth: pop.compact ? pop.availableWidth : pop.availableWidth - leftColumn.width - Theme.spacing * 3
             spacing: Theme.spacing
 
-            Text { text: qsTr("Speed: %1×").arg(Player.rate.toFixed(2)); color: Theme.text; font.bold: true }
-            Seekbar { Layout.fillWidth: true; from: 0.5; to: 3.0; stepSize: 0.05; value: Player.rate; onMoved: Player.rate = value }
+            Text { text: qsTr("Speed: %1×").arg(pop.player.rate.toFixed(2)); color: Theme.text; font.bold: true }
+            Seekbar { Layout.fillWidth: true; from: 0.5; to: 3.0; stepSize: 0.05; value: pop.player.rate; onMoved: pop.player.rate = value }
             Flow {
                 Layout.fillWidth: true
                 spacing: Theme.spacing / 2
                 Repeater {
                     model: pop.speeds
-                    TButton { required property real modelData; text: modelData + "×"; primary: Math.abs(Player.rate - modelData) < 0.01; onClicked: Player.rate = modelData }
+                    TButton { required property real modelData; text: modelData + "×"; primary: Math.abs(pop.player.rate - modelData) < 0.01; onClicked: pop.player.rate = modelData }
                 }
             }
 
             Text {
-                text: !Player.sleep.active ? qsTr("Sleep timer: off")
-                      : Player.sleep.endOfChapter ? qsTr("Sleep timer: end of chapter")
-                      : qsTr("Sleep timer: %1 left").arg(App.formatTime(Player.sleep.remaining))
+                text: !pop.player.sleep.active ? qsTr("Sleep timer: off")
+                      : pop.player.sleep.endOfChapter ? qsTr("Sleep timer: end of chapter")
+                      : qsTr("Sleep timer: %1 left").arg(App.formatTime(pop.player.sleep.remaining))
                 color: Theme.text
                 font.bold: true
                 Layout.topMargin: Theme.spacing
@@ -105,17 +106,17 @@ Popup {
                 spacing: Theme.spacing / 2
                 Repeater {
                     model: pop.sleepMinutes
-                    TButton { required property int modelData; text: modelData + " min"; onClicked: Player.sleep.startMinutes(modelData) }
+                    TButton { required property int modelData; text: modelData + " min"; onClicked: pop.player.sleep.startMinutes(modelData) }
                 }
-                TButton { text: qsTr("End of chapter"); primary: Player.sleep.endOfChapter; onClicked: Player.sleep.startEndOfChapter() }
-                TButton { text: qsTr("+5 min"); visible: Player.sleep.active; onClicked: Player.sleep.extend(5) }
-                TButton { text: qsTr("Off"); visible: Player.sleep.active; onClicked: Player.sleep.cancel() }
+                TButton { text: qsTr("End of chapter"); primary: pop.player.sleep.endOfChapter; onClicked: pop.player.sleep.startEndOfChapter() }
+                TButton { text: qsTr("+5 min"); visible: pop.player.sleep.active; onClicked: pop.player.sleep.extend(5) }
+                TButton { text: qsTr("Off"); visible: pop.player.sleep.active; onClicked: pop.player.sleep.cancel() }
             }
 
             RowLayout {
                 Layout.topMargin: Theme.spacing
                 Text { text: qsTr("Volume"); color: Theme.text; font.bold: true }
-                Seekbar { Layout.fillWidth: true; from: 0; to: 1; value: Player.volume; onMoved: Player.volume = value }
+                Seekbar { Layout.fillWidth: true; from: 0; to: 1; value: pop.player.volume; onMoved: pop.player.volume = value }
             }
 
             Flow {
@@ -130,8 +131,8 @@ Popup {
                 TButton {
                     text: qsTr("+ Bookmark")
                     enabled: Abs.online
-                    onClicked: Abs.addBookmark(Player.itemId, Player.position,
-                                               (Player.chapterTitle || Player.title) + " @ " + App.formatTime(Player.position))
+                    onClicked: Abs.addBookmark(pop.player.itemId, pop.player.position,
+                                               (pop.player.chapterTitle || pop.player.title) + " @ " + App.formatTime(pop.player.position))
                 }
             }
             StackLayout {
@@ -140,16 +141,16 @@ Popup {
                 Layout.fillHeight: true
             ListView {
                 clip: true
-                model: Player.chapters
-                currentIndex: Player.chapterIndex
+                model: pop.player.chapters
+                currentIndex: pop.player.chapterIndex
                 ScrollBar.vertical: ScrollBar {}
                 delegate: ItemDelegate {
                     required property var modelData
                     required property int index
                     width: ListView.view.width
-                    onClicked: Player.seekChapter(index)
+                    onClicked: pop.player.seekChapter(index)
                     contentItem: RowLayout {
-                        Text { Layout.fillWidth: true; text: modelData.title; color: index === Player.chapterIndex ? Theme.accent : Theme.text; elide: Text.ElideRight }
+                        Text { Layout.fillWidth: true; text: modelData.title; color: index === pop.player.chapterIndex ? Theme.accent : Theme.text; elide: Text.ElideRight }
                         Text { text: App.formatTime(modelData.end - modelData.start); color: Theme.textMuted }
                     }
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
@@ -160,15 +161,15 @@ Popup {
                 clip: true
                 property int revision: 0
                 Connections { target: Abs; function onBookmarksChanged() { marks.revision++ } }
-                model: marks.revision >= 0 && Player.itemId.length ? Abs.bookmarksFor(Player.itemId) : []
+                model: marks.revision >= 0 && pop.player.itemId.length ? Abs.bookmarksFor(pop.player.itemId) : []
                 delegate: ItemDelegate {
                     required property var modelData
                     width: ListView.view.width
-                    onClicked: Player.seek(modelData.time)
+                    onClicked: pop.player.seek(modelData.time)
                     contentItem: RowLayout {
                         Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
                         Text { text: App.formatTime(modelData.time); color: Theme.textMuted }
-                        IconButton { iconName: "x"; onClicked: Abs.removeBookmark(Player.itemId, modelData.time) }
+                        IconButton { iconName: "x"; onClicked: Abs.removeBookmark(pop.player.itemId, modelData.time) }
                     }
                     background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }
                 }
@@ -202,9 +203,9 @@ Popup {
             ListView {
                 id: lyricsView
                 clip: true
-                readonly property int current: Lyrics.lineAt(Player.position)
-                onVisibleChanged: if (visible) Lyrics.fetch(Player.title, Player.author, Player.duration)
-                Connections { target: Player; function onItemChanged() { if (lyricsView.visible) Lyrics.fetch(Player.title, Player.author, Player.duration) } }
+                readonly property int current: Lyrics.lineAt(pop.player.position)
+                onVisibleChanged: if (visible) Lyrics.fetch(pop.player.title, pop.player.author, pop.player.duration)
+                Connections { target: Player; function onItemChanged() { if (lyricsView.visible) Lyrics.fetch(pop.player.title, pop.player.author, pop.player.duration) } }
                 onCurrentChanged: if (current >= 0) positionViewAtIndex(current, ListView.Center)
                 model: Lyrics.lines
                 delegate: Text {
@@ -218,7 +219,7 @@ Popup {
                     opacity: lyricsView.current < 0 || index === lyricsView.current ? 1 : 0.6
                     font.pixelSize: index === lyricsView.current ? Theme.fontSize * 1.3 : Theme.fontSize * 1.1
                     font.bold: index === lyricsView.current
-                    MouseArea { anchors.fill: parent; enabled: modelData.time >= 0; onClicked: Player.seek(modelData.time) }
+                    MouseArea { anchors.fill: parent; enabled: modelData.time >= 0; onClicked: pop.player.seek(modelData.time) }
                 }
                 Text { anchors.centerIn: parent; visible: lyricsView.count === 0; text: Lyrics.status; color: Theme.textMuted }
             }
