@@ -8,6 +8,16 @@ Inspiration: [shinkuan/x-shell](https://github.com/shinkuan/x-shell), a Quickshe
 shell for Hyprland. We borrow its ideas about space, motion and tokens. We do not copy its look
 (paper/ink, mono labels, hazard stripes) or any of its code.
 
+**The UI plan is five documents:**
+
+| Document | What it answers |
+|---|---|
+| This file | The overall shape: layout system, desktop Stage, mobile, visual system, files, build order |
+| [ui/MAP.md](ui/MAP.md) | Where every feature lives: the five levels, the full feature tree, nesting rules, navigation model |
+| [ui/LAWS.md](ui/LAWS.md) | The design laws every screen follows, each with a check a reviewer can run |
+| [ui/FLOWS.md](ui/FLOWS.md) | Every task step by step on desktop and phone, failure cases, tests, and a coverage table for every feature in FEATURES.md |
+| [ui/INPUT.md](ui/INPUT.md) | Keys, mouse, gestures, what Back does, feedback channels, the five states of each screen, context menus |
+
 ---
 
 ## 1. What we keep, what is wrong today
@@ -140,9 +150,9 @@ It has a **home position** and **stations**, and one camera moves between them.
 ```
 
 - **Taskbar**: unchanged look. Adds hover peeks (section 2) and a tiny "now playing" dot on
-  the entry whose media is playing. Entries: Home, Library, Music, Podcasts, Ebooks, Downloads,
-  then a gap, Stats, Settings and the account ring. YouTube and Get music move under Music as
-  tabs, so the bar stays short enough for 768 px tall screens.
+  the entry whose media is playing. Entries: a search icon, then Home, Library, Music, Downloads,
+  Stats, then a gap, Settings and the account ring. Playlists, YouTube and Get music move into
+  Library and Music (MAP.md §2), so the bar stays short enough for 768 px tall screens.
 - **Player bar**: the wave zone's second home. Waves sit behind the bar only. At Wide, the
   current lyric or chapter title runs in the middle as the "desk line" (`Swap` on change).
   The expand button and a click on the cover open the south station.
@@ -184,9 +194,9 @@ It has a **home position** and **stations**, and one camera moves between them.
   sheet with a large cover header, rather than a centered modal.
 - **Reader** (ebooks): the reader is its own station (east of home when a book is open). The
   page uses the theme's `surface` and `text` colors. Waves and glow are off inside it.
-- **Settings**: a two-column page. The left side is a list of sections (Account, Servers,
-  Theme, Playback, Downloads, Sync, About) using the same accent line as the taskbar. The
-  right side is the section. Theme starts with the Quick look row.
+- **Settings**: a two-column page. The left side is a list of sections (Account & data,
+  Connections, Playback, Downloads, Appearance, About; MAP.md has what is in each) using the same accent line as the taskbar. The
+  right side is the section. Appearance starts with the Quick look row.
 - **Toasts and banners**: the offline banner moves to a pill under the player bar's top edge,
   sliding in with `Wipe`. Errors use `accentAlt` for the dot only, never for text.
 
@@ -211,10 +221,10 @@ It has a **home position** and **stations**, and one camera moves between them.
 
 - **Bottom dock** (fixes P4): five icons with tall labels under them. Home, Library, Music,
   Search, More. The current one has the accent line *above* it (horizontal version of the
-  spine line). More opens a sheet with Podcasts, Ebooks, Downloads, Stats, Settings and the
-  account.
-- **Top LineTabs stay**, but only for the current page's own sections (for example Library:
-  Audiobooks, Music, Podcasts, Ebooks). This keeps the signature look without eight tabs.
+  spine line). More opens a sheet with Downloads, Stats, Settings, and the
+  account in its header. Podcasts and ebooks are Library tabs (MAP.md §2).
+- **Top LineTabs stay**, but only for the current page's own sections (for example Library: one tab per
+  Audiobookshelf library, such as Audiobooks, Podcasts, Ebooks). This keeps the signature look without eight tabs.
 - **Mini player**: the disc pill floats 1 unit above the dock. Swipe left/right skips, swipe
   up opens Now playing, long press opens the queue.
 - **Wave zone**: under the header, as on desktop, and once more behind the dock. Never under
@@ -319,6 +329,14 @@ qml/
     StationTitle.qml          NEW: huge outlined name cropped by the bottom edge     ~40
     Level.qml                 NEW: segmented meter (speed, sleep, volume)            ~120
     Peek.qml                  NEW: hover popout frame anchored to the taskbar        ~80
+    ItemRow.qml               NEW: the one list row for any item (law S5)            ~90
+    ContextMenu.qml           NEW: right-click / long-press menu from ItemActions    ~90
+    DetailSheet.qml           NEW: L2 sheet frame with in-place back history         ~140
+    TaskSheet.qml             NEW: L3 dialog (desktop) / bottom sheet (phone)        ~100
+    ConnectCard.qml           NEW: server card, used in Settings and inline          ~150
+    Toast.qml, Banner.qml     NEW: the two message pills (INPUT.md §5)            ~70 each
+    StateView.qml             NEW: loading / empty / offline / not connected         ~110
+    TSwitch.qml               NEW: themed switch                                     ~40
     WaveBackdrop.qml          CHANGED: draws only inside a given zone rect           ~60
   desktop/
     Stage.qml                 NEW: camera, stations, keyboard; replaces the stack    ~250
@@ -330,6 +348,7 @@ qml/
     QueueStation.qml          NEW                                                    ~120
     LyricsStation.qml         NEW: lyrics / chapters, line fill                      ~200
     SearchStation.qml         NEW                                                    ~150
+    ReaderStation.qml         CHANGED: ReaderView as a station                       ~150
   mobile/
     MobileShell.qml           CHANGED: dock, page tabs, sheets                       ~120
     BottomDock.qml            NEW                                                    ~90
@@ -337,9 +356,18 @@ qml/
     NowPlayingSheet.qml       NEW: replaces compact NowPlaying                       ~220
     ListsSheet.qml            NEW: chapters / bookmarks / queue / lyrics             ~150
   pages/                      each page moves onto PageScaffold
+    details/                  NEW: BookDetail, ShowDetail, AlbumDetail, ArtistDetail,
+                              GroupDetail (author/series/narrator/genre/collection),
+                              PlaylistDetail                                   ~120-200 each
+    settings/                 NEW: one file per Settings section (SettingsPage becomes the
+                              two-column frame): AccountSection, ConnectionsSection,
+                              PlaybackSection, DownloadsSection, AppearanceSection, AboutSection
 ```
 
-C++ side: no new module. `ThemeEngine` gains the motion, decor and type tokens. `AppContext`
+C++ side: no new module. `ThemeEngine` gains the motion, decor and type tokens.
+`library` gains `ItemActions` (which actions an item supports, law A1) and `NavState` (history
+stack, per-destination view and scroll, last place for restore, MAP.md §5). The deep-link
+parser for `tympanicz://` addresses lives with `NavState` and gets a unit test. `AppContext`
 exposes `windowClass` only if QML cannot compute it cleanly. Lyrics fill needs the current
 line's start and end from `Lyrics`, which it already parses.
 
@@ -362,6 +390,13 @@ Each step is one PR that leaves the app working.
 6. **More stations**: lyrics/chapters with line fill, queue, search, Wide docked column.
 7. **Taskbar peeks and desk line**.
 8. **Settings layout and Quick look**; per-media details sheets; reader station.
+9. **Navigation model and actions**: `NavState`, `ItemActions`, `ContextMenu`, `StateView`,
+   Toast and Banner; every page draws its five states (F1). This can move ahead of step 5 if
+   the Stage needs it.
+10. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md.
+
+Every step re-checks the coverage table in FLOWS.md: a feature that loses its trigger on
+either shell blocks the PR.
 
 Screenshots for each step come from the existing `scripts/promo/scenes-forest.sh`, run once per
 PR, not per commit.
@@ -372,4 +407,6 @@ PR, not per commit.
    tabs on top only for in-page sections?
 2. Should "Round" type preset exist? It means bundling a second pair of fonts.
 3. Wave zone default: `both` (header and player bar), or header only?
-4. Should podcasts and ebooks get their own taskbar entries, or live as Library tabs only?
+4. Playlists: the plan splits them by source (Audiobookshelf playlists in Library, music
+   playlists in Music). Is that fine, or do you want one Playlists place that shows both?
+5. Phone dock: is Search worth a dock slot, or should Downloads take it (better offline)?
