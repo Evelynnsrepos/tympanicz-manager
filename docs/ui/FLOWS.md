@@ -110,7 +110,8 @@ level shows "saved for this book" under it.
 ## F5. Queue (Up next)
 
 **Doors:** item actions Play next / Add to queue (A1); Now playing › Up next tab; Q key (D);
-long-press the mini player (P).
+the handle row in Now playing (P). Each channel has its own queue (CHANNELS.md §2); the tab
+shows the queue of the channel on screen.
 
 1. "Play next" inserts after the current item; "Add to queue" appends. The Up next count in the
    player flashes and increments (A6).
@@ -128,19 +129,20 @@ long-press the mini player (P).
 
 **Doors:** start music while an audiobook, podcast or read-aloud plays (or the other way round).
 
-1. The mixer routes by kind (existing behaviour). The item you started last becomes the
-   **primary** and takes the player bar. The other moves to the side channel strip above the
-   player bar (D), with its cover, title, play/pause, its own volume and close. On phones there
-   is no room for a second strip above the mini player and the dock, so the side channel is a
-   small second disc inside the mini player pill; tapping it opens the same controls as a sheet.
-2. Pressing the strip's title swaps primary and side (a short vertical swap, M2).
-3. While speech plays, music ducks to the level set in Settings › Playback › Two channels. The
-   strip's volume shows the ducked level as a lighter segment.
-4. Closing the strip stops that channel.
+The full design is [CHANNELS.md](CHANNELS.md). In short:
 
-- **Rule:** media keys, MPRIS and the tray always control the primary.
-- **Test:** start a book, then an album: two strips, the book ducks the album, swap works,
-  media key pauses the album (primary).
+1. Two channels, **Speech** and **Music**, each with its own item, queue, volume and play state.
+2. Starting the other kind follows the listening mode: **One at a time** (default) pauses the
+   other channel, **Both together** keeps it playing with music ducked. A toast offers the other
+   mode the first time.
+3. One channel has **focus**: it fills the player bar or the mini player's big row and gets
+   media keys, lock screen and shortcuts. Tapping the other channel's title swaps focus.
+4. Phone: the mini player becomes a two-row card with a play/pause per row. Now playing gets
+   SPEECH · MUSIC tabs, and the **Mixer** sheet holds both volumes, the mode and the ducking.
+   Desktop: player bar + side strip, with the Mixer as a popover on the volume icon.
+5. Headphones out or a call pauses both. The sleep timer covers both unless scoped.
+
+- **Test:** the ten checks in CHANNELS.md §10.
 
 ## F7. Trims
 
@@ -373,7 +375,7 @@ test before the UI rework PRs land. Planned ones only reserve the slot.
 | EPUB reader | Reader station | F10 | ✓ | ✓ |
 | PDF and others in system viewer | Reader door | F10 | ✓ | ✓ |
 | Read aloud | Reader › Listen | F10 | ✓ | ✓ |
-| Music beside speech, ducking | Side channel strip; Settings › Playback | F6 | ✓ | ✓ |
+| Music beside speech, ducking, per-channel volume | Mini player card / side strip, Mixer; Settings › Playback | F6, CHANNELS.md | ✓ | ✓ |
 | EPUB to audiobook | Reader › Make audiobook; Downloads › Making | F10 | ✓ | ✓ |
 | Play queue | Now playing › Up next | F5 | ✓ | ✓ |
 | Playlists | Library › Playlists; Music › Playlists | F15 | ✓ | ✓ |
