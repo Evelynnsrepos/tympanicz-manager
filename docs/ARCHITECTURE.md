@@ -65,7 +65,8 @@ One deck plays; the other is idle until a transition is needed.
 - **Two channels.** The app runs two `PlayerEngine`s. `ChannelMixer` sends each item to the
   engine that already holds its kind (music: `yt:`, `nd:`, ABS `mediaType` music; everything else is
   spoken word), else to a free one. The main engine drives the big player UI, tray, MPRIS and media
-  keys; the second shows as the `SideChannel` strip. Each kind keeps its own volume; music ducks to
+  keys; on desktop the second shows as the `SideChannel` strip. On phones there is one `MiniPlayer`
+  for whichever channel started last, with a small cover to swap to the other. Each kind keeps its own volume; music ducks to
   `mixer/duckLevel` while spoken word or read-aloud plays. The queue follows the engine that
   played its current entry; an item played directly on the other channel leaves the queue alone.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
