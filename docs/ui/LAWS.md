@@ -27,9 +27,10 @@ toolbar, content). No page builds its own header.
 *Check:* grep pages for `Heading { level: 1` outside `PageScaffold`.
 
 **S4. Content first, chrome last.** Cover art is the largest thing on any screen that has one.
-Chrome (bars, toolbars, tabs) together takes at most 25 % of the window height on desktop and
-30 % on phones.
-*Check:* measure the screenshot.
+Fixed chrome (what stays on screen while the content scrolls: compact header, player bar or
+mini player, dock, side channel) takes at most 25 % of the window height on desktop at 768 px,
+and 30 % on phones at 800 px. The full header and toolbar scroll away, so they do not count.
+*Check:* measure the screenshot after scrolling down.
 
 **S5. Same thing, same shape.** A book, album, show or playlist is always the same tile
 (`ItemCard`) at the same size in grids and shelves, and the same row (`ItemRow`) in lists.
@@ -48,8 +49,8 @@ without asking.
 *Check:* INPUT.md back table; the UI smoke test presses Esc on every level.
 
 **N3. Player within one step.** While something is loaded, the player bar (desktop) or mini
-player (phone) is visible on every L0, L1 and L2 screen. Only the reader, full-screen Now playing
-and first-run setup hide it.
+player (phone) is visible on every L0, L1 and L2 screen, including above a full-screen L2 sheet
+on phones. Only the reader, Now playing (both shells) and first-run setup hide it.
 *Check:* `--ui-test` with a loaded item visits each page and asserts the bar is visible.
 
 **N4. A thing lives with its source.** ABS playlists in Library, music playlists in Music,
@@ -88,9 +89,12 @@ phone long-press and phone `⋯` button all open the same context menu.
 
 **A4. Undo instead of "are you sure".** Removing from a queue or playlist, removing a download,
 clearing a trim: do it at once and show a toast with Undo for 6 s. Ask first only when the loss
-is permanent and large: delete all my data, delete the sync account, delete a playlist on the
-server.
-*Check:* confirmation dialogs exist only for those three.
+is permanent and large (delete all my data, delete the sync account, delete a playlist on the
+server), when data leaves the device for the first time (uploading the profile to a sync
+server), or when Back would throw away typed text.
+Undo needs the real deletion to wait: a removed download is moved aside and deleted when its
+toast expires, so Undo never has to download it again.
+*Check:* confirmation dialogs exist only for those cases.
 
 **A5. Destructive is never primary.** Delete and sign out use `textMuted` outline buttons and
 sit away from the primary action, never in its place.
@@ -99,27 +103,27 @@ sit away from the primary action, never in its place.
 progress ring; Add to queue flashes the Up next count in the player. No action reports itself
 only in a toast.
 
-## F: Feedback and states
+## FB: Feedback and states
 
-**F1. Every list has five states.** Loading, content, empty, offline, and not connected (or
+**FB1. Every list has five states.** Loading, content, empty, offline, and not connected (or
 error). Each one is designed (INPUT.md §6). Empty states say what to do next and have a button
 for it.
 *Check:* each page declares `state` for all five; the smoke test forces each one.
 
-**F2. Skeletons, not spinners.** Lists and grids show placeholder tiles in the `tile` color
+**FB2. Skeletons, not spinners.** Lists and grids show placeholder tiles in the `tile` color
 while loading. A spinner appears only inside a button that is working.
 
-**F3. Within 100 ms, something moves.** Every press gives visible feedback (scale 1.03, color,
+**FB3. Within 100 ms, something moves.** Every press gives visible feedback (scale 1.03, color,
 ripple of the accent line) inside 100 ms, even if the result takes longer.
 
-**F4. One banner for the whole app.** Global conditions (offline, server unreachable, syncing
+**FB4. One banner for the whole app.** Global conditions (offline, server unreachable, syncing
 N changes) share one pill under the player bar's top edge. Errors about one action show next to
 that action.
 
-**F5. Never block the player.** Loading, syncing or downloading never stops playback, pauses
+**FB5. Never block the player.** Loading, syncing or downloading never stops playback, pauses
 the UI, or covers the player bar.
 
-**F6. Offline is a mode, not an error.** When offline, Home starts with "On this device", pages
+**FB6. Offline is a mode, not an error.** When offline, Home starts with "On this device", pages
 show downloaded items only and say so in the header subtitle, and progress queues silently.
 
 ## C: Content and text
@@ -170,8 +174,8 @@ long (420). Three curves: ease, easeIn, sweep. No springs, no overshoot.
 bottom, peeks grow from the taskbar, the Now playing cover grows from the player bar cover,
 the parked card shrinks toward its corner.
 
-**M3. Reduced motion is respected.** With the OS setting on, or `motion.scale` 0, every
-movement becomes a fade of `short` length, and the disc stops spinning.
+**M3. Reduced motion is respected.** With the OS setting on (where the platform reports it) or
+`motion.reduce` set, every movement becomes a fade of `short` length, and the disc stops spinning.
 
 **M4. Nothing animates off screen.** Hidden items stop their timers and animations; stations
 and heavy pages unload when closed (x-shell's loader rule).

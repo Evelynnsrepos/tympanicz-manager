@@ -44,7 +44,7 @@ frosted, see-through window. Themes as data.
 | x-shell idea | How it shows up in x-shell | Tympanicz version |
 |---|---|---|
 | **One design-token singleton** (`config/Tokens.qml`) | Colors, type presets, motion curves and `ms()` scaled by `animation.scale` all live in one place. | Our `Theme` already holds colors and shape. Add **motion** and **type-role** tokens next to it (section 7), and route every duration through `Theme.ms()`. |
-| **Spatial navigation, one camera** (`modules/deck/Deck.qml`) | The desktop shrinks into a live card, and stations (dashboard, player, settings) sit north, south, east and west of it. Shift+arrows move the camera. | **The Stage** (section 4). Opening Now Playing does not stack a modal. The library pulls back into a small card, and the player station takes the room. Lyrics and queue sit beside it as neighbouring stations. |
+| **Spatial navigation, one camera** (`modules/deck/Deck.qml`) | The desktop shrinks into a live card, and stations (dashboard, player, settings) sit north, south, east and west of it. Shift+arrows move the camera. | **The Stage** (section 4). Opening Now Playing does not stack a modal. The library pulls back into a small card, and the player station takes the room. Search sits north of home and the reader east, as stations of their own. Queue and lyrics stay inside Now playing, so each has one home (MAP.md nesting rule 5). |
 | **Decoration lives in the margins** (`StationBackdrop.qml`) | Rulers, registration marks and the station name outlined and cropped by the bottom edge. "Everything sits in the margins or below the content's contrast, so it never runs through text." | This fixes **P1**. Waves move into a *wave zone*: the band under the page header and the strip behind the player bar. Each station gets its name as a huge outlined title cropped by the bottom edge. This is our "station name" in League Gothic. |
 | **Text-first rail with a sliding selection** (`modules/rail/RailRow.qml`) | Rows are text. The selection is a fill that slides in from the left "as in a game menu". Hovering a row opens its popout. | Keep our accent line, but give the taskbar **hover peeks**. Hovering Downloads shows a small popout with the active download and its progress. Hovering Music shows the last three albums. A click still navigates. |
 | **Motion primitives as components** (`ui/Wipe`, `Grow`, `Roll`, `Decode`, `Flash`) | Small, named effects reused everywhere. All of them stop costing anything once settled. | A `qml/motion/` folder with `Wipe`, `Grow`, `Roll` (rolling digits for timers and the sleep countdown) and `Swap` (the line-change rise used for lyrics and track titles). No glyph-noise `Decode`; it does not fit the soft look. |
@@ -68,7 +68,7 @@ the cropped outline title only), and the Hyprland-specific parts (layer shell, f
 | Compact | < 600 | Mobile | Bottom dock + top LineTabs for the page's own sections |
 | Medium | 600 to 1023 | Mobile (tablet, narrow window) | Slim taskbar (icons only, 56 px), no bottom dock |
 | Expanded | 1024 to 1599 | Desktop | Spine taskbar (labels) |
-| Wide | ≥ 1600 | Desktop | Spine taskbar + a docked right column (queue or lyrics) |
+| Wide | ≥ 1600 | Desktop | Spine taskbar + a docked right column (the Now playing panel: Up next or lyrics) |
 
 `Main.qml` decides today with `width < 760`. It becomes `App.windowClass`, computed once in QML
 from width and platform. Pages read the class instead of measuring widths themselves.
@@ -118,19 +118,24 @@ It has a **home position** and **stations**, and one camera moves between them.
                     ┌───────────────┐
                     │   SEARCH      │  north: full-screen search across all media
                     └───────┬───────┘
-┌──────────┐  ┌─────────────┴──────────────┐  ┌──────────────┐
-│  QUEUE   │──│        HOME POSITION        │──│ LYRICS /     │
-│  west    │  │   taskbar + current page    │  │ CHAPTERS     │
-└──────────┘  └─────────────┬──────────────┘  │ east         │
-                    ┌───────┴───────┐          └──────────────┘
-                    │  NOW PLAYING  │  south: the player station
-                    └───────────────┘
+              ┌─────────────┴──────────────┐  ┌──────────────┐
+              │        HOME POSITION        │──│ READER       │
+              │   taskbar + current page    │  │ east, only   │
+              └─────────────┬──────────────┘  │ while a book │
+                    ┌───────┴───────┐          │ is open      │
+                    │  NOW PLAYING  │          └──────────────┘
+                    └───────────────┘  south: the player station (queue, chapters, lyrics inside)
 ```
 
+- **What moves**: only the page area. The taskbar stays put. The player bar hides in the south
+  station (Now playing has its own controls) and stays everywhere else.
 - **Entering a station**: the page shrinks into a card (radiusLarge, glow at 0.3) that parks
   in the corner away from the station, at one fifth of the window. Clicking the card or pressing
   Esc returns. This is x-shell's camera, in bubbles. Duration `motion.long` with `sweep`.
-- **Keyboard**: Ctrl+Arrow moves between stations. Ctrl+F jumps north. Esc steps back.
+  The card is a still snapshot of the page (`layer` with `live: false`), not a live render, so
+  the station costs no extra GPU time while it is open.
+- **Keyboard**: Ctrl+arrow moves the camera one step in that direction (Ctrl means Cmd on
+  macOS, as Qt maps it). Ctrl+F jumps north. Esc steps back.
 - **Small screens / reduced motion**: the camera becomes a cross-fade of `motion.short`.
 
 ### Home position
@@ -153,11 +158,14 @@ It has a **home position** and **stations**, and one camera moves between them.
   the entry whose media is playing. Entries: a search icon, then Home, Library, Music, Downloads,
   Stats, then a gap, Settings and the account ring. Playlists, YouTube and Get music move into
   Library and Music (MAP.md §2), so the bar stays short enough for 768 px tall screens.
+  Spine labels are as tall as their text, so the bar is checked at a 700 px window: when the
+  entries do not fit, the wordmark hides first, then labels shrink to `font.size` × 0.8, then the
+  bar switches to icons with tooltips (the Medium layout's slim bar).
 - **Player bar**: the wave zone's second home. Waves sit behind the bar only. At Wide, the
   current lyric or chapter title runs in the middle as the "desk line" (`Swap` on change).
   The expand button and a click on the cover open the south station.
-- **Wide class**: a docked right column (320 px) holds the queue or lyrics, chosen by the user.
-  At that point the east and west stations are the docked column, so the camera skips them.
+- **Wide class**: a docked right column (320 px) shows the Now playing panel (Up next, chapters
+  or lyrics), the same component as in the station. It is a door, not a second home.
 
 ### South station: Now playing (fixes P2)
 
@@ -192,13 +200,14 @@ It has a **home position** and **stations**, and one camera moves between them.
 
 - **Item details** (book, album, show): stays a dialog, but slides up from the bottom as a
   sheet with a large cover header, rather than a centered modal.
-- **Reader** (ebooks): the reader is its own station (east of home when a book is open). The
+- **Reader** (ebooks): the reader is its own station (east of home, only while a book is open). Like the
+  south station it hides the player bar; read-aloud shows its controls in the reader's own bar. The
   page uses the theme's `surface` and `text` colors. Waves and glow are off inside it.
 - **Settings**: a two-column page. The left side is a list of sections (Account & data,
   Connections, Playback, Downloads, Appearance, About; MAP.md has what is in each) using the same accent line as the taskbar. The
   right side is the section. Appearance starts with the Quick look row.
-- **Toasts and banners**: the offline banner moves to a pill under the player bar's top edge,
-  sliding in with `Wipe`. Errors use `accentAlt` for the dot only, never for text.
+- **Toasts and banners**: the banner stays a pill at the top centre of the page area,
+  sliding in with `Wipe`; toasts rise above the player bar (INPUT.md §5). Errors use `accentAlt` for the dot only, never for text.
 
 ## 5. Mobile
 
@@ -252,7 +261,10 @@ It has a **home position** and **stations**, and one camera moves between them.
 
 - Android/iOS: respect safe areas (notch, gesture bar). The dock sits above the gesture bar,
   and waves extend under it.
-- Android: predictive back gesture steps back through stations and sheets, like Esc.
+- Android: the back gesture steps back through stations and sheets, like Esc (Qt delivers it as
+  `Key_Back`). On Home it sends the app to the background (`moveTaskToBack`) instead of
+  finishing the activity, which would quit Qt and stop playback. Horizontal swipes start at least
+  24 px from the screen edges so they do not fight the system back gesture.
 - Phones get `windowOpacity` 1 (no see-through window on mobile), but surfaces can still be
   translucent over a background image.
 
@@ -273,14 +285,18 @@ media kind the user actually has.
 ### New theme tokens (to add to ARCHITECTURE.md before building)
 
 ```
-motion:  scale (0..2, 0 = reduced motion), short (120), medium (240), long (420)
+motion:  scale (0.25..2), reduce (bool), short (120), medium (240), long (420)
          // curves are fixed in code: ease, easeIn, sweep (x-shell's three)
 decor:   waveZone (header|bar|both|off), stationTitles (bool), peeks (bool)
 type:    preset (tall|round)          // picks font.family and font.display defaults
 ```
 
-`Theme.ms(v)` returns `v × motion.scale`. When the OS asks for reduced motion (Qt's
-`StyleHints`), `motion.scale` drops to 0 and the camera becomes a cross-fade.
+`Theme.ms(v)` returns `v × motion.scale`. `motion.reduce` is separate on purpose: a scale of 0
+would make fades instant too. With `reduce` on, the motion primitives and the camera switch to a
+`short` fade, and the disc stops. Qt (6.10) reports contrast preference through
+`QAccessibilityHints` but has no reduced-motion hint, so `ThemeEngine` reads the platform
+setting where it is cheap (GNOME `enable-animations`, Windows client-area animation, macOS
+reduce motion, Android animator scale 0) and the Settings switch always overrides it.
 
 ### Type roles
 
@@ -345,8 +361,9 @@ qml/
     Taskbar.qml               CHANGED: peeks, playing dot                            ~200
     PlayerBar.qml             CHANGED: desk line, wave zone                          ~150
     NowPlayingStation.qml     NEW: replaces NowPlaying.qml                           ~220
-    QueueStation.qml          NEW                                                    ~120
-    LyricsStation.qml         NEW: lyrics / chapters, line fill                      ~200
+    NowPlayingPanel.qml       NEW: Up next / chapters / bookmarks / lyrics tabs, also
+                              the Wide docked column and the phone lists sheet        ~200
+    LyricsView.qml            NEW: synced lines with fill, tap to seek               ~160
     SearchStation.qml         NEW                                                    ~150
     ReaderStation.qml         CHANGED: ReaderView as a station                       ~150
   mobile/
@@ -354,7 +371,7 @@ qml/
     BottomDock.qml            NEW                                                    ~90
     MoreSheet.qml             NEW                                                    ~80
     NowPlayingSheet.qml       NEW: replaces compact NowPlaying                       ~220
-    ListsSheet.qml            NEW: chapters / bookmarks / queue / lyrics             ~150
+    ListsSheet.qml            NEW: sheet frame around NowPlayingPanel               ~60
   pages/                      each page moves onto PageScaffold
     details/                  NEW: BookDetail, ShowDetail, AlbumDetail, ArtistDetail,
                               GroupDetail (author/series/narrator/genre/collection),
@@ -365,14 +382,19 @@ qml/
 ```
 
 C++ side: no new module. `ThemeEngine` gains the motion, decor and type tokens.
-`library` gains `ItemActions` (which actions an item supports, law A1) and `NavState` (history
-stack, per-destination view and scroll, last place for restore, MAP.md §5). The deep-link
-parser for `tympanicz://` addresses lives with `NavState` and gets a unit test. `AppContext`
-exposes `windowClass` only if QML cannot compute it cleanly. Lyrics fill needs the current
-line's start and end from `Lyrics`, which it already parses.
+`app` gains `ItemActions` (which actions an item supports, law A1: that is business logic,
+so it is C++; it sits in `app` because it needs `abs`, `sources` and `downloads` together) and
+a small `DeepLink` parser for `tympanicz://` addresses, with a unit test.
+Navigation history (MAP.md §5) is UI state, so by AGENTS.md rule 5 it stays in QML: a `Nav`
+singleton in `qml/` holds the history stack and each destination's view and scroll. Only the
+last place is saved, through `App` into QSettings, so it survives a restart. Lyrics fill needs the current
+line's start and end: `Lyrics` already exposes line start times (`lines`, `lineAt`), and the
+end is the next line's start (or the track end for the last line).
 
 AGENTS.md gets: the `qml/motion/` folder, the `HoverHandler` rule, and "every duration through
-`Theme.ms()`".
+`Theme.ms()`". ARCHITECTURE.md's QML table gets `qml/motion/`, `qml/pages/details/` and
+`qml/pages/settings/`, and its module table gets `ItemActions` and `DeepLink` under `app`, in
+the same PR that adds them (AGENTS.md rule 4).
 
 ## 10. Build order
 
@@ -387,11 +409,11 @@ Each step is one PR that leaves the app working.
 4. **Mobile navigation**: `BottomDock`, `MoreSheet`, page tabs, column formula (P4; closes the
    3-column grid item).
 5. **Desktop Stage**: `Stage`, `StationCard`, `NowPlayingStation` (P2), keyboard navigation.
-6. **More stations**: lyrics/chapters with line fill, queue, search, Wide docked column.
+6. **Panel and search**: `NowPlayingPanel` with lyric line fill, search station, Wide docked column.
 7. **Taskbar peeks and desk line**.
 8. **Settings layout and Quick look**; per-media details sheets; reader station.
-9. **Navigation model and actions**: `NavState`, `ItemActions`, `ContextMenu`, `StateView`,
-   Toast and Banner; every page draws its five states (F1). This can move ahead of step 5 if
+9. **Navigation model and actions**: `Nav`, `DeepLink`, `ItemActions`, `ContextMenu`, `StateView`,
+   Toast and Banner; every page draws its five states (law FB1). This can move ahead of step 5 if
    the Stage needs it.
 10. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md.
 

@@ -44,14 +44,14 @@ key play; phone lock-screen ○.
 
 1. D/P: Home opens with Continue first. Each tile shows a progress pill and, on hover (D) or
    always (P), a round play button on the cover.
-2. Pressing play on the cover starts playback right there (F3 on the press, 100 ms). The player
+2. Pressing play on the cover starts playback right there (law FB3: feedback within 100 ms). The player
    bar slides in if it was hidden, and the cover's play button becomes a pause button.
 3. Pressing the tile itself (not its play button) opens the item detail (L2).
 
 - **Done when:** the player bar shows the item, the chapter, and the position it resumed at.
 - **Goes wrong:** if the server is unreachable and the item is downloaded, it plays from the
-  device and progress queues (F6). If it is not downloaded, the tile shows a cloud-off icon and
-  pressing it shows "Not downloaded. Connect to play" next to the tile.
+  device and progress queues (law FB6). Items that are not downloaded are not shown while
+  offline (F8), so Continue only offers what can play.
 - **Test:** resume position equals the server's position within 1 s.
 
 ## F3. Find and start something new
@@ -92,7 +92,8 @@ D (station south):
 P (full-screen sheet):
 1. The disc grows into the cover. Below it: title, author (link), chapter, seek, transport.
 2. A row of three round buttons: Speed, Sleep, `⋯`. Each opens a bottom sheet with its Level.
-3. Swipe up (or the "Up next · Chapters · Lyrics" handle) opens the lists sheet.
+3. The "Up next · Chapters · Lyrics" handle row opens the lists sheet (tap it, or swipe up on
+   it; never a swipe from the screen's bottom edge, which is the system home gesture).
 4. Swipe down or Back closes.
 
 **Sleep timer**, both shells: choosing minutes starts the countdown at once (Roll digits in the
@@ -129,8 +130,9 @@ long-press the mini player (P).
 
 1. The mixer routes by kind (existing behaviour). The item you started last becomes the
    **primary** and takes the player bar. The other moves to the side channel strip above the
-   player bar (D) or above the mini player (P), with its cover, title, play/pause, its own volume
-   and close.
+   player bar (D), with its cover, title, play/pause, its own volume and close. On phones there
+   is no room for a second strip above the mini player and the dock, so the side channel is a
+   small second disc inside the mini player pill; tapping it opens the same controls as a sheet.
 2. Pressing the strip's title swaps primary and side (a short vertical swap, M2).
 3. While speech plays, music ducks to the level set in Settings › Playback › Two channels. The
    strip's volume shows the ducked level as a lighter segment.
@@ -164,7 +166,7 @@ long-press the mini player (P).
 2. Downloads shows: storage bar, Active (cancel), then On this device grouped by kind.
 3. Remove download: Undo toast (A4). "Delete when finished" (Settings) removes it after the
    item is marked finished, with a toast that can undo.
-4. **Going offline:** the banner (F4 law) says "Offline. Showing what's on this device".
+4. **Going offline:** the banner (law FB4) says "Offline. Showing what's on this device".
    Home starts with On this device; Library and Music show downloaded items only, with a
    subtitle "Offline · 12 downloaded"; non-downloaded tiles are hidden, not greyed. Progress
    queues and the banner shows "3 changes to sync".
@@ -196,8 +198,10 @@ Library filter "Ebooks"; Downloads.
    TOC (L3 sheet), font size (− / +), Listen, `⋯` (Make audiobook…).
 3. Bottom: "‹ Previous · 3 of 24 · Next ›". Position saves as you scroll and syncs as a
    percentage (existing).
-4. **Listen** starts read-aloud on the speech channel: it appears in the player bar like any
-   item, with speed and voice. The current sentence is underlined in accent in the text.
+4. **Listen** starts read-aloud on the speech channel. While the reader is open its controls
+   (play/pause, speed, voice) sit in the reader's own bottom bar; after closing the reader it is
+   in the player bar like any item. ◆ The current word or sentence is underlined in accent, using
+   `QTextToSpeech::sayingWord` (Qt 6.6+); voices that do not report positions just skip this.
 5. **Make audiobook…** opens the L3 dialog (voice engine, model, Start). After Start the dialog
    can close; progress shows in Downloads › Making, and a toast says when it is done.
 6. PDF and other formats open in the system viewer, with a toast "Opened in your PDF viewer".
@@ -229,7 +233,7 @@ Library filter "Ebooks"; Downloads.
 4. Follow adds the link to Following with its interval; "Stop following" with Undo.
 5. Import list… and Import Spotify… are L3 dialogs that end on the Queue tab.
 6. Finished songs appear in My music after Navidrome scans; the row's "done" state links to the
-   album.
+   album when the fetch service reports which album it landed in; otherwise to My music › Newest.
 
 - **Polling:** the queue polls only while this tab is visible (R3).
 - **Notice:** the YouTube terms note stays as a one-line muted caption with a "Why?" link.
@@ -248,7 +252,7 @@ Library filter "Ebooks"; Downloads.
 
 ## F14. Search
 
-**Doors:** taskbar search icon or Ctrl+F (D); dock Search (P); typing on Home (D) ◆.
+**Doors:** taskbar search icon or Ctrl+F (D); dock Search (P). (Not "just start typing": single-key shortcuts own those keys.)
 
 1. The Search station opens with the field focused and recent searches below.
 2. Results arrive per source as they come: Library, Music, YouTube, On this device. Each
