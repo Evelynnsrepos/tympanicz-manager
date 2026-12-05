@@ -16,11 +16,11 @@ it, and Back (Esc, the Android back gesture, swipe down on a sheet) always close
 
 | Level | Name | What it is | Desktop | Phone | Back goes to |
 |---|---|---|---|---|---|
-| L0 | **Destination** | A top-level place: Home, Library, Music, Downloads, Stats, Settings | Taskbar entry | Dock entry (or More) | Nowhere (Back on L0 Home does nothing on desktop, leaves the app on Android) |
-| L1 | **View** | A tab or browse mode inside a destination: Library › Series, Music › Albums | LineTabs + chips in the page header | Same, in the page header | Never pushes history. Back from L1 goes to L0 Home |
+| L0 | **Destination** | A top-level place: Home, Library, Music, Downloads, Stats, Settings | Taskbar entry | Dock entry (or More) | Nowhere. Desktop: Esc does nothing. Android: Back sends the app to the background, playback keeps going |
+| L1 | **View** | A tab or browse mode inside a destination: Library › Series, Music › Albums | LineTabs + chips in the page header | Same, in the page header | Never pushes history. Desktop: Esc does nothing. Android: Back goes to Home first |
 | L2 | **Detail** | One thing: a book, album, show, series, author, playlist | Sheet sliding up over the page | Full-screen sheet | The view it came from, scroll position kept |
 | L3 | **Task** | A focused job on that thing: trim editor, make audiobook, add to playlist, sort and filter, theme editor | Dialog or side panel | Bottom sheet | The detail or station it came from |
-| S | **Station** | The player world: Now playing, Up next, Lyrics/Chapters, Search, Reader | Camera move on the Stage | Full-screen sheet | The level it was opened from |
+| S | **Station** | A full-window place outside the page tree: Now playing (south), Search (north), Reader (east, while a book is open) | Camera move on the Stage | Full-screen sheet | The level it was opened from |
 
 Stations sit beside the levels, not under them. A station can be opened from any level, and it
 remembers where it came from. Stations can open L3 tasks (for example, the trim editor from Now

@@ -8,7 +8,11 @@ on each level, how the app reports things, and which states each screen has to d
 
 ## 1. Keyboard (desktop)
 
-Single-key shortcuts never fire while a text field has focus (Space types a space there).
+Ctrl means Cmd on macOS (Qt maps it), which also keeps clear of macOS's own Ctrl+arrow Spaces
+shortcuts. Single-key shortcuts never fire while a text field has focus (Space types a space
+there): the text field accepts the key's `ShortcutOverride`, which Qt Quick text inputs already
+do. When a button has keyboard focus, Space presses that button, as everywhere in Qt; play/pause
+is then on the media key or a click.
 Every shortcut has a visible button or menu equivalent (law N6). Settings › About lists them,
 and `?` opens the list as an overlay.
 
@@ -17,14 +21,13 @@ and `?` opens the list as an overlay.
 | Space | Play / pause | Play button |
 | ← / → | Skip back / forward by the Settings amounts | ↺ ↻ buttons |
 | Shift+← / Shift+→ | Previous / next chapter or track | ⏮ ⏭ |
-| + / − | Speed up / down one preset | Speed level |
+| + (or =) / − | Speed up / down one preset (= is + without Shift on most layouts) | Speed level |
 | M | Mute primary channel | Volume level |
 | B | Add bookmark | + Bookmark |
 | S | Cycle sleep timer: off → 15 → 30 → 60 → end of chapter → off | Sleep level |
-| Q | Up next panel | Up next tab |
-| L | Lyrics / chapters panel | Lyrics tab |
-| Ctrl+↓ / Ctrl+↑ | Open / close Now playing (south station) | Expand button |
-| Ctrl+← / Ctrl+→ | West (Up next) / east (Lyrics, Reader) station | Panel tabs |
+| Q | Now playing, on the Up next tab (Wide: the docked column) | Up next tab |
+| L | Now playing, on the Lyrics tab (chapters for books) | Lyrics tab |
+| Ctrl+arrow | Move the camera one step: from home ↓ Now playing, ↑ Search, → Reader (while a book is open); from a station, the opposite arrow returns home | Expand button, search icon, Read |
 | Ctrl+F | Search station | Taskbar search icon |
 | Ctrl+1 … Ctrl+5 | Home, Library, Music, Downloads, Stats | Taskbar |
 | Ctrl+, | Settings | Taskbar |
@@ -68,16 +71,18 @@ read-aloud.
 | L2 detail opened from another L2 | Returns to the previous L2 |
 | L2 detail | Closes the sheet, returns to the view at the same scroll position |
 | Station | Returns to the level it was opened from |
-| Search station with text | First Back clears the text, second closes |
-| L1 view other than the first | Goes to L0 Home (no history between views) |
-| L0 Home, desktop | Nothing |
-| L0 Home, Android | Leaves the app; playback keeps going |
+| Search station | Closes it; the query is kept and shown again next time (N2) |
+| L0 or L1, desktop | Nothing (views have no history) |
+| L1 or another destination, Android | Goes to Home |
+| L0 Home, Android | Sends the app to the background (`moveTaskToBack`), playback keeps going. It never finishes the activity, which would quit Qt and stop playback |
 | Reader | Closes the reader, position saved |
 | First run step 2+ | Previous step |
 
 ## 4. Touch gestures (phone)
 
-Every gesture has a button for the same action (N6).
+Every gesture has a button for the same action (N6). Horizontal swipes must start at least
+24 px from the screen edges, and vertical ones away from the bottom edge, so they never fight
+the system back and home gestures.
 
 | Where | Gesture | Action | Button |
 |---|---|---|---|
@@ -86,7 +91,7 @@ Every gesture has a button for the same action (N6).
 | Mini player | Swipe left / right | Next / previous | ⏭ ⏮ |
 | Mini player | Long-press | Up next sheet | Now playing › Up next |
 | Now playing | Swipe down | Close | Collapse arrow |
-| Now playing | Swipe up from bottom | Lists sheet | Handle row |
+| Now playing | Swipe up on the handle row (not from the screen edge, which is the system home gesture) | Lists sheet | Tap the handle row |
 | Now playing cover | Double-tap left / right half | Skip back / forward | ↺ ↻ |
 | Any tile or row | Long-press | Context menu (A3) | `⋯` |
 | Queue / playlist row | Swipe left | Remove (Undo) | Row `⋯` › Remove |
@@ -106,14 +111,14 @@ There are exactly four ways the app speaks. Each message uses the lowest one tha
 |---|---|---|---|
 | **In place** (law A6) | Result of a press: Download → ring, Add to queue → count flash | The control itself changes | Until the state changes |
 | **Toast** | Confirmation with Undo, or a result shown somewhere else ("Added to Road trip · Open") | Pill above the player bar, `surfaceAlt`, one action max | 6 s, or until Undo |
-| **Banner** | One global condition: offline, a server needs sign-in, N changes to sync | Pill under the player bar's top edge (one at a time, most important wins) | While true |
+| **Banner** | One global condition: offline, a server needs sign-in, N changes to sync | Pill at the top centre of the page area (one at a time, most important wins) | While true |
 | **Dialog** | Only the permanent losses in law A4 | L3 dialog, destructive button outline-muted | Until answered |
 
 Banner priority, highest first: a server needs sign-in, offline, syncing N changes, back online.
 
 ## 6. Screen states
 
-Each list or grid screen draws all five (law F1). "Card" means the inline connect card built from
+Each list or grid screen draws all five (law FB1). "Card" means the inline connect card built from
 the Settings component (MAP.md nesting rule 4).
 
 | Screen | Loading | Empty | Offline | Not connected / error |
