@@ -17,6 +17,7 @@ shell for Hyprland. We borrow its ideas about space, motion and tokens. We do no
 | [ui/LAWS.md](ui/LAWS.md) | The design laws every screen follows, each with a check a reviewer can run |
 | [ui/FLOWS.md](ui/FLOWS.md) | Every task step by step on desktop and phone, failure cases, tests, and a coverage table for every feature in FEATURES.md |
 | [ui/INPUT.md](ui/INPUT.md) | Keys, mouse, gestures, what Back does, feedback channels, the five states of each screen, context menus |
+| [ui/CHANNELS.md](ui/CHANNELS.md) | Audiobook and music: switching between them, playing both, per-channel volume, the Mixer, phone volume keys, lock screen, headphones, calls, sleep timer |
 
 ---
 
@@ -235,7 +236,11 @@ It has a **home position** and **stations**, and one camera moves between them.
 - **Top LineTabs stay**, but only for the current page's own sections (for example Library: one tab per
   Audiobookshelf library, such as Audiobooks, Podcasts, Ebooks). This keeps the signature look without eight tabs.
 - **Mini player**: the disc pill floats 1 unit above the dock. Swipe left/right skips, swipe
-  up opens Now playing, long press opens the queue.
+  up opens Now playing, long press opens the Mixer (CHANNELS.md).
+- **Audiobook and music together**: when both channels are loaded the pill becomes a two-row
+  card, with the focused channel on top and the other one below, each with its own play/pause.
+  Tapping the lower title swaps them. Switching versus playing both, both volumes and the phone
+  volume buttons are designed in [ui/CHANNELS.md](ui/CHANNELS.md).
 - **Wave zone**: under the header, as on desktop, and once more behind the dock. Never under
   the grid.
 
@@ -245,10 +250,13 @@ It has a **home position** and **stations**, and one camera moves between them.
   Swipe down to close.
 - Order, top to bottom: grab handle, cover with glow, title and author in the theme fonts,
   chapter in accent, wavy seek, transport with Lucide icons on the accent circle.
-- Below the fold: one row of three round buttons (speed, sleep, more). Each opens a small
-  bottom sheet with its `Level` meter. No chip walls.
-- Swipe up from the bottom edge of Now playing reveals the lists (chapters, bookmarks,
-  queue, lyrics) as a second sheet with LineTabs.
+- Below the fold: one row of four round buttons (speed, sleep, mix, more). Each opens a small
+  bottom sheet: speed and sleep with their `Level`, mix with the Mixer (both channels' volumes,
+  CHANNELS.md §3). No chip walls.
+- The handle row at the bottom ("Up next · Chapters · Lyrics") opens the lists as a second
+  sheet with LineTabs. It is tapped or swiped on the handle, never from the screen's bottom edge.
+- With two channels loaded, channel tabs (SPEECH · MUSIC) sit at the top and the cover swipes
+  between the two channels' pages (CHANNELS.md §3).
 - Station names (the outlined, cropped title) appear here too, at 60 % size.
 
 ### Medium (tablets, narrow desktop windows)
@@ -412,10 +420,13 @@ Each step is one PR that leaves the app working.
 6. **Panel and search**: `NowPlayingPanel` with lyric line fill, search station, Wide docked column.
 7. **Taskbar peeks and desk line**.
 8. **Settings layout and Quick look**; per-media details sheets; reader station.
-9. **Navigation model and actions**: `Nav`, `DeepLink`, `ItemActions`, `ContextMenu`, `StateView`,
+9. **Two channels** (CHANNELS.md §9): focus, listening mode and two queues in `ChannelMixer`
+   and `AppContext`; the two-row mini player, channel tabs and `MixerPanel`. Can come right
+   after step 3, since the phone player is built there.
+10. **Navigation model and actions**: `Nav`, `DeepLink`, `ItemActions`, `ContextMenu`, `StateView`,
    Toast and Banner; every page draws its five states (law FB1). This can move ahead of step 5 if
    the Stage needs it.
-10. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md.
+11. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md.
 
 Every step re-checks the coverage table in FLOWS.md: a feature that loses its trigger on
 either shell blocks the PR.

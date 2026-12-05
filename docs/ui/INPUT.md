@@ -22,8 +22,11 @@ and `?` opens the list as an overlay.
 | ← / → | Skip back / forward by the Settings amounts | ↺ ↻ buttons |
 | Shift+← / Shift+→ | Previous / next chapter or track | ⏮ ⏭ |
 | + (or =) / − | Speed up / down one preset (= is + without Shift on most layouts) | Speed level |
-| M | Mute primary channel | Volume level |
+| M | Mute the focused channel | Volume level |
 | B | Add bookmark | + Bookmark |
+| C | Swap focus between Speech and Music | Tap the other channel's title |
+| Shift+M | Open the Mixer | Volume icon |
+| Shift+Space | Pause both / play both | Mixer › Pause both |
 | S | Cycle sleep timer: off → 15 → 30 → 60 → end of chapter → off | Sleep level |
 | Q | Now playing, on the Up next tab (Wide: the docked column) | Up next tab |
 | L | Now playing, on the Lyrics tab (chapters for books) | Lyrics tab |
@@ -89,7 +92,10 @@ the system back and home gestures.
 | Mini player | Tap | Open Now playing | – |
 | Mini player | Swipe up | Open Now playing | – |
 | Mini player | Swipe left / right | Next / previous | ⏭ ⏮ |
-| Mini player | Long-press | Up next sheet | Now playing › Up next |
+| Mini player | Long-press | Mixer sheet | Mix button in Now playing |
+| Mini player, second row (two channels) | Tap title | Swap focus | Channel tabs |
+| Mini player, either row (two channels) | Swipe down | Stop that channel (Undo) | Now playing `⋯` › Stop |
+| Now playing cover (two channels) | Swipe left / right | Show the other channel (swaps focus) | Channel tabs |
 | Now playing | Swipe down | Close | Collapse arrow |
 | Now playing | Swipe up on the handle row (not from the screen edge, which is the system home gesture) | Lists sheet | Tap the handle row |
 | Now playing cover | Double-tap left / right half | Skip back / forward | ↺ ↻ |

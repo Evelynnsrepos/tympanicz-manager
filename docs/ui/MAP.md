@@ -143,7 +143,7 @@ SETTINGS (L0)  — left list (L1), section on the right; phone: list, then secti
 │   └─ YouTube: Invidious instance                                   ● (moved from YouTube page)
 ├─ Playback
 │   ├─ Skip back / forward seconds, sleep fade, crossfade             ●
-│   ├─ Two channels: duck music under speech, duck level             ●
+│   ├─ Two channels: listening mode ◆, duck music under speech, duck level   ●
 │   ├─ Audio cleanup: keep pitch, clearer voice, leveler, hum/hiss, speed through silences   ●
 │   └─ ○ Equalizer
 ├─ Downloads: storage limit, delete when finished                    ●
@@ -158,10 +158,15 @@ SETTINGS (L0)  — left list (L1), section on the right; phone: list, then secti
 PLAYER (always present when something is loaded)
 ├─ Player bar (desktop) / mini player (phone)                       ●
 │   cover · title · chapter · transport · seek · speed · sleep · expand
-├─ Side channel strip: the second channel (music beside speech)      ●
+├─ Two channels, Speech and Music (CHANNELS.md)                        ● (reworked)
+│   ├─ Focus: which channel is in front; swap by tapping the other's title   ◆
+│   ├─ Phone: two-row mini player card · desktop: side strip           ●
+│   ├─ Mixer (phone sheet / desktop popover): both volumes, mode, ducking, pause both   ◆
+│   └─ Listening mode: one at a time / both together                   ◆
 └─ NOW PLAYING (station)
     ├─ Cover, title, author → author detail, chapter, wavy seek, transport   ●
-    ├─ Speed (Level), Sleep (Level + end of chapter + +5 min), Volume (Level)   ● (restyled)
+    ├─ Channel tabs SPEECH · MUSIC when both are loaded                ◆
+    ├─ Speed (Level), Sleep (Level + end of chapter + +5 min + scope), Volume (Level; phone: Mixer)   ● (restyled)
     ├─ + Bookmark (icon by the seek bar)                              ●
     ├─ Panel tabs: Up next · Chapters · Bookmarks · Lyrics · Show notes ○   ●
     ├─ Edit trims (L3 editor over the seek bar)                       ●
