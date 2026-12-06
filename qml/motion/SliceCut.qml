@@ -1,6 +1,6 @@
 // SliceCut: Signal's page change (docs/ui/SIGNAL.md §2). When `trigger` changes, the content is
 // shown as three horizontal bands that jump sideways over four hard frames, then it cuts to rest.
-// Only with Signal motion; never with reduced motion. At most one cut a second (flash safety).
+// Only with Signal motion; never with reduced motion or with Flashes off. At most one cut a second.
 import QtQuick
 import Tympanicz
 
@@ -16,7 +16,7 @@ Item {
 
     onTriggerChanged: {
         const now = Date.now()
-        if (!Motion.signal || Motion.reduce || !visible || now - lastCut < 1000)
+        if (!Motion.signal || Motion.reduce || !Theme.flashesSetting || !visible || now - lastCut < 1000)
             return
         lastCut = now
         frame = 0

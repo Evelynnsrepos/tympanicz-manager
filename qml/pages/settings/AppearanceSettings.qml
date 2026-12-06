@@ -31,7 +31,7 @@ ColumnLayout {
                 Rectangle {
                     required property var modelData
                     readonly property bool on: Qt.colorEqual(Theme.accent, modelData[0])
-                    width: Ui.touchMin; height: Ui.touchMin; radius: width / 2
+                    width: Ui.touchMin; height: Ui.touchMin; radius: Ui.pill(width)
                     color: modelData[0]
                     border.color: on ? Theme.text : Theme.border
                     border.width: on ? 3 : 1
@@ -52,6 +52,18 @@ ColumnLayout {
         Label2 { text: qsTr("Type") }
         Chip { text: qsTr("Tall"); on: Theme.typePreset === "tall"; onClicked: Theme.setTypePreset("tall") }
         Chip { text: qsTr("Round"); on: Theme.typePreset === "round"; onClicked: Theme.setTypePreset("round") }
+        Chip { text: qsTr("Wide"); on: Theme.typePreset === "wide"; onClicked: Theme.setTypePreset("wide") }
+    }
+    RowLayout {
+        Label2 { text: qsTr("Reduce motion") }
+        Chip { text: qsTr("As the system"); on: Theme.reduceMotionSetting === "system"; onClicked: Theme.reduceMotionSetting = "system" }
+        Chip { text: qsTr("On"); on: Theme.reduceMotionSetting === "on"; onClicked: Theme.reduceMotionSetting = "on" }
+        Chip { text: qsTr("Off"); on: Theme.reduceMotionSetting === "off"; onClicked: Theme.reduceMotionSetting = "off" }
+    }
+    TCheckBox {
+        text: qsTr("Allow flashes (the play flash and the page tear in Signal)")
+        checked: Theme.flashesSetting
+        onToggled: Theme.flashesSetting = checked
     }
 
     Heading { level: 2; text: qsTr("Theme editor"); Layout.topMargin: Theme.spacing * 2 }
