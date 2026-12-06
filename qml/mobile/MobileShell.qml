@@ -73,18 +73,22 @@ Item {
             Layout.fillHeight: true
             spacing: Theme.spacing
 
-            StackLayout {
+            SliceCut {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                currentIndex: shell.page
-                HomePage { onOpenItem: (id) => shell.openItem(id) }
-                LibraryPage { onOpenItem: (id) => shell.openItem(id) }
-                Item {}   // 2: was Playlists, now in Library
-                DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
-                SettingsPage {}
-                StatsPage {}
-                Item {}   // 6: was YouTube, now a Music tab
-                MusicPage { id: musicPage }
+                trigger: shell.page
+                StackLayout {
+                    anchors.fill: parent
+                    currentIndex: shell.page
+                    HomePage { onOpenItem: (id) => shell.openItem(id) }
+                    LibraryPage { onOpenItem: (id) => shell.openItem(id) }
+                    Item {}   // 2: was Playlists, now in Library
+                    DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
+                    SettingsPage {}
+                    StatsPage {}
+                    Item {}   // 6: was YouTube, now a Music tab
+                    MusicPage { id: musicPage }
+                }
             }
 
             MiniPlayer {   // one card for both channels (CHANNELS.md §3)

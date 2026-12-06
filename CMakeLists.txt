@@ -49,6 +49,10 @@ qt_add_qml_module(tympanicz
         qml/UiWalk.qml
         qml/motion/Motion.qml
         qml/motion/Wipe.qml
+        qml/motion/Decode.qml
+        qml/motion/SliceCut.qml
+        qml/motion/BlockWipe.qml
+        qml/motion/Flood.qml
         qml/motion/Grow.qml
         qml/motion/Roll.qml
         qml/motion/Swap.qml

@@ -151,4 +151,7 @@ Rectangle {
         IconButton { iconName: "sliders-vertical"; toggle: true; active: Mixer.both; tip: qsTr("Mixer"); onClicked: Nav.openMixer() }
         IconButton { iconName: "maximize-2"; tip: qsTr("Now playing"); onClicked: bar.expand() }
     }
+    // Playback starts: the bar floods for two frames (Signal, effects.flood).
+    Flood { id: flood }
+    Connections { target: Player; function onPlayingChanged() { if (Player.playing) flood.fire() } }
 }

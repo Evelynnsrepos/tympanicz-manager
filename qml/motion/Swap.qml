@@ -1,5 +1,6 @@
 // Swap: text that changes with a short rise: the old line rises out while the new one rises in
 // (track and chapter titles, lyric lines, the desk line). Reduced motion: a cross-fade.
+// Signal motion: the new text decodes in place instead (Decode).
 import QtQuick
 import Tympanicz
 
@@ -20,7 +21,8 @@ Item {
     onTextChanged: {
         _old = _last
         _last = text
-        rise.restart()
+        if (!Motion.signal)
+            rise.restart()
     }
     Component.onCompleted: _last = text
     NumberAnimation {
@@ -30,16 +32,23 @@ Item {
     }
     readonly property real travel: Motion.reduce ? 0 : height * 0.6
 
+    Decode {
+        visible: Motion.signal
+        width: swap.width
+        target: swap.text
+        color: swap.color; font: swap.font; elide: swap.elide; horizontalAlignment: swap.horizontalAlignment
+    }
     Text {
+        visible: !Motion.signal && opacity > 0
         width: swap.width
         y: -swap.phase * swap.travel
         opacity: 1 - swap.phase
-        visible: opacity > 0
         text: swap._old
         color: swap.color; font: swap.font; elide: swap.elide; horizontalAlignment: swap.horizontalAlignment
     }
     Text {
         id: now
+        visible: !Motion.signal
         width: swap.width
         y: (1 - swap.phase) * swap.travel
         opacity: swap.phase
