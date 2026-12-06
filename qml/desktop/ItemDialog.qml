@@ -1,5 +1,6 @@
 // ItemDialog: details for one book or podcast: description, play, download/remove,
-// chapter count, and for podcasts a playable/downloadable episode list.
+// chapter count, and for podcasts a playable/downloadable episode list. A sheet that rises from
+// the bottom edge (UI-PLAN §4), full width on phones.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -8,12 +9,30 @@ import Tympanicz
 Popup {
     id: dlg
     parent: Overlay.overlay
-    anchors.centerIn: parent
-    width: Math.min(parent.width - 40, 900)
-    height: Math.min(parent.height - 40, 640)
+    readonly property bool phone: Ui.mobileShell
+    width: phone ? parent.width : Math.min(parent.width - 40, 960)
+    height: Math.min(parent.height - (phone ? Theme.spacing * 3 : 40), 700)
+    x: (parent.width - width) / 2
+    // Rises by a 0..1 factor (like TaskSheet) so y keeps following the size.
+    property real rise: 1
+    y: parent.height - height * (Motion.reduce ? 1 : rise)
     modal: true
-    padding: Theme.spacing * 3
-    background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
+    padding: Theme.spacing * (phone ? 1.5 : 3)
+    enter: Transition { NumberAnimation { property: Motion.reduce ? "opacity" : "rise"; from: 0; to: 1; duration: Motion.durMedium; easing.type: Motion.ease } }
+    exit: Transition { NumberAnimation { property: Motion.reduce ? "opacity" : "rise"; to: 0; duration: Motion.durMedium; easing.type: Motion.easeIn } }
+    Overlay.modal: Rectangle { color: Theme.background; opacity: 0.6 }
+    background: Rectangle {
+        radius: Theme.radiusLarge
+        color: Theme.background   // opaque base under the translucent surface
+        border.color: Theme.border
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.surface }
+        Rectangle {   // square bottom corners: the sheet sits on the window edge
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: parent.radius
+            color: Theme.background
+            Rectangle { anchors.fill: parent; color: Theme.surface }
+        }
+    }
 
     property string itemId: ""
     property var item: null
@@ -44,116 +63,142 @@ Popup {
 
     BusyIndicator { anchors.centerIn: parent; running: dlg.item === null && dlg.visible }
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: Theme.spacing * 3
-        visible: dlg.item !== null
+    // Phones: no edge to tap outside, so the sheet has its own close.
+    IconButton {
+        z: 2
+        visible: dlg.phone
+        anchors { right: parent.right; top: parent.top }
+        iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip
+        onClicked: dlg.close()
+    }
 
-        ColumnLayout {
-            Layout.preferredWidth: 260
-            Layout.alignment: Qt.AlignTop
-            spacing: Theme.spacing
-            Cover { Layout.preferredWidth: 260; Layout.preferredHeight: 260; source: Abs.coverUrl(dlg.itemId); fallbackText: dlg.meta.title || "" }
-            TButton {
-                readonly property var ebook: dlg.item && dlg.item.media.ebookFile ? dlg.item.media.ebookFile : null
-                Layout.fillWidth: true
-                primary: !dlg.item || (dlg.item.media.tracks || []).length === 0
-                visible: ebook !== null
-                text: qsTr("Read")
-                onClicked: { Reader.openItem(dlg.itemId, dlg.meta.title || "", ebook.ebookFormat || "epub"); dlg.close() }
-            }
-            TButton {
-                Layout.fillWidth: true
-                primary: true
-                visible: !dlg.isPodcast && (dlg.item ? (dlg.item.media.tracks || []).length > 0 || dlg.item.media.numTracks > 0 : true)
-                text: qsTr("Play")
-                onClicked: { App.playItem(dlg.itemId, ""); dlg.close() }
-            }
-            TButton {
-                Layout.fillWidth: true
-                visible: !dlg.isPodcast && Abs.online
-                text: qsTr("Add to playlist…")
-                onClicked: { Abs.fetchPlaylists(); playlistMenu.popup() }
-                Menu {
-                    id: playlistMenu
-                    Repeater {
-                        model: Abs.playlists
-                        MenuItem { required property var modelData; text: modelData.name; onTriggered: Abs.addToPlaylist(modelData.id, dlg.itemId, "") }
-                    }
-                    MenuItem {
-                        text: qsTr("New playlist with this")
-                        onTriggered: Abs.createPlaylist(dlg.meta.title || qsTr("New playlist"), dlg.item.libraryId, dlg.itemId, "")
+    // Two columns (cover and actions | text) on wide windows; on phones one column that scrolls.
+    Flickable {
+        id: flick
+        anchors.fill: parent
+        visible: dlg.item !== null
+        interactive: dlg.phone
+        clip: dlg.phone
+        contentHeight: grid.height
+        boundsBehavior: Flickable.StopAtBounds
+        GridLayout {
+            id: grid
+            width: flick.width
+            height: dlg.phone ? implicitHeight : flick.height
+            columns: dlg.phone ? 1 : 2
+            columnSpacing: Theme.spacing * 3
+            rowSpacing: Theme.spacing * 1.5
+
+            ColumnLayout {
+                Layout.preferredWidth: dlg.phone ? -1 : 260
+                Layout.fillWidth: dlg.phone
+                Layout.alignment: Qt.AlignTop
+                spacing: Theme.spacing
+                Cover { readonly property real side: dlg.phone ? 140 : 260
+                        Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: side; Layout.preferredHeight: side; source: Abs.coverUrl(dlg.itemId); fallbackText: dlg.meta.title || "" }
+                TButton {
+                    readonly property var ebook: dlg.item && dlg.item.media.ebookFile ? dlg.item.media.ebookFile : null
+                    Layout.fillWidth: true
+                    primary: !dlg.item || (dlg.item.media.tracks || []).length === 0
+                    visible: ebook !== null
+                    text: qsTr("Read")
+                    onClicked: { Reader.openItem(dlg.itemId, dlg.meta.title || "", ebook.ebookFormat || "epub"); dlg.close() }
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    primary: true
+                    visible: !dlg.isPodcast && (dlg.item ? (dlg.item.media.tracks || []).length > 0 || dlg.item.media.numTracks > 0 : true)
+                    text: qsTr("Play")
+                    onClicked: { App.playItem(dlg.itemId, ""); dlg.close() }
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    visible: !dlg.isPodcast && Abs.online
+                    text: qsTr("Add to playlist…")
+                    onClicked: { Abs.fetchPlaylists(); playlistMenu.popup() }
+                    Menu {
+                        id: playlistMenu
+                        Repeater {
+                            model: Abs.playlists
+                            MenuItem { required property var modelData; text: modelData.name; onTriggered: Abs.addToPlaylist(modelData.id, dlg.itemId, "") }
+                        }
+                        MenuItem {
+                            text: qsTr("New playlist with this")
+                            onTriggered: Abs.createPlaylist(dlg.meta.title || qsTr("New playlist"), dlg.item.libraryId, dlg.itemId, "")
+                        }
                     }
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !dlg.isPodcast
+                    TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: App.playNext(dlg.entry("")) }
+                    TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry("")) }
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    visible: !dlg.isPodcast
+                    text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Downloading…") : qsTr("Download")
+                    enabled: !dlg.queued("")
+                    onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : Downloads.download(dlg.itemId, "")
+                }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                visible: !dlg.isPodcast
-                TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: App.playNext(dlg.entry("")) }
-                TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry("")) }
-            }
-            TButton {
-                Layout.fillWidth: true
-                visible: !dlg.isPodcast
-                text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Downloading…") : qsTr("Download")
-                enabled: !dlg.queued("")
-                onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : Downloads.download(dlg.itemId, "")
-            }
-        }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: Theme.spacing
-            Heading { Layout.fillWidth: true; text: dlg.meta.title || ""; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 3 }
-            Text { Layout.fillWidth: true; text: dlg.meta.authorName || dlg.meta.author || ""; color: Theme.accent; wrapMode: Text.Wrap }
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                visible: text.length > 0
-                text: [dlg.meta.seriesName, dlg.meta.narratorName ? qsTr("Narrated by %1").arg(dlg.meta.narratorName) : ""]
-                      .filter(s => s).join(" · ")
-                color: Theme.textMuted
-                wrapMode: Text.Wrap
-            }
-            Text {
-                visible: !dlg.isPodcast && dlg.item !== null
-                text: dlg.item ? qsTr("%1 · %2 chapters").arg(App.formatTime(dlg.item.media.duration || 0))
-                                                        .arg((dlg.item.media.chapters || []).length) : ""
-                color: Theme.textMuted
-            }
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.preferredHeight: dlg.isPodcast ? 120 : -1
-                Layout.fillHeight: !dlg.isPodcast
-                clip: true
+                Layout.fillHeight: !dlg.phone
+                spacing: Theme.spacing
+                Heading { Layout.fillWidth: true; text: dlg.meta.title || ""; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 3 }
+                Text { Layout.fillWidth: true; text: dlg.meta.authorName || dlg.meta.author || ""; color: Theme.accent; wrapMode: Text.Wrap }
                 Text {
-                    width: dlg.availableWidth - 300
-                    text: dlg.meta.description || ""
-                    textFormat: Text.StyledText
-                    color: Theme.text
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: [dlg.meta.seriesName, dlg.meta.narratorName ? qsTr("Narrated by %1").arg(dlg.meta.narratorName) : ""]
+                          .filter(s => s).join(" · ")
+                    color: Theme.textMuted
                     wrapMode: Text.Wrap
                 }
-            }
-            ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                visible: dlg.isPodcast
-                clip: true
-                spacing: 2
-                model: dlg.isPodcast ? dlg.item.media.episodes : []
-                ScrollBar.vertical: ScrollBar {}
-                delegate: RowLayout {
-                    required property var modelData
-                    width: ListView.view.width
-                    Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
-                    IconButton { iconName: "play"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
-                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry(modelData.id, modelData.title)) }
-                    IconButton {
-                        iconName: dlg.downloaded(modelData.id) ? "x" : "download"
-                        tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")
-                        enabled: !dlg.queued(modelData.id)
-                        onClicked: dlg.downloaded(modelData.id) ? Downloads.remove(dlg.itemId, modelData.id)
-                                                                : Downloads.download(dlg.itemId, modelData.id)
+                Text {
+                    visible: !dlg.isPodcast && dlg.item !== null
+                    text: dlg.item ? qsTr("%1 · %2 chapters").arg(App.formatTime(dlg.item.media.duration || 0))
+                                                            .arg((dlg.item.media.chapters || []).length) : ""
+                    color: Theme.textMuted
+                }
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: dlg.isPodcast ? 120 : -1
+                    Layout.fillHeight: !dlg.isPodcast && !dlg.phone
+                    clip: true
+                    Text {
+                        width: dlg.availableWidth - (dlg.phone ? 0 : 300)
+                        text: dlg.meta.description || ""
+                        textFormat: Text.StyledText
+                        color: Theme.text
+                        wrapMode: Text.Wrap
+                    }
+                }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: !dlg.phone
+                    Layout.preferredHeight: dlg.phone ? contentHeight : -1
+                    interactive: !dlg.phone
+                    visible: dlg.isPodcast
+                    clip: true
+                    spacing: 2
+                    model: dlg.isPodcast ? dlg.item.media.episodes : []
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: RowLayout {
+                        required property var modelData
+                        width: ListView.view.width
+                        Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
+                        IconButton { iconName: "play"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
+                        IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry(modelData.id, modelData.title)) }
+                        IconButton {
+                            iconName: dlg.downloaded(modelData.id) ? "x" : "download"
+                            tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")
+                            enabled: !dlg.queued(modelData.id)
+                            onClicked: dlg.downloaded(modelData.id) ? Downloads.remove(dlg.itemId, modelData.id)
+                                                                    : Downloads.download(dlg.itemId, modelData.id)
+                        }
                     }
                 }
             }
