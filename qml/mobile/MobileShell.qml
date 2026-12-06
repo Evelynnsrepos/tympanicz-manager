@@ -7,6 +7,7 @@ import Tympanicz
 
 Item {
     id: shell
+    objectName: "shell"
     property int page: 0   // index into the page stack below
     function openItem(itemId) { itemDialog.open(itemId) }
 

@@ -1,5 +1,5 @@
 // Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
-// the login page or the app shell.
+// the login page or the app shell (phone/tablet or desktop, by Ui.windowClass).
 // "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors).
 import QtQuick
 import QtQuick.Controls
@@ -27,7 +27,6 @@ ApplicationWindow {
         anchors.fill: parent
         opacity: Theme.windowOpacity
         Rectangle { anchors.fill: parent; color: Theme.background }
-        WaveBackdrop { anchors.fill: parent; visible: Theme.waves && Theme.backgroundImage.length === 0 }
         Image {
             id: bgImage
             anchors.fill: parent
@@ -61,11 +60,16 @@ ApplicationWindow {
     }
     Component { id: setup; SetupPage {} }
     Component { id: login; LoginPage {} }
-    Component { id: shell; Loader { sourceComponent: root.mobile ? mobileShell : desktopShell } }
+    Component { id: shell; Loader { sourceComponent: Ui.mobileShell ? mobileShell : desktopShell } }
     Component { id: desktopShell; DesktopShell {} }
     Component { id: mobileShell; MobileShell {} }
-    readonly property bool mobile: Qt.platform.os === "android" || Qt.platform.os === "ios" || width < 760
-                                   || Qt.application.arguments.indexOf("--mobile") >= 0
+    // Window class (UI-PLAN §3): pages read Ui.windowClass instead of measuring widths themselves.
+    Binding { target: Ui; property: "windowWidth"; value: root.width }
+    Binding { target: Ui; property: "windowHeight"; value: root.height }
+    Binding {
+        target: Ui; property: "phone"
+        value: Qt.platform.os === "android" || Qt.platform.os === "ios" || Qt.application.arguments.indexOf("--mobile") >= 0
+    }
 
     Shortcut { sequence: "Space"; onActivated: Player.toggle() }
     Shortcut { sequence: "Left"; onActivated: Player.skipBack() }

@@ -16,4 +16,8 @@ while IFS= read -r f; do
 done < <(git ls-files -co --exclude-standard -- '*.cpp' '*.h' '*.qml' '*.js' '*.sh' 'CMakeLists.txt' '*.cmake' '*.yml' '*.py' 'Dockerfile' | grep -v '^\.github/')
 # Law M1: every QML duration goes through Theme.ms() / Motion (no bare numbers).
 if grep -rnE "duration: *[0-9]" qml; then echo "BARE DURATION in QML (use Motion.durShort/durMedium/durLong or Motion.ms())"; fail=1; fi
+# Law V4: only themed T* controls in pages and shells; stock controls live in qml/components/.
+if grep -rnE "(^|[^A-Za-z])(ComboBox|CheckBox|Slider|Switch) *\{" qml --include=*.qml | grep -v "^qml/components/"; then
+  echo "STOCK CONTROL outside qml/components (use TComboBox, TCheckBox, Level, TSwitch)"; fail=1
+fi
 exit $fail
