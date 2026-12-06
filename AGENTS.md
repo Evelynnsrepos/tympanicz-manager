@@ -67,6 +67,12 @@ from `unstable` once it is ready. No feature branches.
    rather than after every commit.
    The smoke test also runs the flow walk (`--ui-test --ui-walk`, `qml/UiWalk.qml`) on both
    shells. A new screen or flow adds a step there; a step that cannot pass logs `ui-walk FAIL`.
+   The walk opens every sheet, menu and dialog, and `qml/SpillCheck.qml` fails it on anything
+   that runs past the screen edge, at desktop and phone sizes (393 pt at 2.75x, like a 1080 px
+   phone). `tests/qml-harness/spills.sh` runs the same walk with sample data (long titles and
+   names) at phone, tablet and desktop sizes; CI runs it too, and you can run it locally with
+   PySide6 and xvfb, no build needed. On phones, settings rows use `SettingRow` (label above,
+   controls wrap); in a column, never leave a long label or a row of buttons unwrapped.
 
 ## Building
 

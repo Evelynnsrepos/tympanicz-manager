@@ -47,6 +47,7 @@ qt_add_qml_module(tympanicz
     QML_FILES
         qml/Main.qml
         qml/UiWalk.qml
+        qml/SpillCheck.qml
         qml/motion/Motion.qml
         qml/motion/Wipe.qml
         qml/motion/Decode.qml
