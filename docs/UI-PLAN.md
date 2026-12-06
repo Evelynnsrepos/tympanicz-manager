@@ -426,7 +426,9 @@ Each step is one PR that leaves the app working.
 10. **Navigation model and actions**: `Nav`, `DeepLink`, `ItemActions`, `ContextMenu`, `StateView`,
    Toast and Banner; every page draws its five states (law FB1). This can move ahead of step 5 if
    the Stage needs it.
-11. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md.
+11. **Flow tests**: extend `--ui-test` to walk the tests listed in FLOWS.md. Built: `--ui-walk` (`qml/UiWalk.qml`)
+   walks the server-free parts; flows that need a server (F2 resume, F5 reorder, F7 trims, F8
+   network loss) stay manual until CI has a test server.
 
 Every step re-checks the coverage table in FLOWS.md: a feature that loses its trigger on
 either shell blocks the PR.

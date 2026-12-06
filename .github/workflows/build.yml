@@ -38,15 +38,19 @@ jobs:
       - name: Unit tests
         if: runner.os == 'Linux'
         run: ctest --test-dir build --output-on-failure
-      - name: QML smoke test (load every page, fail on QML warnings)
+      - name: QML smoke test and flow walk (fail on QML warnings)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y -qq libxkbcommon0 libegl1 libpulse0 > /dev/null || true
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --ui-test 2> qml.log || true
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --ui-test --mobile 2>> qml.log || true
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --setup-test --mobile 2>> qml.log || true
-          cat qml.log
-          if grep -E "\.qml:[0-9]+|ReferenceError|TypeError|is not a type" qml.log; then exit 1; fi
+          # Flow walk (qml/UiWalk.qml): each shell must reach "ui-walk: done" with no FAIL line.
+          QT_QPA_PLATFORM=offscreen timeout 40 ./build/tympanicz --ui-test --ui-walk 2> walk.log || true
+          QT_QPA_PLATFORM=offscreen timeout 40 ./build/tympanicz --ui-test --ui-walk --mobile 2> walk-mobile.log || true
+          cat qml.log walk.log walk-mobile.log
+          if grep -E "\.qml:[0-9]+|ReferenceError|TypeError|is not a type|ui-walk FAIL" qml.log walk.log walk-mobile.log; then exit 1; fi
+          grep -q "ui-walk: done" walk.log && grep -q "ui-walk: done" walk-mobile.log
 
   server:
     needs: rules

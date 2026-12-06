@@ -22,6 +22,7 @@ Item {
         target: Nav
         function onSearchRequested() { stage.go("north") }
         function onItemRequested(id) { shell.openItem(id) }
+        function onBackRequested() { if (itemDialog.visible) itemDialog.close(); else if (stage.away) stage.back() }
         function onPlaceRequested(place) {
             stage.back()
             shell.page = shell.places[place] ?? shell.page

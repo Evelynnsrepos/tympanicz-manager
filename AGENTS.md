@@ -64,6 +64,8 @@ from `unstable` once it is ready. No feature branches.
 8. Push to `unstable`. The build check (rules, Linux, Windows, macOS, unit tests, QML smoke test)
    runs on pushes to `unstable` and `main`. CI is slow, so batch commits and push at a milestone
    rather than after every commit.
+   The smoke test also runs the flow walk (`--ui-test --ui-walk`, `qml/UiWalk.qml`) on both
+   shells. A new screen or flow adds a step there; a step that cannot pass logs `ui-walk FAIL`.
 
 ## Building
 
