@@ -25,7 +25,8 @@ ColumnLayout {
         TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }
         TField { id: passField; placeholderText: qsTr("Password (10+ characters)"); echoMode: TextInput.Password; Layout.fillWidth: true }
         TField { id: inviteField; placeholderText: qsTr("Invite code (only to link a new account)"); Layout.fillWidth: true }
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
             spacing: Theme.spacing
             TButton {
                 text: qsTr("Link this profile")

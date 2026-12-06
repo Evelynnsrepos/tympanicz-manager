@@ -8,22 +8,17 @@ import Tympanicz
 ColumnLayout {
     id: sec
     spacing: Theme.spacing
-    component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 200 }
 
     Heading { level: 2; text: qsTr("Quick look") }
-    RowLayout {
-        Label2 { text: qsTr("Theme") }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Theme.spacing * 0.6
-            Repeater {
-                model: Theme.available
-                Chip { required property var modelData; text: modelData.name; on: Theme.path === modelData.path; onClicked: Theme.load(modelData.path) }
-            }
+    SettingRow {
+        label: qsTr("Theme")
+        Repeater {
+            model: Theme.available
+            Chip { required property var modelData; text: modelData.name; on: Theme.path === modelData.path; onClicked: Theme.load(modelData.path) }
         }
     }
-    RowLayout {
-        Label2 { text: qsTr("Accent") }
+    SettingRow {
+        label: qsTr("Accent")
         Row {
             spacing: Theme.spacing
             Repeater {
@@ -48,14 +43,14 @@ ColumnLayout {
             }
         }
     }
-    RowLayout {
-        Label2 { text: qsTr("Type") }
+    SettingRow {
+        label: qsTr("Type")
         Chip { text: qsTr("Tall"); on: Theme.typePreset === "tall"; onClicked: Theme.setTypePreset("tall") }
         Chip { text: qsTr("Round"); on: Theme.typePreset === "round"; onClicked: Theme.setTypePreset("round") }
         Chip { text: qsTr("Wide"); on: Theme.typePreset === "wide"; onClicked: Theme.setTypePreset("wide") }
     }
-    RowLayout {
-        Label2 { text: qsTr("Reduce motion") }
+    SettingRow {
+        label: qsTr("Reduce motion")
         Chip { text: qsTr("As the system"); on: Theme.reduceMotionSetting === "system"; onClicked: Theme.reduceMotionSetting = "system" }
         Chip { text: qsTr("On"); on: Theme.reduceMotionSetting === "on"; onClicked: Theme.reduceMotionSetting = "on" }
         Chip { text: qsTr("Off"); on: Theme.reduceMotionSetting === "off"; onClicked: Theme.reduceMotionSetting = "off" }
@@ -70,8 +65,8 @@ ColumnLayout {
     ThemeEditor { Layout.fillWidth: true }
 
     Heading { level: 2; text: qsTr("Desktop"); Layout.topMargin: Theme.spacing * 2 }
-    RowLayout {
-        Label2 { text: qsTr("Taskbar") }
+    SettingRow {
+        label: qsTr("Taskbar")
         Chip { text: qsTr("Dock left"); on: !App.taskbarRight; onClicked: App.taskbarRight = false }
         Chip { text: qsTr("Dock right"); on: App.taskbarRight; onClicked: App.taskbarRight = true }
     }

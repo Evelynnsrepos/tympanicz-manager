@@ -2,12 +2,16 @@
 // check in the accent, label in the theme font.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import Tympanicz
 
 CheckBox {
     id: control
     spacing: Theme.spacing * 0.8
     hoverEnabled: true
+    // In a column, take the column's width so a long label wraps instead of widening the column.
+    Layout.fillWidth: true
+    width: parent ? Math.min(implicitWidth, parent.width) : implicitWidth
     indicator: Rectangle {
         x: control.leftPadding
         anchors.verticalCenter: parent.verticalCenter

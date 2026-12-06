@@ -8,29 +8,28 @@ import Tympanicz
 ColumnLayout {
     id: sec
     spacing: Theme.spacing
-    component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 220 }
     function both(set) { set(Mixer.speech); set(Mixer.music) }
 
-    RowLayout {
-        Label2 { text: qsTr("Skip back (seconds)") }
+    SettingRow {
+        label: qsTr("Skip back (seconds)")
         TSpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: sec.both(p => p.skipBackSeconds = value) }
     }
-    RowLayout {
-        Label2 { text: qsTr("Skip forward (seconds)") }
+    SettingRow {
+        label: qsTr("Skip forward (seconds)")
         TSpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: sec.both(p => p.skipForwardSeconds = value) }
     }
-    RowLayout {
-        Label2 { text: qsTr("Sleep timer fade (seconds)") }
+    SettingRow {
+        label: qsTr("Sleep timer fade (seconds)")
         TSpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: sec.both(p => p.sleep.fadeSeconds = value) }
     }
-    RowLayout {
-        Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
+    SettingRow {
+        label: qsTr("Crossfade between songs (seconds, 0 = off)")
         TSpinBox { from: 0; to: 12; value: Mixer.music.songCrossfade; editable: true; onValueModified: Mixer.music.songCrossfade = value }
     }
 
     Heading { level: 2; text: qsTr("Two channels"); Layout.topMargin: Theme.spacing * 2 }
-    RowLayout {
-        Label2 { text: qsTr("Starting the other channel") }
+    SettingRow {
+        label: qsTr("Starting the other channel")
         Chip { text: qsTr("Pauses this one"); on: Mixer.mode === "one"; onClicked: Mixer.mode = "one" }
         Chip { text: qsTr("Plays both together"); on: Mixer.mode === "both"; onClicked: Mixer.mode = "both" }
     }
@@ -39,9 +38,9 @@ ColumnLayout {
         checked: Mixer.duck
         onToggled: Mixer.duck = checked
     }
-    RowLayout {
+    SettingRow {
         visible: Mixer.duck
-        Label2 { text: qsTr("Music volume while speech plays (%)") }
+        label: qsTr("Music volume while speech plays (%)")
         TSpinBox { from: 0; to: 100; stepSize: 5; value: Math.round(Mixer.duckLevel * 100); editable: true; onValueModified: Mixer.duckLevel = value / 100 }
     }
 
@@ -64,8 +63,8 @@ ColumnLayout {
     }
 
     Heading { level: 2; text: qsTr("Downloads"); Layout.topMargin: Theme.spacing * 2 }
-    RowLayout {
-        Label2 { text: qsTr("Storage limit (MB, 0 = none)") }
+    SettingRow {
+        label: qsTr("Storage limit (MB, 0 = none)")
         TSpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
     }
     TCheckBox {

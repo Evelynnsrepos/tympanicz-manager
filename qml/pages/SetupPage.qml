@@ -47,7 +47,7 @@ Item {
 
                 Heading { level: 1; text: "Tympanicz"; color: Theme.accent }
                 Note { text: qsTr("Step %1 of 3").arg(page.step + 1) }
-                Heading { level: 2; text: page.titles[page.step]; Layout.fillWidth: true }
+                Heading { level: 2; text: page.titles[page.step]; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2 }
 
                 // 1) Local account
                 ColumnLayout {

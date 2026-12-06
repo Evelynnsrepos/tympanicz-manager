@@ -16,7 +16,7 @@ Button {
             id: row
             anchors.centerIn: parent
             spacing: Theme.spacing * 0.6
-            opacity: control.enabled ? 1 : 0.5
+            opacity: control.enabled || control.primary ? 1 : 0.5
             Icon {
                 visible: control.iconName.length > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -30,14 +30,15 @@ Button {
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
                 font: control.font
-                color: control.primary ? Theme.accentText : Theme.text
+                // A disabled primary button goes grey with readable text, not faded text on the accent.
+                color: control.primary ? (control.enabled ? Theme.accentText : Theme.textMuted) : Theme.text
             }
         }
     }
     background: Rectangle {
         radius: Theme.radiusSmall
-        color: control.primary ? Theme.accent : (control.hovered ? Theme.surfaceAlt : Theme.surface)
-        border.color: control.primary ? "transparent" : Theme.border
+        color: control.primary ? (control.enabled ? Theme.accent : Theme.surfaceAlt) : (control.hovered ? Theme.surfaceAlt : Theme.surface)
+        border.color: control.primary && control.enabled ? "transparent" : Theme.border
         opacity: control.down ? 0.8 : 1
     }
 }
