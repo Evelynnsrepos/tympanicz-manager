@@ -1,5 +1,6 @@
 // ThemeEngine implementation: JSON load/save, defaults for missing tokens, background image
-// resolution (via ImageCache), palette generation, cover accent, system palette following.
+// resolution (via ImageCache), palette generation, cover accent, system palette following,
+// motion/decor/type tokens and the platform reduced-motion lookup.
 #include "ThemeEngine.h"
 
 #include "ImageCache.h"
@@ -13,10 +14,16 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QPalette>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtGlobal>
+#ifdef Q_OS_WIN
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 namespace {
 QString userThemeDir()
@@ -293,3 +300,79 @@ QString ThemeEngine::displayFamily() const
     return d.isEmpty() ? fontFamily() : d;
 }
 int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }
+
+// ---- Motion, decor and type tokens (docs/UI-PLAN.md §7) ----
+
+qreal ThemeEngine::motionScale() const { return qBound(0.25, section("motion").value("scale").toDouble(1.0), 2.0); }
+int ThemeEngine::motionShort() const { return section("motion").value("short").toInt(120); }
+int ThemeEngine::motionMedium() const { return section("motion").value("medium").toInt(240); }
+int ThemeEngine::motionLong() const { return section("motion").value("long").toInt(420); }
+
+bool ThemeEngine::reduceMotion() const
+{
+    const QString s = reduceMotionSetting();
+    if (s != "system")
+        return s == "on";
+    return section("motion").value("reduce").toBool(false) || systemReducedMotion();
+}
+
+QString ThemeEngine::reduceMotionSetting() const
+{
+    return QSettings().value("ui/reduceMotion", "system").toString();
+}
+
+void ThemeEngine::setReduceMotionSetting(const QString &value)
+{
+    if (value == reduceMotionSetting() || !QStringList{"system", "on", "off"}.contains(value))
+        return;
+    QSettings().setValue("ui/reduceMotion", value);
+    emit changed();
+}
+
+QString ThemeEngine::waveZone() const
+{
+    const QString z = section("decor").value("waveZone").toString("both");
+    return QStringList{"header", "bar", "both", "off"}.contains(z) ? z : "both";
+}
+bool ThemeEngine::stationTitles() const { return section("decor").value("stationTitles").toBool(true); }
+bool ThemeEngine::peeks() const { return section("decor").value("peeks").toBool(true); }
+
+QString ThemeEngine::typePreset() const
+{
+    const QString p = section("type").value("preset").toString();
+    if (p == "tall" || p == "round")
+        return p;
+    return fontFamily().startsWith("Sofia Sans") ? "tall" : "round";
+}
+
+void ThemeEngine::setTypePreset(const QString &preset)
+{
+    // Round has no bundled face yet: it uses the system UI font, which is rounder on most platforms.
+    const bool tall = preset == "tall";
+    QJsonObject font = section("font"), type = section("type");
+    font.insert("family", tall ? "Sofia Sans Extra Condensed" : "");
+    font.insert("display", tall ? "League Gothic Condensed" : "");
+    type.insert("preset", tall ? "tall" : "round");
+    m_root.insert("font", font);
+    m_root.insert("type", type);
+    apply();
+}
+
+bool ThemeEngine::systemReducedMotion()
+{
+    static const bool reduced = [] {
+#if defined(Q_OS_WIN)
+        BOOL animations = TRUE;
+        return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) && !animations;
+#elif defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+        // GNOME (and GTK desktops that honour it): "enable-animations" off means reduce motion.
+        QProcess p;
+        p.start("gsettings", {"get", "org.gnome.desktop.interface", "enable-animations"});
+        return p.waitForFinished(300) && p.readAllStandardOutput().trimmed() == "false";
+#else
+        // shortcut: macOS (NSWorkspace) and Android (animator scale) are not read yet; the Settings switch covers them.
+        return false;
+#endif
+    }();
+    return reduced;
+}

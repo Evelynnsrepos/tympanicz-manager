@@ -39,11 +39,17 @@ qt_add_executable(tympanicz
     src/theme/ImageCache.h src/theme/ImageCache.cpp
 )
 
+set_source_files_properties(qml/motion/Motion.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(tympanicz
     URI Tympanicz
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/motion/Motion.qml
+        qml/motion/Wipe.qml
+        qml/motion/Grow.qml
+        qml/motion/Roll.qml
+        qml/motion/Swap.qml
         qml/components/TButton.qml
         qml/components/IconButton.qml
         qml/components/Icon.qml

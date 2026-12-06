@@ -33,7 +33,7 @@ Flickable {
                     radius: 1.5
                     color: Theme.accent
                     opacity: tab.on ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
                     layer.enabled: Theme.glow > 0 && tab.on
                     layer.effect: GlowEffect {}
                 }
@@ -42,7 +42,7 @@ Flickable {
                     level: tabs.level
                     text: tab.modelData[1]
                     color: tab.on ? Theme.text : hover.hovered ? Theme.textMuted : Qt.rgba(Theme.textMuted.r, Theme.textMuted.g, Theme.textMuted.b, 0.55)
-                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on color { ColorAnimation { duration: Motion.durShort } }
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: tabs.activated(tab.modelData[0]) }
                 }
