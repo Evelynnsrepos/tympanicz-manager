@@ -33,7 +33,7 @@ Item {
             color: Theme.tile
             source: card.cover
             fallbackText: card.title
-            scale: mouse.containsMouse ? 1.03 : 1
+            scale: mouse.containsMouse && !Motion.signal ? 1.03 : 1
             Behavior on scale { NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
 
             // Progress: a pill inset from the rounded corners so it never spills past them.
@@ -61,7 +61,7 @@ Item {
             Rectangle {
                 visible: card.downloaded
                 anchors { top: parent.top; right: parent.right; margins: Theme.spacing / 2 }
-                width: 22; height: 22; radius: 11
+                width: 22; height: 22; radius: Ui.pill(22)
                 color: Theme.accent
                 Icon { anchors.centerIn: parent; name: "download"; size: 13; color: Theme.accentText }
             }
@@ -72,8 +72,14 @@ Item {
                 iconName: "play"
                 onClicked: card.playClicked()
             }
+            Brackets { anchors { fill: parent; margins: -6 } shown: mouse.containsMouse }
         }
-        Text { width: parent.width; text: card.title; color: Theme.text; elide: Text.ElideRight; font.pixelSize: Theme.fontSize }
+        // Signal: the title decodes again when the pointer arrives.
+        Decode {
+            id: titleText
+            width: parent.width; target: card.title; color: Theme.text; elide: Text.ElideRight; font.pixelSize: Theme.fontSize
+            Connections { target: mouse; function onContainsMouseChanged() { if (mouse.containsMouse && Motion.signal) titleText.replay() } }
+        }
         Text { width: parent.width; text: card.author; color: Theme.textMuted; elide: Text.ElideRight; font.pixelSize: Theme.fontSize * 0.85 }
     }
     MouseArea {

@@ -1,5 +1,5 @@
 // Cover: cover art clipped to the rounded shape (radius; a circle when radius = width / 2),
-// with a placeholder initial while loading or when missing.
+// with a placeholder initial while loading or when missing (or a PixelCover with effects.pixelCovers).
 import QtQuick
 import QtQuick.Effects
 
@@ -10,9 +10,14 @@ Rectangle {
     radius: Theme.radiusSmall
     color: Theme.surfaceAlt
 
+    PixelCover {
+        anchors.fill: parent
+        visible: Theme.pixelCovers && img.status !== Image.Ready && root.fallbackText.length > 0
+        title: root.fallbackText
+    }
     Text {
         anchors.centerIn: parent
-        visible: img.status !== Image.Ready
+        visible: img.status !== Image.Ready && !(Theme.pixelCovers && root.fallbackText.length > 0)
         text: root.fallbackText.length ? root.fallbackText.charAt(0).toUpperCase() : "♪"
         color: Theme.textMuted
         font.pixelSize: Math.max(12, root.height / 3)
