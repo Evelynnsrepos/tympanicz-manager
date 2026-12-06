@@ -14,13 +14,11 @@ ColumnLayout {
     readonly property var t: Theme.tokens
     function tok(sec, key, def) { return t[sec] !== undefined && t[sec][key] !== undefined ? t[sec][key] : def }
 
-    component Row2: RowLayout { Layout.fillWidth: true; spacing: Theme.spacing }
-    component Name: Text { color: Theme.textMuted; Layout.preferredWidth: 200 }
     component TokenSlider: Seekbar {
         property string section
         property string key
         property real fallback: 0
-        Layout.fillWidth: true
+        width: parent.width
         value: ed.tok(section, key, fallback)
         onMoved: Theme.setToken(section, key, stepSize >= 1 ? Math.round(value) : value)
     }
@@ -40,11 +38,11 @@ ColumnLayout {
         onToggled: Theme.setToken(section, key, checked)
     }
 
-    Row2 {
-        Name { text: qsTr("Background image") }
+    SettingRow {
+        label: qsTr("Background image")
         TField {
             id: imageField
-            Layout.fillWidth: true
+            width: parent.width
             placeholderText: qsTr("Paste an image link (Imgur works) or choose a file")
             text: ed.tok("background", "image", "")
             onAccepted: Theme.setToken("background", "image", text)
@@ -53,8 +51,8 @@ ColumnLayout {
         TButton { text: qsTr("Browse…"); onClicked: imageDialog.open() }
         TButton { text: qsTr("Clear"); onClicked: Theme.setToken("background", "image", "") }
     }
-    Row2 {
-        Name { text: qsTr("Image fit") }
+    SettingRow {
+        label: qsTr("Image fit")
         TComboBox {
             readonly property var keys: ["cover", "tile", "center", "stretch"]
             model: [qsTr("Fill"), qsTr("Tile"), qsTr("Center"), qsTr("Stretch")]
@@ -62,70 +60,70 @@ ColumnLayout {
             onActivated: Theme.setToken("background", "fit", keys[currentIndex])
         }
     }
-    Row2 { Name { text: qsTr("Background blur") } TokenSlider { section: "effects"; key: "blurRadius"; from: 0; to: 64; stepSize: 1 } }
-    Row2 { Name { text: qsTr("Image dimming") } TokenSlider { section: "background"; key: "dim"; fallback: 0.35; from: 0; to: 1 } }
-    Row2 { Name { text: qsTr("Panel transparency") } TokenSlider { section: "effects"; key: "surfaceOpacity"; fallback: 1; from: 0.15; to: 1 } }
-    Row2 { Name { text: qsTr("Window transparency") } TokenSlider { section: "effects"; key: "windowOpacity"; fallback: 1; from: 0.2; to: 1 } }
-    Row2 { Name { text: qsTr("Corner radius") } TokenSlider { section: "shape"; key: "radius"; fallback: 12; from: 0; to: 32; stepSize: 1 } }
-    Row2 { Name { text: qsTr("Font size") } TokenSlider { section: "font"; key: "size"; fallback: 14; from: 10; to: 22; stepSize: 1 } }
-    Row2 {
-        Name { text: qsTr("Font family") }
-        TField { Layout.fillWidth: true; placeholderText: qsTr("System default"); text: ed.tok("font", "family", ""); onAccepted: Theme.setToken("font", "family", text) }
+    SettingRow { label: qsTr("Background blur"); TokenSlider { section: "effects"; key: "blurRadius"; from: 0; to: 64; stepSize: 1 } }
+    SettingRow { label: qsTr("Image dimming"); TokenSlider { section: "background"; key: "dim"; fallback: 0.35; from: 0; to: 1 } }
+    SettingRow { label: qsTr("Panel transparency"); TokenSlider { section: "effects"; key: "surfaceOpacity"; fallback: 1; from: 0.15; to: 1 } }
+    SettingRow { label: qsTr("Window transparency"); TokenSlider { section: "effects"; key: "windowOpacity"; fallback: 1; from: 0.2; to: 1 } }
+    SettingRow { label: qsTr("Corner radius"); TokenSlider { section: "shape"; key: "radius"; fallback: 12; from: 0; to: 32; stepSize: 1 } }
+    SettingRow { label: qsTr("Font size"); TokenSlider { section: "font"; key: "size"; fallback: 14; from: 10; to: 22; stepSize: 1 } }
+    SettingRow {
+        label: qsTr("Font family")
+        TField { width: parent.width; placeholderText: qsTr("System default"); text: ed.tok("font", "family", ""); onAccepted: Theme.setToken("font", "family", text) }
     }
-    Row2 {
-        Name { text: qsTr("Display font (titles)") }
-        TField { Layout.fillWidth: true; placeholderText: qsTr("Same as font family. Bundled: League Gothic Condensed, Sofia Sans Extra Condensed"); text: ed.tok("font", "display", ""); onAccepted: Theme.setToken("font", "display", text) }
+    SettingRow {
+        label: qsTr("Display font (titles)")
+        TField { width: parent.width; placeholderText: qsTr("Same as font family. Bundled: League Gothic Condensed, Sofia Sans Extra Condensed"); text: ed.tok("font", "display", ""); onAccepted: Theme.setToken("font", "display", text) }
     }
-    Row2 {
-        Name { text: qsTr("Mode") }
+    SettingRow {
+        label: qsTr("Mode")
         TButton { text: qsTr("Dark"); primary: Theme.dark; onClicked: Theme.setToken("", "mode", "dark") }
         TButton { text: qsTr("Light"); primary: !Theme.dark; onClicked: Theme.setToken("", "mode", "light") }
         TokenCheck { text: qsTr("Follow system colors (Qt/GTK)"); section: ""; key: "followSystem"; checked: ed.t.followSystem === true }
     }
-    Row2 {
-        Name { text: qsTr("Colors") }
+    SettingRow {
+        label: qsTr("Colors")
         TokenCheck { text: qsTr("Generate from background image"); section: "background"; key: "paletteFromImage" }
         TButton { text: qsTr("Regenerate now"); enabled: Theme.backgroundImage.length > 0; onClicked: Theme.colorsFromImage() }
     }
-    Row2 {
-        Name { text: qsTr("Accent") }
+    SettingRow {
+        label: qsTr("Accent")
         Rectangle { width: 28; height: 28; radius: Ui.pill(28); color: Theme.accent; border.color: Theme.border }
         TButton { text: qsTr("Pick color…"); onClicked: colorDialog.open() }
         TokenCheck { text: qsTr("Take accent from the playing cover"); section: "effects"; key: "accentFromCover" }
     }
-    Row2 {
-        Name { text: qsTr("Decorations") }
+    SettingRow {
+        label: qsTr("Decorations")
         TokenCheck { text: qsTr("Wave shapes"); section: "effects"; key: "waves" }
         TokenCheck { text: qsTr("Spinning disc player"); section: "effects"; key: "discCover" }
         TokenCheck { text: qsTr("Segment ring"); section: "effects"; key: "ring" }
     }
-    Row2 {
-        Name { text: "" }
+    SettingRow {
+        label: ""
         TokenCheck { text: qsTr("Pixel covers"); section: "effects"; key: "pixelCovers" }
         TokenCheck { text: qsTr("Dot grid"); section: "decor"; key: "grid" }
         TokenCheck { text: qsTr("Hover brackets"); section: "decor"; key: "brackets" }
         TokenCheck { text: qsTr("Flash on play"); section: "effects"; key: "flood" }
     }
-    Row2 {
-        Name { text: qsTr("Wave zone") }
+    SettingRow {
+        label: qsTr("Wave zone")
         TokenChips { section: "decor"; key: "band"; current: Theme.band
                      model: [["waves", qsTr("Waves")], ["ticker", qsTr("Ticker band")], ["off", qsTr("Nothing")]] }
     }
-    Row2 {
-        Name { text: qsTr("Progress bars") }
+    SettingRow {
+        label: qsTr("Progress bars")
         TokenChips { section: "effects"; key: "progress"; current: Theme.progressStyle
                      model: [["wave", qsTr("Wave")], ["segments", qsTr("Segments")], ["line", qsTr("Line")]] }
     }
-    Row2 {
-        Name { text: qsTr("Motion") }
+    SettingRow {
+        label: qsTr("Motion")
         TokenChips { section: "motion"; key: "style"; current: Theme.motionStyle
                      model: [["glide", qsTr("Glide")], ["signal", qsTr("Signal (cuts)")]] }
     }
-    Row2 { Name { text: qsTr("Accent glow") } TokenSlider { section: "effects"; key: "glow"; fallback: 0; from: 0; to: 1 } }
-    Row2 { Name { text: qsTr("Tile roundness") } TokenSlider { section: "shape"; key: "radiusLarge"; fallback: Theme.radius; from: 0; to: 48; stepSize: 1 } }
-    Row2 {
-        Name { text: qsTr("Save as") }
-        TField { id: saveName; Layout.fillWidth: true; placeholderText: qsTr("My theme"); text: Theme.name }
+    SettingRow { label: qsTr("Accent glow"); TokenSlider { section: "effects"; key: "glow"; fallback: 0; from: 0; to: 1 } }
+    SettingRow { label: qsTr("Tile roundness"); TokenSlider { section: "shape"; key: "radiusLarge"; fallback: Theme.radius; from: 0; to: 48; stepSize: 1 } }
+    SettingRow {
+        label: qsTr("Save as")
+        TField { id: saveName; width: parent.width; placeholderText: qsTr("My theme"); text: Theme.name }
         TButton { text: qsTr("Save"); primary: true; onClicked: Theme.saveAs(saveName.text) }
         TButton { text: qsTr("Import…"); onClicked: importDialog.open() }
         TButton { text: qsTr("Export…"); onClicked: exportDialog.open() }

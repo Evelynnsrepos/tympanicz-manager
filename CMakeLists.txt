@@ -1,6 +1,6 @@
 # Top-level build: defines the tympanicz executable, its C++ sources, QML module and themes.
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz VERSION 0.5.0 LANGUAGES CXX)
+project(tympanicz VERSION 0.5.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -59,6 +59,7 @@ qt_add_qml_module(tympanicz
         qml/components/TButton.qml
         qml/components/IconButton.qml
         qml/components/Icon.qml
+        qml/components/SettingRow.qml
         qml/components/TCheckBox.qml
         qml/components/TComboBox.qml
         qml/components/TSpinBox.qml

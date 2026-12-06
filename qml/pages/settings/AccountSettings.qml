@@ -9,15 +9,16 @@ import Tympanicz
 ColumnLayout {
     spacing: Theme.spacing
 
-    RowLayout {
-        Text { text: qsTr("Name"); color: Theme.textMuted; Layout.preferredWidth: 200 }
-        TField { text: Profile.name; placeholderText: qsTr("Optional"); Layout.fillWidth: true; onEditingFinished: Profile.name = text }
+    SettingRow {
+        label: qsTr("Name")
+        TField { text: Profile.name; placeholderText: qsTr("Optional"); width: parent.width; onEditingFinished: Profile.name = text }
     }
     Text {
         text: qsTr("Stored on this device (and on your own sync server if you link one). Nothing is sent to the Tympanicz project. Profile id: %1").arg(Profile.id)
         color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
-    RowLayout {
+    Flow {
+        Layout.fillWidth: true
         spacing: Theme.spacing
         TButton { text: qsTr("Export my data…"); onClicked: exportDataDialog.open() }
         TButton { text: qsTr("Delete all my data…"); onClicked: deleteDialog.open() }
