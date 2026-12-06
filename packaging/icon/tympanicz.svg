@@ -1,35 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Tympanicz app icon, master source (1024 grid). Forest palette: huge outlined T cropped by the
-     bottom edge, a wave band, and the spinning disc with its glow. scripts/icons/mkappicon.py
-     renders every platform size from the "background" and "foreground" groups. -->
+  <!-- Tympanicz app icon, master source (1024 grid). Signal look (docs/ui/SIGNAL.md): the playing
+     ring, lime segments counted two thirds round, a notched ultramarine outer ring, and a pixel T.
+     scripts/icons/mkappicon.py renders every platform size from the "background" and "foreground" groups. -->
   <defs>
     <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
-    <radialGradient id="glow" cx="512" cy="560" r="350" gradientUnits="userSpaceOnUse">
-      <stop offset="0.66" stop-color="#adfcc4" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#adfcc4" stop-opacity="0"/>
-    </radialGradient>
   </defs>
   <g clip-path="url(#tile)">
     <g id="background">
-      <rect x="-512" y="-512" width="2048" height="2048" fill="#1d3a22"/>
-      <path d="M300 92H724V214H584V1180H440V214H300Z" fill="none" stroke="#adfcc4" stroke-opacity="0.2" stroke-width="12"/>
-      <path d="M-60 560C140 470 300 640 520 580S860 450 1084 530V720C900 640 740 790 500 740S140 640 -60 720Z" fill="#2f8f5e"/>
-      <path d="M-60 620C150 540 320 690 530 640S870 530 1084 600V676C890 620 730 750 510 706S150 620 -60 690Z" fill="#33c283"/>
-      <path d="M-60 664C160 590 330 716 530 672S870 576 1084 640V666C890 610 730 736 520 700S160 610 -60 690Z" fill="#adfcc4"/>
+      <rect x="-512" y="-512" width="2048" height="2048" fill="#030305"/>
+      <path d="M928 84v24M916 96h24M928 916v24M916 928h24" stroke="#1d2350" stroke-width="6"/>
     </g>
     <g id="foreground">
-      <circle cx="512" cy="560" r="350" fill="url(#glow)"/>
-      <circle cx="512" cy="560" r="252" fill="#16301b"/>
-      <g fill="none" stroke="#33c283" stroke-opacity="0.45" stroke-width="4">
-        <circle cx="512" cy="560" r="222"/><circle cx="512" cy="560" r="196"/>
-        <circle cx="512" cy="560" r="170"/><circle cx="512" cy="560" r="144"/><circle cx="512" cy="560" r="120"/>
-      </g>
-      <path d="M512 560L574 328A240 240 0 0 1 682 390Z M512 560L450 792A240 240 0 0 1 342 730Z" fill="#adfcc4" fill-opacity="0.16"/>
-      <circle cx="512" cy="560" r="242" fill="none" stroke="#adfcc4" stroke-width="22"/>
-      <circle cx="512" cy="560" r="88" fill="#ff5fbf"/>
-      <circle cx="512" cy="560" r="62" fill="none" stroke="#16301b" stroke-opacity="0.35" stroke-width="5"/>
-      <circle cx="512" cy="560" r="20" fill="#1d3a22"/>
+      <path d="M175.2 696.4A384 384 0 0 1 154.2 651.5M148.3 635.1A384 384 0 0 1 135.4 587.2M132.4 570.1A384 384 0 0 1 128.1 520.7M128.1 503.3A384 384 0 0 1 132.4 453.9M135.4 436.8A384 384 0 0 1 148.3 388.9M154.2 372.5A384 384 0 0 1 175.2 327.6M183.9 312.5A384 384 0 0 1 212.3 271.9M223.5 258.6A384 384 0 0 1 258.6 223.5M271.9 212.3A384 384 0 0 1 312.5 183.9M327.6 175.2A384 384 0 0 1 372.5 154.2M388.9 148.3A384 384 0 0 1 436.8 135.4M453.9 132.4A384 384 0 0 1 503.3 128.1" fill="none" stroke="#1d2350" stroke-width="92"/>
+      <path d="M520.7 128.1A384 384 0 0 1 570.1 132.4M587.2 135.4A384 384 0 0 1 635.1 148.3M651.5 154.2A384 384 0 0 1 696.4 175.2M711.5 183.9A384 384 0 0 1 752.1 212.3M765.4 223.5A384 384 0 0 1 800.5 258.6M811.7 271.9A384 384 0 0 1 840.1 312.5M848.8 327.6A384 384 0 0 1 869.8 372.5M875.7 388.9A384 384 0 0 1 888.6 436.8M891.6 453.9A384 384 0 0 1 895.9 503.3M895.9 520.7A384 384 0 0 1 891.6 570.1M888.6 587.2A384 384 0 0 1 875.7 635.1M869.8 651.5A384 384 0 0 1 848.8 696.4M840.1 711.5A384 384 0 0 1 811.7 752.1M800.5 765.4A384 384 0 0 1 765.4 800.5M752.1 811.7A384 384 0 0 1 711.5 840.1M696.4 848.8A384 384 0 0 1 651.5 869.8M635.1 875.7A384 384 0 0 1 587.2 888.6M570.1 891.6A384 384 0 0 1 520.7 895.9M503.3 895.9A384 384 0 0 1 453.9 891.6M436.8 888.6A384 384 0 0 1 388.9 875.7M372.5 869.8A384 384 0 0 1 327.6 848.8M312.5 840.1A384 384 0 0 1 271.9 811.7M258.6 800.5A384 384 0 0 1 223.5 765.4M212.3 752.1A384 384 0 0 1 183.9 711.5" fill="none" stroke="#c8ff1e" stroke-width="92"/>
+      <path d="M544.6 45.1A468 468 0 0 1 609.3 54.2M773.7 124.0A468 468 0 0 1 880.8 223.9M932.6 306.8A468 468 0 0 1 975.4 446.9M978.9 544.6A468 468 0 0 1 969.8 609.3M900.0 773.7A468 468 0 0 1 800.1 880.8M717.2 932.6A468 468 0 0 1 577.1 975.4M479.4 978.9A468 468 0 0 1 414.7 969.8M250.3 900.0A468 468 0 0 1 143.2 800.1M91.4 717.2A468 468 0 0 1 48.6 577.1M45.1 479.4A468 468 0 0 1 54.2 414.7M124.0 250.3A468 468 0 0 1 223.9 143.2M306.8 91.4A468 468 0 0 1 446.9 48.6" fill="none" stroke="#2b3dff" stroke-width="26"/>
+      <path d="M512.0 212.0L512.0 190.0M662.0 252.2L673.0 233.1M771.8 362.0L790.9 351.0M812.0 512.0L834.0 512.0M771.8 662.0L790.9 673.0M662.0 771.8L673.0 790.9M512.0 812.0L512.0 834.0M362.0 771.8L351.0 790.9M252.2 662.0L233.1 673.0M212.0 512.0L190.0 512.0M252.2 362.0L233.1 351.0M362.0 252.2L351.0 233.1" stroke="#4dffe6" stroke-width="10"/>
+      <path d="M332.0 332.0h360v72h-144v288h-72v-288h-144Z" fill="#eef0ff"/>
+      <path d="M96 866h22v22h-22ZM96 910h22v22h-22ZM118 888h22v22h-22ZM140 866h22v22h-22ZM140 910h22v22h-22Z" fill="#c8ff1e"/>
     </g>
   </g>
 </svg>
