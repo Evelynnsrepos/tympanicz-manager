@@ -70,6 +70,7 @@ qt_add_qml_module(tympanicz
         qml/components/Toast.qml
         qml/components/ChannelTabs.qml
         qml/components/MixerPanel.qml
+        qml/components/SearchStation.qml
         qml/components/Chip.qml
         qml/components/PageScaffold.qml
         qml/components/TaskSheet.qml
@@ -97,7 +98,9 @@ qt_add_qml_module(tympanicz
         qml/components/Heading.qml
         qml/components/LineTabs.qml
         qml/desktop/PlayerBar.qml
-        qml/desktop/NowPlaying.qml
+        qml/desktop/Stage.qml
+        qml/desktop/Peek.qml
+        qml/desktop/NowPlayingStation.qml
         qml/desktop/NowPlayingPanel.qml
         qml/desktop/LyricsView.qml
         qml/desktop/ItemDialog.qml

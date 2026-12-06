@@ -1,7 +1,8 @@
 // PlayerBar: the desktop's floating player. Left: cover, title, chapter. Center: transport
 // (shuffle, previous, back, play, forward, next, repeat) over the seek bar with times.
 // Right: speed, sleep timer, the Mixer and the now-playing button. Shows the focused channel.
-// Previous/next step chapters in books with chapters and tracks in the queue otherwise.
+// Previous/next step chapters in books with chapters and tracks in the queue otherwise. At Wide the
+// "desk line" shows the current lyric or chapter; a thin wave band runs along the bottom edge.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,6 +12,25 @@ Rectangle {
     id: bar
     signal expand()
     readonly property bool chaptered: Player.chapters.length > 1
+    readonly property bool music: Player.itemId.startsWith("nd:") || Player.itemId.startsWith("yt:")
+    // Desk line (Wide): the current lyric for music, else the chapter, swapped in as it changes.
+    readonly property bool deskLine: Ui.windowClass === "wide"
+    readonly property bool lyricLine: deskLine && music && Lyrics.synced
+    Connections {
+        target: Player
+        enabled: bar.deskLine && bar.music
+        function onItemChanged() { Lyrics.fetch(Player.title, Player.author, Player.duration) }
+    }
+    onDeskLineChanged: if (deskLine && music) Lyrics.fetch(Player.title, Player.author, Player.duration)
+
+    // Wave zone: a thin band along the bottom edge, under the controls and never behind text (V2).
+    WaveBackdrop {
+        visible: Theme.waves && (Theme.waveZone === "bar" || Theme.waveZone === "both")
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: bar.radius; rightMargin: bar.radius }
+        height: Theme.spacing * 1.2
+        phase: 1.2
+        opacity: 0.7
+    }
     implicitHeight: 96
     radius: Theme.radiusLarge
     color: Theme.surface
@@ -33,7 +53,7 @@ Rectangle {
             Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.5 }
             Text {
                 Layout.fillWidth: true
-                text: Player.chapterTitle.length ? Player.chapterTitle : Player.author
+                text: Player.chapterTitle.length && !bar.deskLine ? Player.chapterTitle : Player.author
                 color: Theme.textMuted
                 elide: Text.ElideRight
             }
@@ -91,8 +111,19 @@ Rectangle {
         }
     }
 
+    Swap {
+        visible: bar.deskLine
+        anchors { left: center.right; right: rightGroup.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacing * 2; rightMargin: Theme.spacing * 2 }
+        height: Theme.fontSize * 1.6
+        horizontalAlignment: Text.AlignHCenter
+        color: Theme.accent
+        font: Qt.font({ family: Theme.displayFamily, pixelSize: Theme.fontSize * 1.3 })
+        text: bar.lyricLine ? ((Lyrics.lines[Lyrics.lineAt(Player.position)] || {}).text || "") : Player.chapterTitle
+    }
+
     // Right: speed, sleep, expand.
     RowLayout {
+        id: rightGroup
         anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: Theme.spacing * 1.2 }
         spacing: Theme.spacing * 0.4
         AbstractButton {

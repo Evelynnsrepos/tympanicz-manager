@@ -6,11 +6,13 @@ import QtQuick
 
 QtObject {
     signal mixerRequested()
-    signal searchRequested()     // the shell opens search (Library until the search station, step 6)
+    signal searchRequested()     // the shell opens the search station
+    signal placeRequested(string place)   // home, library, music, youtube, playlists, downloads, stats, settings
     signal toastRequested(string text, string actionText, var action)
 
     function openMixer() { mixerRequested() }
     function search() { searchRequested() }
+    function go(place) { placeRequested(place) }
     // One line of feedback with an optional action button, e.g. toast(qsTr("Removed"), qsTr("Undo"), fn).
     function toast(text, actionText, action) { toastRequested(text, actionText || "", action || null) }
 }

@@ -1,6 +1,8 @@
 // Taskbar: the desktop's vertical navigation bar. Labels run up the bar in the tall display face;
 // a glowing accent line slides to the current entry. Docks left or right (App.taskbarRight,
-// also switchable from its right-click menu). Settings and the account sit at the bottom.
+// also switchable from its right-click menu). Search sits at the top; Settings and the account
+// at the bottom. Library and Music carry a dot while their channel plays; hovering Library, Music
+// or Downloads asks the shell for a peek (peekKind, peekY).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,6 +12,15 @@ Rectangle {
     id: bar
     property int page: 0
     signal navigate(int page)
+    // Hover peeks (Peek.qml, placed by the shell): which entry is hovered and where its centre is.
+    property string peekKind: ""
+    property real peekY: 0
+    property bool keepPeek: false       // the pointer is on the peek itself
+    readonly property var peekKinds: ({ 1: "library", 7: "music", 2: "downloads" })
+    onKeepPeekChanged: if (!keepPeek) peekClose.restart()
+    Timer { id: peekOpen; interval: 350; property string kind; property real at
+            onTriggered: { bar.peekKind = kind; bar.peekY = at } }
+    Timer { id: peekClose; interval: 300; onTriggered: if (!bar.keepPeek && !peekOpen.running) bar.peekKind = "" }
     implicitWidth: 60
     radius: Theme.radiusLarge
     color: Theme.surface
@@ -23,6 +34,8 @@ Rectangle {
     component Entry: AbstractButton {
         id: entry
         property bool selected: false
+        property string peek: ""
+        property bool playing: false     // small dot: this destination's channel is playing
         Layout.fillWidth: true
         implicitHeight: label.implicitWidth + Theme.spacing * 2.2
         contentItem: Item {
@@ -39,6 +52,25 @@ Rectangle {
                 font.pixelSize: Theme.fontSize * 0.95
                 Behavior on color { ColorAnimation { duration: Motion.durShort } }
             }
+        }
+        HoverHandler {
+            enabled: entry.peek.length > 0
+            onHoveredChanged: {
+                if (hovered) {
+                    peekOpen.kind = entry.peek
+                    peekOpen.at = entry.mapToItem(bar, 0, entry.height / 2).y
+                    bar.peekKind.length ? peekOpen.triggered() : peekOpen.restart()
+                } else {
+                    peekOpen.stop()
+                    peekClose.restart()
+                }
+            }
+        }
+        Rectangle {
+            visible: entry.playing
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
+            width: 6; height: 6; radius: 3
+            color: Theme.accent
         }
         background: Rectangle {
             anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 2; bottomMargin: 2 }
@@ -73,6 +105,7 @@ Rectangle {
             }
         }
         Rectangle { visible: bar.height > 720; Layout.alignment: Qt.AlignHCenter; width: 18; height: 2; radius: 1; color: Theme.border }
+        IconButton { Layout.alignment: Qt.AlignHCenter; iconName: "search"; tip: qsTr("Search (Ctrl+F)"); Accessible.name: qsTr("Search"); onClicked: Nav.search() }
 
         Flickable {
             id: flick
@@ -92,7 +125,9 @@ Rectangle {
                         required property var modelData
                         text: modelData[1]
                         selected: bar.page === modelData[0]
-                        onClicked: bar.navigate(modelData[0])
+                        peek: bar.peekKinds[modelData[0]] || ""
+                        playing: (modelData[0] === 1 && Mixer.speech.playing) || (modelData[0] === 7 && Mixer.music.playing)
+                        onClicked: { bar.peekKind = ""; bar.navigate(modelData[0]) }
                     }
                 }
             }
