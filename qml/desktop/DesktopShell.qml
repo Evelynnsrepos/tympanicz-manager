@@ -76,17 +76,21 @@ Item {
                     SearchStation { objectName: "searchStation"; onDone: stage.back(); Component.onCompleted: focusField() }
                 }
 
-                StackLayout {
+                SliceCut {
                     anchors.fill: parent
-                    currentIndex: shell.page
-                    HomePage { onOpenItem: (id) => shell.openItem(id) }
-                    LibraryPage { onOpenItem: (id) => shell.openItem(id) }
-                    DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
-                    SettingsPage {}
-                    Item {}   // 4: was Playlists, now in Library
-                    StatsPage {}
-                    Item {}   // 6: was YouTube, now a Music tab
-                    MusicPage { id: musicPage }
+                    trigger: shell.page
+                    StackLayout {
+                        anchors.fill: parent
+                        currentIndex: shell.page
+                        HomePage { onOpenItem: (id) => shell.openItem(id) }
+                        LibraryPage { onOpenItem: (id) => shell.openItem(id) }
+                        DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
+                        SettingsPage {}
+                        Item {}   // 4: was Playlists, now in Library
+                        StatsPage {}
+                        Item {}   // 6: was YouTube, now a Music tab
+                        MusicPage { id: musicPage }
+                    }
                 }
             }
 

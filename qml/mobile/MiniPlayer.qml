@@ -145,4 +145,7 @@ Rectangle {
             color: Theme.accent
         }
     }
+    // Playback starts: the card floods for two frames (Signal, effects.flood).
+    Flood { id: flood }
+    Connections { target: Player; function onPlayingChanged() { if (Player.playing) flood.fire() } }
 }
