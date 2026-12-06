@@ -8,13 +8,13 @@
 Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobookshelf.org/), wrapped in a player you can theme down to the last pixel.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/Evelynnsrepos/tympanicz-manager/build.yml?branch=main&label=build&style=for-the-badge)](https://github.com/Evelynnsrepos/tympanicz-manager/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/Evelynnsrepos/tympanicz-manager?style=for-the-badge&color=8b5cf6)](https://github.com/Evelynnsrepos/tympanicz-manager/releases)
+[![Release](https://img.shields.io/github/v/release/Evelynnsrepos/tympanicz-manager?style=for-the-badge&color=c8ff1e)](https://github.com/Evelynnsrepos/tympanicz-manager/releases)
 [![Flatpak](https://img.shields.io/badge/flatpak-repo-4a90d9?style=for-the-badge&logo=flathub&logoColor=white)](#-install)
-![Platforms](https://img.shields.io/badge/linux%20·%20windows%20·%20macos%20·%20android-ec4899?style=for-the-badge)
+![Platforms](https://img.shields.io/badge/linux%20·%20windows%20·%20macos%20·%20android-2b3dff?style=for-the-badge)
 
 <br>
 
-<img src="docs/media/screens/taskbar.jpg" width="100%" alt="Forest theme: vertical taskbar, tall titles, library and player bar">
+<img src="docs/media/screens/taskbar.jpg" width="100%" alt="Signal theme: vertical taskbar, wide titles, pixel covers and the player bar">
 
 <br>
 
@@ -26,6 +26,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 ## ✨ Why Tympanicz
 
+- ⚡ **Signal, the default look.** Black, electric blue and acid lime, wide heavy type, segmented progress, a segment ring around the playing cover, pixel art for missing covers and sharp cut-and-wipe motion. Every piece can be switched off, and Reduce motion and Allow flashes are in Settings.
 - 🎨 **Theme everything.** Follow your Qt/GTK theme live, or go wild: custom colors, translucency, blur, radii, fonts.
 - 🖼️ **Wallpaper-driven colors.** Drop in any image (a file or an Imgur link) and the whole color scheme is generated from it.
 - 🎧 **One app instead of three.** Audiobooks, podcasts, music and EPUBs, online or fully offline, synced both ways.
@@ -50,7 +51,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 <td width="50%" valign="top">
 
 ### 🎨 Theming
-- Light, dark and AMOLED black
+- Signal (default), Forest, light, dark and AMOLED black
 - Background image with fit, blur and dimming
 - Full palette generated from the image
 - Translucent panels and window
@@ -88,16 +89,12 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/screens/home.jpg" alt="Home shelves over a wallpaper theme"><br><sub><b>Home.</b> Continue listening, recently added, discover.</sub></td>
-<td width="50%"><img src="docs/media/screens/now-playing.jpg" alt="Now playing with chapters, speed and sleep timer"><br><sub><b>Now playing.</b> Chapters, bookmarks, queue, trims, lyrics.</sub></td>
+<td width="50%"><img src="docs/media/screens/now-playing.jpg" alt="Now playing with the segment ring, chapters and speed"><br><sub><b>Now playing.</b> Segment ring, chapters, bookmarks, queue, trims, lyrics.</sub></td>
+<td width="50%"><img src="docs/media/screens/library.jpg" alt="Library grid with pixel covers"><br><sub><b>Library.</b> Search, sort and browse by author, series, narrator or genre.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/media/screens/library.jpg" alt="Library grid in the Ember theme"><br><sub><b>Library.</b> Search, sort and browse by author, series, narrator or genre.</sub></td>
-<td><img src="docs/media/screens/theme-editor.jpg" alt="Theme editor with a pink wallpaper theme"><br><sub><b>Theme editor.</b> Wallpaper, blur, transparency, radius, fonts, live.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/media/screens/light.jpg" alt="Default light theme"><br><sub><b>Light</b>, dark and AMOLED black built in.</sub></td>
-<td><img src="docs/media/screens/stats.jpg" alt="Listening stats"><br><sub><b>Stats.</b> Totals, today, streaks and your most listened.</sub></td>
+<td><img src="docs/media/screens/settings.jpg" alt="Appearance settings with theme, type, motion and the theme editor"><br><sub><b>Appearance.</b> Theme, type, Reduce motion, flashes and the live theme editor.</sub></td>
+<td><img src="docs/media/screens/forest.jpg" alt="The same home screen in the Forest theme"><br><sub><b>Forest</b> and the other themes are one tap away.</sub></td>
 </tr>
 </table>
 
@@ -107,7 +104,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 <img src="docs/media/screens/phone-player.jpg" width="32%" alt="Phone layout: player">
 </p>
 
-<sub>Screenshots use a made-up demo library. Re-record them with <code>scripts/promo/</code> (see below).</sub>
+<sub>Screenshots use a made-up demo library without cover art, so the pixel covers show.</sub>
 
 ## 📦 Install
 
