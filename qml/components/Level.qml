@@ -64,9 +64,9 @@ Item {
                                               && level.from + (index + 0.5) / level.segments * level.span > level.lightFrom
                 width: level.segWidth
                 height: level.barHeight
-                radius: Math.min(width, height) / 3
+                radius: Theme.radiusSmall > 0 ? Math.min(width, height) / 3 : 0
                 color: on ? Theme.accent : Theme.border
-                opacity: !on ? 0.7 : last ? 1 : light ? 0.3 : 0.6
+                opacity: !on ? 0.7 : last || (Ui.flood && !light) ? 1 : light ? 0.3 : 0.6
                 Behavior on opacity { NumberAnimation { duration: Motion.durShort } }
                 Behavior on color { ColorAnimation { duration: Motion.durShort } }
             }

@@ -1,19 +1,27 @@
 // Seekbar: themed slider used for playback position, speed and volume.
-// With wavy: true and the theme's "wavyProgress", the played part is drawn as a wave.
+// With wavy: true (a playback bar) the played part follows the theme's effects.progress: a wave,
+// counted segments (Signal) or a plain line.
 import QtQuick
 import QtQuick.Controls
 
 Slider {
     id: control
     property bool wavy: false
-    readonly property bool drawWave: wavy && Theme.wavyProgress
+    readonly property bool drawWave: wavy && Theme.progressStyle === "wave"
+    readonly property bool drawSegments: wavy && Theme.progressStyle === "segments"
     implicitHeight: drawWave ? 32 : 24
     background: Item {
         x: control.leftPadding
         y: control.topPadding + control.availableHeight / 2 - height / 2
         width: control.availableWidth
-        height: control.drawWave ? 16 : 4
+        height: control.drawWave ? 16 : control.drawSegments ? 8 : 4
+        Segments {
+            visible: control.drawSegments
+            anchors.fill: parent
+            frac: control.visualPosition
+        }
         Rectangle {   // remaining (and the whole track when flat)
+            visible: !control.drawSegments
             anchors.verticalCenter: parent.verticalCenter
             x: control.drawWave ? control.visualPosition * parent.width : 0
             width: parent.width - x
@@ -22,7 +30,7 @@ Slider {
             color: Theme.border
         }
         Rectangle {
-            visible: !control.drawWave
+            visible: !control.drawWave && !control.drawSegments
             anchors.verticalCenter: parent.verticalCenter
             width: control.visualPosition * parent.width
             height: 4
@@ -55,9 +63,9 @@ Slider {
     handle: Rectangle {
         x: control.leftPadding + control.visualPosition * (control.availableWidth - width)
         y: control.topPadding + control.availableHeight / 2 - height / 2
-        width: control.pressed || control.hovered ? 14 : 10
-        height: control.drawWave ? 20 : width
-        radius: width / 2
-        color: Theme.accent
+        width: control.drawSegments ? (control.pressed || control.hovered ? 6 : 4) : control.pressed || control.hovered ? 14 : 10
+        height: control.drawWave ? 20 : control.drawSegments ? 20 : width
+        radius: Ui.pill(width)
+        color: control.drawSegments ? Theme.text : Theme.accent
     }
 }

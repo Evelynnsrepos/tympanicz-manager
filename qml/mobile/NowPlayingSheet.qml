@@ -51,7 +51,7 @@ Popup {
             tip: rb.label
             Accessible.name: rb.label
             onClicked: rb.clicked()
-            background: Rectangle { radius: width / 2; color: Theme.surfaceAlt; border.color: rb.on ? Theme.accent : Theme.border }
+            background: Rectangle { radius: Ui.pill(width); color: Theme.surfaceAlt; border.color: rb.on ? Theme.accent : Theme.border }
         }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.label; color: rb.on ? Theme.accent : Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
     }
@@ -68,16 +68,12 @@ Popup {
                 IconButton { id: collapse; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
                 ChannelTabs { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, parent.width - collapse.width - Theme.spacing) }
             }
-            Cover {
+            RingCover {
                 id: art
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: sheet.side
                 height: sheet.side
-                radius: Theme.radiusLarge
-                layer.enabled: Theme.glow > 0
-                layer.effect: GlowEffect {}
-                source: sheet.player.cover
-                fallbackText: sheet.player.title
+                player: sheet.player
                 // Double-tap the left or right half to skip back or forward (buttons below, law N6).
                 TapHandler {
                     onDoubleTapped: (ep) => ep.position.x < art.width / 2 ? sheet.player.skipBack() : sheet.player.skipForward()

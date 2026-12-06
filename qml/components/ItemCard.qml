@@ -44,7 +44,14 @@ Item {
                 radius: 2
                 color: Qt.rgba(0, 0, 0, 0.35)
                 visible: card.progress > 0
+                Segments {
+                    visible: Theme.progressStyle === "segments"
+                    anchors.fill: parent
+                    frac: card.progress
+                    off: Qt.rgba(0, 0, 0, 0.45)
+                }
                 Rectangle {
+                    visible: Theme.progressStyle !== "segments"
                     width: Math.max(height, parent.width * Math.min(1, card.progress))
                     height: parent.height
                     radius: 2
