@@ -9,7 +9,6 @@ import Tympanicz
 Item {
     id: page
     property int tab: 0   // 0 queue, 1 review, 2 following
-    property bool editing: !Fetch.configured
     readonly property string preset: Fetch.presets.length ? Fetch.presets[presetBox.currentIndex].id : "opus"
     readonly property var stateText: ({ queued: qsTr("waiting"), working: qsTr("downloading"), review: qsTr("needs your pick"),
                                         done: qsTr("done"), skipped: qsTr("already had it"), failed: qsTr("failed"), cancelled: qsTr("cancelled") })
@@ -20,22 +19,8 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        // Service address and token
-        GridLayout {
-            visible: page.editing
-            Layout.fillWidth: true
-            columns: page.width > 600 ? 3 : 1
-            TField { id: fUrl; Layout.fillWidth: true; text: Fetch.serverUrl; placeholderText: "http://192.168.178.60:8765" }
-            TField { id: fToken; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("FETCH_TOKEN from the server's .env") }
-            TButton { text: qsTr("Connect"); primary: true; onClicked: { Fetch.configure(fUrl.text, fToken.text); page.editing = false } }
-        }
-        Text {
-            visible: page.editing
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.textMuted
-            text: qsTr("Get music uses the tympanicz-fetch service on your server (see server/README.md in the repository). Songs are downloaded there with yt-dlp and appear in your music library. Downloading from YouTube is against its terms, so keep this for personal use.")
-        }
+        // Not connected: the same card as Settings › Connections.
+        FetchConnect { visible: !Fetch.configured; Layout.fillWidth: true }
 
         // Add
         ColumnLayout {
@@ -71,7 +56,7 @@ Item {
                 }
                 TButton { text: qsTr("Import list…"); onClicked: listDialog.open() }
                 TButton { text: qsTr("Import Spotify…"); onClicked: spotifyDialog.open() }
-                TButton { iconName: "settings"; text: qsTr("Settings"); onClicked: page.editing = !page.editing }
+                TButton { iconName: "settings"; text: qsTr("Connection"); onClicked: Nav.go("settings") }
             }
         }
         Text { visible: Fetch.error.length > 0; text: Fetch.error; color: Theme.accent; Layout.fillWidth: true; wrapMode: Text.Wrap }

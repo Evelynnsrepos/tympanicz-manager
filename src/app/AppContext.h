@@ -1,9 +1,11 @@
 // AppContext: builds every module, wires their signals together, and exposes them to QML
-// (Abs, Library, Player, Mixer, Downloads, Sync, Theme, App). Also owns "play this item", which
-// chooses between a downloaded copy and a server playback session.
+// (Abs, Library, Player, Mixer, Queue, Downloads, Sync, Theme, App). Also owns "play this item",
+// which chooses between a downloaded copy and a server playback session, and the two channels'
+// queues: `Player` and `Queue` in QML are always the focused channel's (docs/ui/CHANNELS.md).
 #pragma once
 
 #include <QObject>
+#include <QVariantMap>
 
 class QQmlContext;
 class AbsClient;
@@ -24,6 +26,7 @@ class ReadAloud;
 class AudiobookMaker;
 class Profile;
 class SyncClient;
+class ItemActions;
 
 class AppContext : public QObject
 {
@@ -39,12 +42,22 @@ public:
     void expose(QQmlContext *ctx);
 
     Q_INVOKABLE void playItem(const QString &itemId, const QString &episodeId = {});
-    // Replace the queue with entries [{itemId, episodeId, title, author}] and play entries[start].
-    Q_INVOKABLE void playList(const QVariantList &entries, int start = 0);
-    Q_INVOKABLE void playQueuePosition(int position);
+    // Replace the queue of entries[start]'s channel with entries [{itemId, episodeId, title, author}]
+    // and play entries[start]; with shuffle the rest plays in random order.
+    Q_INVOKABLE void playList(const QVariantList &entries, int start = 0, bool shuffle = false);
+    // channel: "speech" or "music"; empty means the focused channel.
+    Q_INVOKABLE void playQueuePosition(int position, const QString &channel = {});
     Q_INVOKABLE void nextInQueue();
     Q_INVOKABLE void previousInQueue();
+    // "Play next" / "Add to queue" go to the queue of the entry's own kind (CHANNELS.md §2).
+    Q_INVOKABLE void playNext(const QVariantMap &entry);
+    Q_INVOKABLE void addToQueue(const QVariantMap &entry);
+    // Android: Back on Home sends the app to the background instead of quitting (MAP.md §1).
+    Q_INVOKABLE void moveTaskToBack();
     Q_INVOKABLE QString formatTime(double seconds) const;
+    // tympanicz:// addresses (docs/ui/MAP.md §5): {kind, id} or {} for an invalid one.
+    Q_INVOKABLE QVariantMap parseLink(const QString &address) const;
+    Q_INVOKABLE QString link(const QString &kind, const QString &id) const;
     bool taskbarRight() const;
     void setTaskbarRight(bool right);
     bool setupDone() const;
@@ -55,6 +68,8 @@ public:
     Q_INVOKABLE void downloadSongs(const QVariantList &entries);
 
 signals:
+    // A book or podcast replaced another one on the Speech channel (QML offers Undo).
+    void itemReplaced(const QVariantMap &previous);
     void addingAccountChanged();
     void taskbarRightChanged();
     void setupDoneChanged();
@@ -63,20 +78,22 @@ private:
     void playFromSession(const QVariantMap &session);
     void useOfflineLibrary();
     void playEntry(const QVariantMap &entry);
-    void updateNextQueued();   // tells the queue's channel whether a song crossfade has a next item
-    void loadAndTrack(const QVariantMap &infoIn);   // load into the player and keep the queue in sync
+    void updateNextQueued();   // tells each channel whether a song crossfade has a next item
+    void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
+    PlaybackQueue *queueFor(const QString &itemId) const;
+    void exposeFocused();      // re-points Player and Queue in QML at the focused channel
 
     AbsClient *m_abs;
     LibraryModel *m_library;
-    PlayerEngine *m_player;   // main channel: tray, media keys, MPRIS and the big player UI
-    PlayerEngine *m_side;     // second channel, so music and spoken word can play together
-    ChannelMixer *m_mixer;
-    PlayerEngine *m_queueEngine = nullptr;   // the channel playing the queue's current entry
+    PlayerEngine *m_speech;   // Speech channel: audiobooks, podcasts
+    PlayerEngine *m_music;    // Music channel
+    ChannelMixer *m_mixer;    // focus (which channel is in front), mode, volumes, ducking
     DownloadManager *m_downloads;
     ProgressSync *m_sync;
     ThemeEngine *m_theme;
     Tray *m_tray;
-    PlaybackQueue *m_queue;
+    PlaybackQueue *m_speechQueue;
+    PlaybackQueue *m_musicQueue;
     Lyrics *m_lyrics;
     EbookReader *m_reader;
     YouTubeSource *m_youtube;
@@ -86,6 +103,9 @@ private:
     AudiobookMaker *m_maker;
     Profile *m_profile;
     SyncClient *m_accountSync;
+    ItemActions *m_actions;
+    QQmlContext *m_ctx = nullptr;
+    QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };

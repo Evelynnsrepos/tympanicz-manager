@@ -1,17 +1,19 @@
 // MediaKeys on macOS/iOS: MPRemoteCommandCenter for the media keys, Control Center and lock
 // screen, and MPNowPlayingInfoCenter so the system shows the current title and position.
+// Everything follows the focused channel (ChannelMixer).
 #include "MediaKeys.h"
 
+#include "ChannelMixer.h"
 #include "PlayerEngine.h"
 
 #include <QObject>
 #import <MediaPlayer/MediaPlayer.h>
 
 namespace {
-void addHandler(MPRemoteCommand *cmd, PlayerEngine *p, void (PlayerEngine::*action)())
+void addHandler(MPRemoteCommand *cmd, ChannelMixer *m, void (PlayerEngine::*action)())
 {
     [cmd addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent *) {
-        (p->*action)();
+        (m->focusedEngine()->*action)();
         return MPRemoteCommandHandlerStatusSuccess;
     }];
 }
@@ -36,20 +38,24 @@ void publish(PlayerEngine *p)
 }
 }
 
-void registerMediaKeys(QObject *host, PlayerEngine *player)
+void registerMediaKeys(QObject *host, ChannelMixer *mixer)
 {
     MPRemoteCommandCenter *c = [MPRemoteCommandCenter sharedCommandCenter];
-    addHandler(c.togglePlayPauseCommand, player, &PlayerEngine::toggle);
-    addHandler(c.playCommand, player, &PlayerEngine::play);
-    addHandler(c.pauseCommand, player, &PlayerEngine::pause);
-    addHandler(c.nextTrackCommand, player, &PlayerEngine::nextChapter);
-    addHandler(c.previousTrackCommand, player, &PlayerEngine::previousChapter);
+    addHandler(c.togglePlayPauseCommand, mixer, &PlayerEngine::toggle);
+    addHandler(c.playCommand, mixer, &PlayerEngine::play);
+    addHandler(c.pauseCommand, mixer, &PlayerEngine::pause);
+    addHandler(c.nextTrackCommand, mixer, &PlayerEngine::nextChapter);
+    addHandler(c.previousTrackCommand, mixer, &PlayerEngine::previousChapter);
     [c.changePlaybackPositionCommand addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent *e) {
-        player->seek(((MPChangePlaybackPositionCommandEvent *)e).positionTime);
+        mixer->focusedEngine()->seek(((MPChangePlaybackPositionCommandEvent *)e).positionTime);
         return MPRemoteCommandHandlerStatusSuccess;
     }];
-    auto update = [player] { publish(player); };
-    QObject::connect(player, &PlayerEngine::itemChanged, host, update);
-    QObject::connect(player, &PlayerEngine::playingChanged, host, update);
-    QObject::connect(player, &PlayerEngine::rateChanged, host, update);
+    auto update = [mixer] { publish(mixer->focusedEngine()); };
+    QObject::connect(mixer, &ChannelMixer::focusChanged, host, update);
+    for (ChannelMixer::Channel ch : {ChannelMixer::Speech, ChannelMixer::Music}) {
+        PlayerEngine *p = mixer->engine(ch);
+        QObject::connect(p, &PlayerEngine::itemChanged, host, update);
+        QObject::connect(p, &PlayerEngine::playingChanged, host, update);
+        QObject::connect(p, &PlayerEngine::rateChanged, host, update);
+    }
 }

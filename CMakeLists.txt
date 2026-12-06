@@ -1,6 +1,6 @@
 # Top-level build: defines the tympanicz executable, its C++ sources, QML module and themes.
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz VERSION 0.4.2 LANGUAGES CXX)
+project(tympanicz VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
+    src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/account/Profile.h src/account/Profile.cpp
     src/account/LocalDocs.h src/account/LocalDocs.cpp
@@ -39,11 +40,18 @@ qt_add_executable(tympanicz
     src/theme/ImageCache.h src/theme/ImageCache.cpp
 )
 
+set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(tympanicz
     URI Tympanicz
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/UiWalk.qml
+        qml/motion/Motion.qml
+        qml/motion/Wipe.qml
+        qml/motion/Grow.qml
+        qml/motion/Roll.qml
+        qml/motion/Swap.qml
         qml/components/TButton.qml
         qml/components/IconButton.qml
         qml/components/Icon.qml
@@ -59,17 +67,42 @@ qt_add_qml_module(tympanicz
         qml/components/Disc.qml
         qml/components/GlowEffect.qml
         qml/components/SideChannel.qml
+        qml/components/Ui.qml
+        qml/components/Nav.qml
+        qml/components/Toast.qml
+        qml/components/ContextMenu.qml
+        qml/components/ThemedMenuItem.qml
+        qml/components/StateView.qml
+        qml/components/Banner.qml
+        qml/components/ChannelTabs.qml
+        qml/components/MixerPanel.qml
+        qml/components/SearchStation.qml
+        qml/components/Chip.qml
+        qml/components/PageScaffold.qml
+        qml/components/TaskSheet.qml
+        qml/components/Level.qml
+        qml/components/StationTitle.qml
+        qml/components/SpeedControl.qml
+        qml/components/SleepControl.qml
         qml/pages/LoginPage.qml
         qml/pages/SetupPage.qml
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
-        qml/pages/SyncSettings.qml
-        qml/pages/ThemeEditor.qml
+        qml/pages/settings/SyncSettings.qml
+        qml/pages/settings/ThemeEditor.qml
+        qml/pages/settings/AccountSettings.qml
+        qml/pages/settings/ConnectionSettings.qml
+        qml/pages/settings/PlaybackSettings.qml
+        qml/pages/settings/AppearanceSettings.qml
+        qml/pages/settings/NavidromeConnect.qml
+        qml/pages/settings/FetchConnect.qml
+        qml/pages/settings/YouTubeConnect.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
+        qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
         qml/pages/MusicPage.qml
         qml/pages/GetMusicPage.qml
@@ -79,11 +112,20 @@ qt_add_qml_module(tympanicz
         qml/components/Heading.qml
         qml/components/LineTabs.qml
         qml/desktop/PlayerBar.qml
-        qml/desktop/NowPlaying.qml
+        qml/desktop/Stage.qml
+        qml/desktop/Peek.qml
+        qml/desktop/NowPlayingStation.qml
+        qml/desktop/NowPlayingPanel.qml
+        qml/desktop/LyricsView.qml
         qml/desktop/ItemDialog.qml
         qml/desktop/TrimEditor.qml
         qml/mobile/MobileShell.qml
         qml/mobile/MiniPlayer.qml
+        qml/mobile/NowPlayingSheet.qml
+        qml/mobile/BottomDock.qml
+        qml/mobile/SlimTaskbar.qml
+        qml/mobile/MoreSheet.qml
+        qml/mobile/ListsSheet.qml
     RESOURCES
         themes/default-dark.json
         themes/default-light.json
@@ -110,6 +152,18 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     target_sources(tympanicz PRIVATE src/player/Mpris.h src/player/Mpris.cpp)
     target_link_libraries(tympanicz PRIVATE Qt6::DBus)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
+endif()
+# App icon: Windows .rc, macOS .icns, iOS asset catalog (Android picks up packaging/android/res).
+if(WIN32)
+    target_sources(tympanicz PRIVATE packaging/windows/tympanicz.rc)
+elseif(IOS)
+    target_sources(tympanicz PRIVATE packaging/ios/Assets.xcassets)
+    set_source_files_properties(packaging/ios/Assets.xcassets PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(tympanicz PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon)
+elseif(APPLE)
+    target_sources(tympanicz PRIVATE packaging/macos/tympanicz.icns)
+    set_source_files_properties(packaging/macos/tympanicz.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(tympanicz PROPERTIES MACOSX_BUNDLE_ICON_FILE tympanicz.icns)
 endif()
 if(WIN32)
     target_sources(tympanicz PRIVATE src/player/MediaKeys.h src/player/MediaKeysWin.cpp)
@@ -198,6 +252,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_mixer PRIVATE src)
     target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_mixer COMMAND test_mixer)
+    qt_add_executable(test_nav tests/test_nav.cpp)
+    target_include_directories(test_nav PRIVATE src)
+    target_link_libraries(test_nav PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_nav COMMAND test_nav)
     set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 

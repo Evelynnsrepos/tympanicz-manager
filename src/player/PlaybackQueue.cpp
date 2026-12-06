@@ -6,15 +6,15 @@
 #include <QSettings>
 #include <algorithm>
 
-PlaybackQueue::PlaybackQueue(QObject *parent) : QObject(parent)
+PlaybackQueue::PlaybackQueue(const QString &key, QObject *parent) : QObject(parent), m_key(key)
 {
     QSettings s;
-    m_items = s.value("queue/items").toList();
-    m_shuffle = s.value("queue/shuffle", false).toBool();
-    m_repeat = s.value("queue/repeat", "off").toString();
+    m_items = s.value(m_key + "/items").toList();
+    m_shuffle = s.value(m_key + "/shuffle", false).toBool();
+    m_repeat = s.value(m_key + "/repeat", "off").toString();
     for (int i = 0; i < m_items.size(); ++i)
         m_order.append(i);
-    m_pos = m_items.isEmpty() ? -1 : qBound(0, s.value("queue/pos", 0).toInt(), int(m_items.size()) - 1);
+    m_pos = m_items.isEmpty() ? -1 : qBound(0, s.value(m_key + "/pos", 0).toInt(), int(m_items.size()) - 1);
 }
 
 QVariantList PlaybackQueue::entries() const
@@ -193,8 +193,8 @@ void PlaybackQueue::cycleRepeat()
 void PlaybackQueue::save() const
 {
     QSettings s;
-    s.setValue("queue/items", entries());   // saved in play order
-    s.setValue("queue/pos", m_pos);
-    s.setValue("queue/shuffle", m_shuffle);
-    s.setValue("queue/repeat", m_repeat);
+    s.setValue(m_key + "/items", entries());   // saved in play order
+    s.setValue(m_key + "/pos", m_pos);
+    s.setValue(m_key + "/shuffle", m_shuffle);
+    s.setValue(m_key + "/repeat", m_repeat);
 }

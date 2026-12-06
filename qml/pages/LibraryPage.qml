@@ -1,131 +1,225 @@
-// LibraryPage: searchable, sortable grid of the selected library, plus browsing by author,
-// series, narrator and genre (group tiles -> items in that group).
+// LibraryPage: what is in this Audiobookshelf library (law S1): one tab per library, a toolbar
+// (search, sort & filter, play all, shuffle), browse chips (all, authors, series, narrators,
+// genres, playlists & collections) and the cover grid. Group chips show group tiles first, then
+// that group's items.
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Tympanicz
 
-Item {
+PageScaffold {
     id: page
     signal openItem(string itemId)
     property int groupRevision: 0   // bumped to recompute group tiles
+    property string search: ""
+    property bool lists: false      // the Playlists & collections view instead of the grid
+    readonly property bool grouping: Library.groupField.length > 0 && Library.groupValue.length === 0
+    readonly property var sortKeys: ["title", "author", "series", "added"]
+    readonly property var sortNames: [qsTr("Title"), qsTr("Author"), qsTr("Series"), qsTr("Recently added")]
+
+    title: Library.groupValue.length > 0 ? Library.groupValue : qsTr("Library")
+    subtitle: (Abs.online ? "" : qsTr("Offline · downloaded only") + "  ·  ") + qsTr("%n item(s)", "", Library.count)
+    tabs: Abs.libraries.map(l => [l.id, l.name])
+    currentTab: Library.libraryId
+    onTabActivated: (key) => Library.libraryId = key
+    flickable: lists ? null : grouping ? groupGrid : grid
+
     Connections { target: Library; function onCountChanged() { page.groupRevision++ } }
+    onSearchChanged: if (!grouping) Library.filter = search
 
-    ColumnLayout {
-        anchors.fill: parent
+    function playAll(shuffle) {
+        App.playList(Library.entries(), shuffle ? Math.floor(Math.random() * Library.count) : 0, shuffle)
+    }
+
+    toolbar: Column {
         spacing: Theme.spacing
-
-        // Library switcher: each library is a giant title; the open one carries the accent line.
-        LineTabs {
-            Layout.fillWidth: true
-            visible: Abs.libraries.length > 0
-            level: 1
-            model: Abs.libraries.map(l => [l.id, l.name])
-            current: Library.libraryId
-            onActivated: (key) => Library.libraryId = key
-        }
-        Heading { visible: Abs.libraries.length === 0; level: 1; text: qsTr("Library") }
-
-        RowLayout {
-            Layout.fillWidth: true
+        Row {
+            width: parent.width
             spacing: Theme.spacing
             TField {
-                id: search
-                Layout.fillWidth: true
-                placeholderText: qsTr("Search title, author, series, narrator")
-                onTextChanged: if (!groupGrid.visible) Library.filter = text
+                id: field
+                width: parent.width - tools.width - parent.spacing
+                placeholderText: page.compact ? qsTr("Search") : qsTr("Search title, author, series, narrator")
+                text: page.search
+                onTextChanged: page.search = text
             }
-            TComboBox {
-                id: sort
-                model: [qsTr("Title"), qsTr("Author"), qsTr("Series"), qsTr("Recently added")]
-                readonly property var keys: ["title", "author", "series", "added"]
-                currentIndex: Math.max(0, keys.indexOf(Library.sortBy))
-                onActivated: Library.sortBy = keys[currentIndex]
-            }
-            TCheckBox {
-                text: qsTr("Downloaded")
-                checked: Library.downloadedOnly
-                onToggled: Library.downloadedOnly = checked
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacing / 2
-            Repeater {
-                model: [["", qsTr("All")], ["author", qsTr("Authors & artists")], ["album", qsTr("Albums")], ["series", qsTr("Series")],
-                        ["narrator", qsTr("Narrators")], ["genre", qsTr("Genres")]]
-                TButton {
-                    required property var modelData
-                    text: modelData[1]
-                    primary: Library.groupField === modelData[0]
-                    onClicked: { Library.groupField = modelData[0]; page.groupRevision++ }
+            Row {
+                id: tools
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.spacing * 0.6
+                TComboBox {
+                    visible: !page.compact
+                    width: 190
+                    model: page.sortNames
+                    currentIndex: Math.max(0, page.sortKeys.indexOf(Library.sortBy))
+                    onActivated: Library.sortBy = page.sortKeys[currentIndex]
+                }
+                Chip {
+                    visible: !page.compact
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Downloaded")
+                    iconName: "download"
+                    on: Library.downloadedOnly
+                    onClicked: Library.downloadedOnly = !Library.downloadedOnly
+                }
+                IconButton {
+                    visible: page.compact
+                    iconName: "sliders-horizontal"
+                    active: true
+                    toggle: Library.downloadedOnly
+                    tip: qsTr("Sort & filter")
+                    Accessible.name: tip
+                    onClicked: sortSheet.open()
+                }
+                IconButton {
+                    visible: !page.grouping && Library.count > 0
+                    iconName: "play"
+                    tip: qsTr("Play all")
+                    Accessible.name: tip
+                    onClicked: page.playAll(false)
+                }
+                IconButton {
+                    visible: !page.grouping && Library.count > 1
+                    iconName: "shuffle"
+                    tip: qsTr("Shuffle")
+                    Accessible.name: tip
+                    onClicked: page.playAll(true)
                 }
             }
-            TButton {
-                visible: Library.groupValue.length > 0
-                iconName: "arrow-left"; text: Library.groupValue
-                onClicked: Library.groupValue = ""
-            }
-            TButton {
-                visible: !groupGrid.visible && Library.count > 0
-                iconName: "play"; text: qsTr("Play all")
-                onClicked: App.playList(Library.entries(), 0)
-            }
-            TButton {
-                visible: !groupGrid.visible && Library.count > 1
-                iconName: "shuffle"; text: qsTr("Shuffle")
-                onClicked: { Queue.shuffle = false; App.playList(Library.entries(), Math.floor(Math.random() * Library.count)); Queue.shuffle = true }
-            }
-            Item { Layout.fillWidth: true }
-            Text { text: qsTr("%n item(s)", "", Library.count); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
         }
-
-        GridView {
-            id: groupGrid
-            visible: Library.groupField.length > 0 && Library.groupValue.length === 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        // Browse chips (L1 views). In a group, the first chip leads back to the group list.
+        Flickable {
+            width: parent.width
+            height: chips.implicitHeight
+            contentWidth: chips.implicitWidth
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
             clip: true
-            model: visible && page.groupRevision >= 0 ? Library.groups(Library.groupField)
-                                                        .filter(g => g.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0) : []
-            cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 180)))
-            cellHeight: cellWidth + 60
-            ScrollBar.vertical: ScrollBar {}
-            delegate: ItemCard {
-                required property var modelData
-                width: groupGrid.cellWidth
-                height: groupGrid.cellHeight
-                itemId: modelData.itemId
-                title: modelData.name
-                author: qsTr("%n item(s)", "", modelData.count)
-                cover: Abs.coverUrl(modelData.itemId)
-                onClicked: Library.groupValue = modelData.name
-                onPlayClicked: Library.groupValue = modelData.name
+            Row {
+                id: chips
+                spacing: Theme.spacing * 0.6
+                Chip {
+                    visible: Library.groupValue.length > 0
+                    iconName: "arrow-left"
+                    text: qsTr("All %1").arg(chipRep.model.find(m => m[0] === Library.groupField)?.[1] ?? "")
+                    onClicked: Library.groupValue = ""
+                }
+                Repeater {
+                    id: chipRep
+                    model: [["", qsTr("All")], ["author", qsTr("Authors & artists")], ["album", qsTr("Albums")], ["series", qsTr("Series")],
+                            ["narrator", qsTr("Narrators")], ["genre", qsTr("Genres")]]
+                    Chip {
+                        required property var modelData
+                        visible: Library.groupValue.length === 0
+                        text: modelData[1]
+                        on: !page.lists && Library.groupField === modelData[0]
+                        onClicked: { page.lists = false; Library.groupField = modelData[0]; page.groupRevision++ }
+                    }
+                }
+                // ABS playlists and collections live with the library that stores them (law N4).
+                Chip {
+                    visible: Library.groupValue.length === 0
+                    text: qsTr("Playlists & collections")
+                    on: page.lists
+                    onClicked: page.lists = true
+                }
             }
         }
+    }
 
-        GridView {
-            id: grid
-            visible: !groupGrid.visible
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            model: Library
-            cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 180)))
-            cellHeight: cellWidth + 70
-            ScrollBar.vertical: ScrollBar {}
-            delegate: ItemCard {
-                width: grid.cellWidth
-                height: grid.cellHeight
-                itemId: model.itemId
-                title: model.title
-                author: model.author
-                cover: model.cover
-                progress: model.progress
-                downloaded: model.downloaded
-                onClicked: page.openItem(itemId)
-                onPlayClicked: App.playItem(itemId, "")
+    PlaylistsPage {
+        anchors.fill: parent
+        visible: page.lists
+        onOpenItem: (id) => page.openItem(id)
+    }
+
+    GridView {
+        id: groupGrid
+        anchors.fill: parent
+        visible: page.grouping && !page.lists
+        clip: true
+        model: visible && page.groupRevision >= 0 ? Library.groups(Library.groupField)
+                                                    .filter(g => g.name.toLowerCase().indexOf(page.search.toLowerCase()) >= 0) : []
+        cellWidth: Ui.cellWidth(width)
+        cellHeight: cellWidth + 60
+        ScrollBar.vertical: ScrollBar {}
+        delegate: ItemCard {
+            required property var modelData
+            width: groupGrid.cellWidth
+            height: groupGrid.cellHeight
+            itemId: modelData.itemId
+            title: modelData.name
+            author: qsTr("%n item(s)", "", modelData.count)
+            cover: Abs.coverUrl(modelData.itemId)
+            menu: false
+            onClicked: Library.groupValue = modelData.name
+            onPlayClicked: Library.groupValue = modelData.name
+        }
+    }
+
+    GridView {
+        id: grid
+        anchors.fill: parent
+        visible: !page.grouping && !page.lists
+        clip: true
+        model: Library
+        cellWidth: Ui.cellWidth(width)
+        cellHeight: cellWidth + 70
+        ScrollBar.vertical: ScrollBar {}
+        delegate: ItemCard {
+            width: grid.cellWidth
+            height: grid.cellHeight
+            itemId: model.itemId
+            title: model.title
+            author: model.author
+            cover: model.cover
+            progress: model.progress
+            downloaded: model.downloaded
+            onClicked: page.openItem(itemId)
+            onPlayClicked: App.playItem(itemId, "")
+        }
+    }
+
+    // Phones: sort and filter fold into one sheet (P5).
+    TaskSheet {
+        id: sortSheet
+        title: qsTr("Sort & filter")
+        Column {
+            width: parent.width
+            spacing: Theme.spacing
+            Heading { level: 3; text: qsTr("Sort by") }
+            Flow {
+                width: parent.width
+                spacing: Theme.spacing * 0.6
+                Repeater {
+                    model: page.sortKeys.length
+                    Chip {
+                        required property int index
+                        text: page.sortNames[index]
+                        on: Library.sortBy === page.sortKeys[index]
+                        onClicked: Library.sortBy = page.sortKeys[index]
+                    }
+                }
+            }
+            Heading { level: 3; text: qsTr("Show") }
+            Chip {
+                text: qsTr("Downloaded only")
+                iconName: "download"
+                on: Library.downloadedOnly
+                onClicked: Library.downloadedOnly = !Library.downloadedOnly
             }
         }
+    }
+
+    // The five states (law FB1, INPUT.md §6) for the item grid.
+    StateView {
+        readonly property bool filtered: page.search.length > 0 || Library.downloadedOnly
+        anchors { fill: parent; topMargin: page.headerHeight }
+        mode: page.grouping || page.lists || Library.count > 0 ? ""
+            : Abs.busy && Abs.online ? "loading"
+            : filtered ? "empty" : !Abs.online ? "offline" : "empty"
+        text: filtered ? qsTr("Nothing matches.") : !Abs.online ? qsTr("Nothing from this library is downloaded yet.")
+            : qsTr("Nothing in this library yet.")
+        actionText: filtered ? qsTr("Clear filters") : ""
+        onActed: { page.search = ""; Library.downloadedOnly = false }
     }
 }

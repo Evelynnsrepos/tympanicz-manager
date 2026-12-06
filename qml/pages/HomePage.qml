@@ -1,20 +1,26 @@
-// HomePage: personalized shelves from the server (continue listening, recently added, ...).
+// HomePage: what to play next (law S1): on-device suggestions and the server's shelves (continue
+// listening, recently added, ...), on PageScaffold with the greeting as its title.
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Tympanicz
 
-Item {
+PageScaffold {
     id: home
     signal openItem(string itemId)
     property var shelves: []
+    property var suggested: []   // on-device suggestions, refreshed when the library or progress changes
+    readonly property int hour: new Date().getHours()
+
+    title: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
+    subtitle: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
+    flickable: list
 
     function refresh() { if (Library.libraryId.length > 0 && Abs.online) Abs.fetchShelves(Library.libraryId) }
+    function refreshSuggestions() { suggested = Library.suggestions(16) }
     Component.onCompleted: refresh()
-    Connections {
-        target: Library
-        function onLibraryIdChanged() { home.refresh() }
-    }
+    Connections { target: Library; function onLibraryIdChanged() { home.refresh() } }
+    Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
+    Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
     Connections {
         target: Abs
         function onShelvesLoaded(libraryId, list) {
@@ -27,68 +33,14 @@ Item {
         function onPlayingChanged() { if (!Player.playing) home.refresh() }
     }
 
-    Text {
-        anchors.centerIn: parent
-        visible: home.shelves.length === 0 && home.suggested.length === 0
-        text: Abs.online ? qsTr("Nothing here yet – pick a library in Library.") : qsTr("Offline. Your downloads are in Downloads.")
-        color: Theme.textMuted
-    }
-
-    // On-device suggestions, refreshed when the library or progress changes.
-    property var suggested: []
-    function refreshSuggestions() { suggested = Library.suggestions(16) }
-    Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
-    Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
-
-    // Greeting stays put above the shelves (a ListView header that changes height scrolls the view).
-    Column {
-        id: greeting
-        anchors { left: parent.left; right: parent.right; top: parent.top }
-        Heading {
-            level: 1
-            readonly property int hour: new Date().getHours()
-            text: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
-        }
-        Heading {
-            level: 3
-            bottomPadding: Theme.spacing * 1.5
-            text: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
-        }
-    }
-
     ListView {
-        anchors { left: parent.left; right: parent.right; top: greeting.bottom; bottom: parent.bottom }
+        id: list
+        anchors.fill: parent
         clip: true
         spacing: Theme.spacing * 2
-        property bool scrolled: false
-        onMovementStarted: scrolled = true
-        header: Column {
-            width: ListView.view.width
-            visible: home.suggested.length > 0
-            height: visible ? implicitHeight + Theme.spacing * 2 : 0
-            // A header that grows after load would otherwise push it above the top of the view.
-            onHeightChanged: if (!ListView.view.scrolled) ListView.view.positionViewAtBeginning()
-            spacing: Theme.spacing
-            Heading { text: qsTr("Suggested for you") }
-            ListView {
-                width: parent.width
-                height: 250
-                orientation: ListView.Horizontal
-                clip: true
-                spacing: Theme.spacing
-                model: home.suggested
-                delegate: ItemCard {
-                    required property var modelData
-                    itemId: modelData.itemId
-                    title: modelData.title
-                    author: modelData.reason
-                    cover: Abs.coverUrl(modelData.itemId)
-                    onClicked: home.openItem(modelData.itemId)
-                    onPlayClicked: App.playItem(modelData.itemId, "")
-                }
-            }
-        }
-        model: home.shelves
+        // Suggestions are a shelf of their own, first, so the list never has a header that grows.
+        model: (home.suggested.length > 0 ? [{ label: qsTr("Suggested for you"), suggested: true, entities: home.suggested }] : [])
+               .concat(home.shelves)
         delegate: Column {
             id: shelf
             required property var modelData
@@ -96,25 +48,45 @@ Item {
             spacing: Theme.spacing
             Heading { text: shelf.modelData.label }
             ListView {
+                id: row
+                // Same tile size as the library grid (law S5).
+                readonly property real tile: Ui.cellWidth(width)
                 width: parent.width
-                height: 250
+                height: tile + 70
                 orientation: ListView.Horizontal
                 clip: true
-                spacing: Theme.spacing
-                model: shelf.modelData.entities
+                model: shelf.modelData.entities   // no spacing: ItemCard carries its own gutter, as in the grid
                 delegate: ItemCard {
                     required property var modelData
-                    readonly property var ep: modelData.recentEpisode
-                    itemId: modelData.id
-                    title: ep ? ep.title : modelData.media.metadata.title
-                    author: ep ? modelData.media.metadata.title : (modelData.media.metadata.authorName || "")
-                    cover: Abs.coverUrl(modelData.id)
-                    progress: modelData.userMediaProgress ? modelData.userMediaProgress.progress : 0
-                    downloaded: Downloads.isDownloaded(modelData.id, ep ? ep.id : "")
-                    onClicked: home.openItem(modelData.id)
-                    onPlayClicked: App.playItem(modelData.id, ep ? ep.id : "")
+                    readonly property bool sug: shelf.modelData.suggested === true
+                    readonly property var ep: sug ? null : modelData.recentEpisode
+                    width: row.tile
+                    height: row.tile + 70
+                    itemId: sug ? modelData.itemId : modelData.id
+                    title: sug ? modelData.title : ep ? ep.title : modelData.media.metadata.title
+                    author: sug ? modelData.reason : ep ? modelData.media.metadata.title : (modelData.media.metadata.authorName || "")
+                    cover: Abs.coverUrl(itemId)
+                    progress: !sug && modelData.userMediaProgress ? modelData.userMediaProgress.progress : 0
+                    downloaded: Downloads.isDownloaded(itemId, ep ? ep.id : "")
+                    episodeId: ep ? ep.id : ""
+                    person: sug ? "" : (modelData.media.metadata.authorName || "")
+                    onClicked: home.openItem(itemId)
+                    onPlayClicked: App.playItem(itemId, ep ? ep.id : "")
                 }
             }
         }
+        ScrollBar.vertical: ScrollBar {}
+    }
+
+    // The five states (law FB1, INPUT.md §6).
+    StateView {
+        readonly property bool noServer: Abs.serverUrl.length === 0
+        anchors { fill: parent; topMargin: home.headerHeight }
+        mode: list.count > 0 ? "" : !noServer && !Abs.online ? "offline" : Abs.busy ? "loading" : "empty"
+        text: mode === "offline" ? qsTr("Offline. Your downloads are in Downloads.")
+            : noServer ? qsTr("Connect a server to see what to play next.")
+            : qsTr("Nothing here yet. Pick a library in Library.")
+        actionText: mode === "offline" ? qsTr("Open Downloads") : noServer ? qsTr("Connect a server") : qsTr("Open Library")
+        onActed: Nav.go(mode === "offline" ? "downloads" : noServer ? "settings" : "library")
     }
 }

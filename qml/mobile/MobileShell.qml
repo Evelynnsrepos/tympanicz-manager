@@ -1,55 +1,133 @@
-// MobileShell: phone layout: tall top navigation (LineTabs), page stack, floating mini player,
-// full-screen now playing and item details. Reuses the shared pages.
+// MobileShell: the phone and tablet layout (docs/UI-PLAN.md §4). Compact: the page stack, the mini
+// player card, and the bottom dock (Home, Library, Music, Search, More). Medium: a slim icon
+// taskbar on the left instead of the dock. Pages draw their own section tabs (PageScaffold).
+// Full-screen Now playing, item details and the reader open over it. Android Back steps back to
+// Home, then sends the app to the background so playback keeps going.
 import QtQuick
+import QtCore
 import QtQuick.Controls
 import QtQuick.Layouts
 import Tympanicz
 
 Item {
     id: shell
-    property int page: 0   // index into the page stack below
+    objectName: "shell"
+    // index into the page stack below: 0 home, 1 library, 3 downloads, 4 settings, 5 stats,
+    // 7 music (2 and 6 are free)
+    property int page: 0
+    // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
+    Settings { id: navState; category: "nav-mobile"; property int page: 0 }
+    Component.onCompleted: if (Qt.application.arguments.indexOf("--ui-test") < 0) page = navState.page
+    onPageChanged: navState.page = page
+    readonly property bool compact: Ui.windowClass === "compact"
     function openItem(itemId) { itemDialog.open(itemId) }
+    function openNowPlaying() { nowPlaying.open() }
+    function go(key) {
+        if (key === "more") moreSheet.open()
+        else if (key === "search") Nav.search()
+        else page = key
+    }
 
-    ColumnLayout {
+    readonly property var dockEntries: [[0, qsTr("Home"), "house"], [1, qsTr("Library"), "library-big"],
+                                        [7, qsTr("Music"), "music"], ["search", qsTr("Search"), "search"],
+                                        ["more", qsTr("More"), "ellipsis"]]
+    readonly property var moreEntries: [[3, qsTr("Downloads"), "hard-drive-download"], [5, qsTr("Stats"), "chart-column"],
+                                        [4, qsTr("Settings"), "settings"]]
+
+    readonly property var places: ({ home: 0, library: 1, playlists: 1, downloads: 3, settings: 4, stats: 5, youtube: 7, music: 7 })
+    Connections {
+        target: Nav
+        function onSearchRequested() { searchSheet.open() }
+        function onItemRequested(id) { shell.openItem(id) }
+        function onBackRequested() {
+            for (const sheet of [itemDialog, searchSheet, nowPlaying, moreSheet])
+                if (sheet.visible) { sheet.close(); return }
+            shell.page = 0
+        }
+        function onPlaceRequested(place) {
+            shell.page = shell.places[place] ?? shell.page
+            if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
+        }
+    }
+    Shortcut {
+        sequence: "Back"
+        onActivated: shell.page !== 0 ? shell.page = 0 : App.moveTaskToBack()
+    }
+
+    RowLayout {
         anchors.fill: parent
         anchors.margins: Theme.spacing
         spacing: Theme.spacing
 
-        // Top navigation: tall labels, the open page carries the vertical accent line.
-        LineTabs {
-            Layout.fillWidth: true
-            Layout.topMargin: Theme.spacing / 2
-            level: 2
-            model: [[0, qsTr("Home")], [1, qsTr("Library")], [2, qsTr("Playlists")], [7, qsTr("Music")], [6, qsTr("YouTube")],
-                    [3, qsTr("Downloads")], [5, qsTr("Stats")], [4, qsTr("Settings")]]
+        SlimTaskbar {
+            visible: !shell.compact
+            Layout.fillHeight: true
+            entries: shell.dockEntries.slice(0, 4).concat(shell.moreEntries.slice(0, 2))
+            bottomEntries: [shell.moreEntries[2]]
             current: shell.page
-            onActivated: (key) => shell.page = key
+            onActivated: (key) => shell.go(key)
         }
 
-        StackLayout {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: shell.page
-            HomePage { onOpenItem: (id) => shell.openItem(id) }
-            LibraryPage { onOpenItem: (id) => shell.openItem(id) }
-            PlaylistsPage { onOpenItem: (id) => shell.openItem(id) }
-            DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
-            SettingsPage {}
-            StatsPage {}
-            YouTubePage {}
-            MusicPage {}
-        }
+            spacing: Theme.spacing
 
-        SideChannel { Layout.fillWidth: true }
+            StackLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: shell.page
+                HomePage { onOpenItem: (id) => shell.openItem(id) }
+                LibraryPage { onOpenItem: (id) => shell.openItem(id) }
+                Item {}   // 2: was Playlists, now in Library
+                DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
+                SettingsPage {}
+                StatsPage {}
+                Item {}   // 6: was YouTube, now a Music tab
+                MusicPage { id: musicPage }
+            }
 
-        MiniPlayer {
-            Layout.fillWidth: true
-            visible: Player.loaded
-            onExpand: nowPlaying.open()
+            MiniPlayer {   // one card for both channels (CHANNELS.md §3)
+                Layout.fillWidth: true
+                visible: Player.loaded
+                onExpand: nowPlaying.open()
+            }
+
+            BottomDock {
+                visible: shell.compact
+                Layout.fillWidth: true
+                entries: shell.dockEntries
+                current: [0, 1, 7].indexOf(shell.page) >= 0 ? shell.page : "more"
+                onActivated: (key) => shell.go(key)
+            }
         }
     }
 
+    // Search: the station as a full-screen sheet; Back or the arrow closes it.
+    Popup {
+        id: searchSheet
+        parent: Overlay.overlay
+        width: parent.width
+        height: parent.height
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        padding: 0
+        background: Rectangle { color: Theme.background }
+        onOpened: search.focusField()
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durShort } }
+        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Motion.durShort } }
+        contentItem: Item {
+            IconButton { id: searchClose; x: Theme.spacing; y: Theme.spacing; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: searchSheet.close() }
+            SearchStation {
+                id: search
+                anchors { left: parent.left; right: parent.right; top: searchClose.bottom; bottom: parent.bottom }
+                onDone: searchSheet.close()
+            }
+        }
+    }
+    MoreSheet { id: moreSheet; objectName: "moreSheet"; entries: shell.moreEntries; onActivated: (key) => shell.page = key }
     ItemDialog { id: itemDialog }
     ReaderView {}
-    NowPlaying { id: nowPlaying; compact: true }
+    NowPlayingSheet { id: nowPlaying; onOpenDetails: (id) => shell.openItem(id) }
 }

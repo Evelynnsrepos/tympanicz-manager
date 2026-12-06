@@ -1,6 +1,8 @@
 // Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
-// the login page or the app shell.
-// "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors).
+// the login page or the app shell (phone/tablet or desktop, by Ui.windowClass). Also hosts what
+// both shells share: the Mixer sheet, the toast line and the two-channel notices, and the keys.
+// "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors),
+// "--ui-walk" also walks the flows (UiWalk.qml) and quits.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -18,7 +20,8 @@ ApplicationWindow {
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSize
 
-    readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0
+    readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0 || uiWalk
+    readonly property bool uiWalk: Qt.application.arguments.indexOf("--ui-walk") >= 0
     readonly property bool setupTest: Qt.application.arguments.indexOf("--setup-test") >= 0   // CI: load the setup page
 
     // Backdrop: solid color or background image (blurred + dimmed). Kept separate from the
@@ -27,7 +30,6 @@ ApplicationWindow {
         anchors.fill: parent
         opacity: Theme.windowOpacity
         Rectangle { anchors.fill: parent; color: Theme.background }
-        WaveBackdrop { anchors.fill: parent; visible: Theme.waves && Theme.backgroundImage.length === 0 }
         Image {
             id: bgImage
             anchors.fill: parent
@@ -61,15 +63,63 @@ ApplicationWindow {
     }
     Component { id: setup; SetupPage {} }
     Component { id: login; LoginPage {} }
-    Component { id: shell; Loader { sourceComponent: root.mobile ? mobileShell : desktopShell } }
+    Component { id: shell; Loader { sourceComponent: Ui.mobileShell ? mobileShell : desktopShell } }
     Component { id: desktopShell; DesktopShell {} }
     Component { id: mobileShell; MobileShell {} }
-    readonly property bool mobile: Qt.platform.os === "android" || Qt.platform.os === "ios" || width < 760
-                                   || Qt.application.arguments.indexOf("--mobile") >= 0
+    // Window class (UI-PLAN §3): pages read Ui.windowClass instead of measuring widths themselves.
+    Binding { target: Ui; property: "windowWidth"; value: root.width }
+    Binding { target: Ui; property: "windowHeight"; value: root.height }
+    Binding {
+        target: Ui; property: "phone"
+        value: Qt.platform.os === "android" || Qt.platform.os === "ios" || Qt.application.arguments.indexOf("--mobile") >= 0
+    }
+
+    // Shared by both shells: the Mixer (Nav.openMixer) and the toast line (Nav.toast).
+    TaskSheet {
+        id: mixerSheet
+        objectName: "mixerSheet"
+        title: qsTr("Mixer")
+        MixerPanel { width: parent.width; onSwapped: mixerSheet.close() }
+    }
+    Connections {
+        target: Nav
+        function onMixerRequested() { mixerSheet.open() }
+        function onMenuRequested(item) { itemMenu.show(item) }
+    }
+    Toast { parent: Overlay.overlay }
+    Banner { parent: Overlay.overlay }
+    ContextMenu { id: itemMenu; objectName: "itemMenu" }
+    Loader { active: root.uiWalk; sourceComponent: UiWalk { mixer: mixerSheet; menu: itemMenu } }
+
+    // First time the other channel starts this session: say what happened, offer the other mode.
+    Connections {
+        target: Mixer
+        function onCrossStart(started, other, otherPaused, otherPosition) {
+            const otherName = other === "music" ? qsTr("Music") : Mixer.speech.title
+            const startedName = started === "music" ? qsTr("Music") : qsTr("Your book")
+            if (otherPaused)
+                Nav.toast(qsTr("%1 started. %2 is paused at %3.").arg(startedName).arg(otherName).arg(App.formatTime(otherPosition)),
+                          qsTr("Play both"), () => Mixer.playAll())
+            else
+                Nav.toast(qsTr("Playing together with %1.").arg(otherName),
+                          other === "music" ? qsTr("Pause the music") : qsTr("Pause the book"),
+                          () => (other === "music" ? Mixer.music : Mixer.speech).pause())
+        }
+    }
+    // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
+    Connections {
+        target: App
+        function onItemReplaced(previous) {
+            Nav.toast(qsTr("Replaced %1 (saved at %2).").arg(previous.title).arg(App.formatTime(previous.position)),
+                      qsTr("Undo"), () => App.playItem(previous.itemId, previous.episodeId))
+        }
+    }
 
     Shortcut { sequence: "Space"; onActivated: Player.toggle() }
+    Shortcut { sequence: "Shift+Space"; onActivated: Mixer.toggleAll() }
+    Shortcut { sequence: "C"; onActivated: Mixer.swapFocus() }
+    Shortcut { sequence: "Shift+M"; onActivated: Nav.openMixer() }
     Shortcut { sequence: "Left"; onActivated: Player.skipBack() }
     Shortcut { sequence: "Right"; onActivated: Player.skipForward() }
-    Shortcut { sequences: [StandardKey.Find]; onActivated: root.searchRequested() }
-    signal searchRequested()
+    Shortcut { sequences: [StandardKey.Find]; onActivated: Nav.search() }
 }

@@ -1,4 +1,5 @@
 // ItemCard: cover + title + author tile with a progress strip and a "downloaded" badge.
+// Right-click or long-press opens the shared item menu (law A3) unless `menu` is off (groups, albums).
 import QtQuick
 import Tympanicz
 
@@ -10,8 +11,12 @@ Item {
     property string cover
     property real progress: 0
     property bool downloaded: false
+    property bool menu: true
+    property string person: author   // the author or artist "Go to" opens
+    property string episodeId: ""
     signal clicked()
     signal playClicked()
+    function openMenu() { if (menu) Nav.menu({ itemId: itemId, episodeId: episodeId, title: title, author: person }) }
     width: 170
     height: 240
 
@@ -29,7 +34,7 @@ Item {
             source: card.cover
             fallbackText: card.title
             scale: mouse.containsMouse ? 1.03 : 1
-            Behavior on scale { NumberAnimation { duration: 120 } }
+            Behavior on scale { NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
 
             // Progress: a pill inset from the rounded corners so it never spills past them.
             Rectangle {
@@ -68,8 +73,9 @@ Item {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton
-        onClicked: card.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => mouse.button === Qt.RightButton ? card.openMenu() : card.clicked()
+        onPressAndHold: card.openMenu()
         z: -1
     }
 }

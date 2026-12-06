@@ -1,6 +1,8 @@
 // Taskbar: the desktop's vertical navigation bar. Labels run up the bar in the tall display face;
 // a glowing accent line slides to the current entry. Docks left or right (App.taskbarRight,
-// also switchable from its right-click menu). Settings and the account sit at the bottom.
+// also switchable from its right-click menu). Search sits at the top; Settings and the account
+// at the bottom. Library and Music carry a dot while their channel plays; hovering Library, Music
+// or Downloads asks the shell for a peek (peekKind, peekY).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,19 +12,31 @@ Rectangle {
     id: bar
     property int page: 0
     signal navigate(int page)
+    // Hover peeks (Peek.qml, placed by the shell): which entry is hovered and where its centre is.
+    property string peekKind: ""
+    property real peekY: 0
+    property bool keepPeek: false       // the pointer is on the peek itself
+    readonly property var peekKinds: ({ 1: "library", 7: "music", 2: "downloads" })
+    onKeepPeekChanged: if (!keepPeek) peekClose.restart()
+    Timer { id: peekOpen; interval: 350; property string kind; property real at
+            onTriggered: { bar.peekKind = kind; bar.peekY = at } }
+    Timer { id: peekClose; interval: 300; onTriggered: if (!bar.keepPeek && !peekOpen.running) bar.peekKind = "" }
     implicitWidth: 60
     radius: Theme.radiusLarge
     color: Theme.surface
 
     // [page index in DesktopShell, label]
-    readonly property var entries: [[0, qsTr("Home")], [1, qsTr("Library")], [4, qsTr("Playlists")],
-                                    [7, qsTr("Music")], [2, qsTr("Downloads")], [6, qsTr("YouTube")], [5, qsTr("Stats")]]
+    // Playlists live in Library, YouTube and Get music in Music (MAP.md §2).
+    readonly property var entries: [[0, qsTr("Home")], [1, qsTr("Library")], [7, qsTr("Music")],
+                                    [2, qsTr("Downloads")], [5, qsTr("Stats")]]
     readonly property Item current: page === 3 ? settingsEntry
                                    : (rep.count, rep.itemAt(entries.findIndex(e => e[0] === page)))
 
     component Entry: AbstractButton {
         id: entry
         property bool selected: false
+        property string peek: ""
+        property bool playing: false     // small dot: this destination's channel is playing
         Layout.fillWidth: true
         implicitHeight: label.implicitWidth + Theme.spacing * 2.2
         contentItem: Item {
@@ -37,15 +51,34 @@ Rectangle {
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 2
                 font.pixelSize: Theme.fontSize * 0.95
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: Motion.durShort } }
             }
+        }
+        HoverHandler {
+            enabled: entry.peek.length > 0
+            onHoveredChanged: {
+                if (hovered) {
+                    peekOpen.kind = entry.peek
+                    peekOpen.at = entry.mapToItem(bar, 0, entry.height / 2).y
+                    bar.peekKind.length ? peekOpen.triggered() : peekOpen.restart()
+                } else {
+                    peekOpen.stop()
+                    peekClose.restart()
+                }
+            }
+        }
+        Rectangle {
+            visible: entry.playing
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
+            width: 6; height: 6; radius: 3
+            color: Theme.accent
         }
         background: Rectangle {
             anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 2; bottomMargin: 2 }
             radius: Theme.radiusSmall
             color: entry.selected ? Theme.accent : Theme.surfaceAlt
             opacity: entry.selected ? 0.1 : entry.hovered ? 0.8 : 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.durShort } }
         }
     }
 
@@ -73,6 +106,7 @@ Rectangle {
             }
         }
         Rectangle { visible: bar.height > 720; Layout.alignment: Qt.AlignHCenter; width: 18; height: 2; radius: 1; color: Theme.border }
+        IconButton { Layout.alignment: Qt.AlignHCenter; iconName: "search"; tip: qsTr("Search (Ctrl+F)"); Accessible.name: qsTr("Search"); onClicked: Nav.search() }
 
         Flickable {
             id: flick
@@ -92,7 +126,9 @@ Rectangle {
                         required property var modelData
                         text: modelData[1]
                         selected: bar.page === modelData[0]
-                        onClicked: bar.navigate(modelData[0])
+                        peek: bar.peekKinds[modelData[0]] || ""
+                        playing: (modelData[0] === 1 && Mixer.speech.playing) || (modelData[0] === 7 && Mixer.music.playing)
+                        onClicked: { bar.peekKind = ""; bar.navigate(modelData[0]) }
                     }
                 }
             }
@@ -142,8 +178,8 @@ Rectangle {
         color: Theme.accent
         layer.enabled: Theme.glow > 0
         layer.effect: GlowEffect {}
-        Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
+        Behavior on height { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
     }
 
     TapHandler {

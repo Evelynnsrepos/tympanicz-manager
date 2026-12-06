@@ -1,0 +1,45 @@
+// Unit tests for the navigation rules: tympanicz:// addresses (DeepLink) and which actions an
+// item offers (ActionRules, law A1).
+#include <QTest>
+
+#include "app/ActionRules.h"
+#include "app/DeepLink.h"
+
+class NavTest : public QObject
+{
+    Q_OBJECT
+private slots:
+    void links()
+    {
+        QCOMPARE(DeepLink::parse("tympanicz://item/li_42").value("kind").toString(), QString("item"));
+        QCOMPARE(DeepLink::parse("tympanicz://item/li_42").value("id").toString(), QString("li_42"));
+        QCOMPARE(DeepLink::parse("tympanicz://library").value("kind").toString(), QString("place"));
+        QCOMPARE(DeepLink::parse("tympanicz://library").value("id").toString(), QString("library"));
+        QVERIFY(DeepLink::parse("https://item/li_42").isEmpty());
+        QVERIFY(DeepLink::parse("tympanicz://item/").value("kind").toString() != "item");
+        QVERIFY(DeepLink::parse("tympanicz://bogus/x").isEmpty());
+        QVERIFY(DeepLink::parse("tympanicz://item/a/b").isEmpty());
+        // Ids with spaces and slashes survive a round trip only when they have no slash.
+        const QString author = DeepLink::make("author", "Ursula K. Le Guin");
+        QCOMPARE(DeepLink::parse(author).value("id").toString(), QString("Ursula K. Le Guin"));
+        QCOMPARE(DeepLink::make("place", "music"), QString("tympanicz://music"));
+    }
+    void actions()
+    {
+        const QVariantMap book { { "itemId", "li_1" }, { "author", "Mara" }, { "ebook", true } };
+        QCOMPARE(ActionRules::keysFor(book, true, false),
+                 QStringList({ "play", "playNext", "addToQueue", "addToPlaylist", "read", "download", "goTo", "details" }));
+        // Offline: no playlist edits; a downloaded copy offers removal instead.
+        QVERIFY(!ActionRules::keysFor(book, false, true).contains("addToPlaylist"));
+        QVERIFY(ActionRules::keysFor(book, false, true).contains("removeDownload"));
+        const QVariantMap yt { { "itemId", "yt:abc" }, { "author", "Someone" } };
+        QCOMPARE(ActionRules::keysFor(yt, true, false), QStringList({ "play", "playNext", "addToQueue" }));
+        const QVariantMap song { { "itemId", "nd:7" }, { "author", "Kestrel" } };
+        QCOMPARE(ActionRules::kindOf(song), QString("track"));
+        QVERIFY(!ActionRules::keysFor(song, true, false).contains("details"));
+        QCOMPARE(ActionRules::kindOf({ { "itemId", "li_2" }, { "episodeId", "ep1" } }), QString("episode"));
+    }
+};
+
+QTEST_GUILESS_MAIN(NavTest)
+#include "test_nav.moc"

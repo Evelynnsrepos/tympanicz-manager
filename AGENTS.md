@@ -12,6 +12,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 
 - Feature list: [docs/FEATURES.md](docs/FEATURES.md)
 - Module layout and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- UI layout and design plan (desktop Stage, mobile dock, motion): [docs/UI-PLAN.md](docs/UI-PLAN.md)
 - Accounts and sync plan: [docs/ACCOUNTS.md](docs/ACCOUNTS.md); privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Hard rules
@@ -32,6 +33,23 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
    user intent; C++ owns state, network, storage and playback.
 6. **Themes are data.** Colors, radii, blur, fonts and spacing come from the
    theme engine. Never hardcode a color or size in QML.
+7. **Motion goes through `Motion`.** Every duration is `Motion.durShort` / `durMedium` / `durLong`
+   or `Motion.ms(n)` (scaled by the theme), curves are `Motion.ease` / `easeIn` / `sweep`, and
+   anything that moves honours `Motion.reduce`. Reusable effects live in `qml/motion/`.
+8. **UI laws.** Screens follow [docs/ui/LAWS.md](docs/ui/LAWS.md); `scripts/check-rules.sh` checks
+   the ones a grep can.
+
+## QML notes
+
+- **Hover**: use `HoverHandler` for hover state and a plain `MouseArea` (without `hoverEnabled`)
+  or `TapHandler` for clicks. A hover-enabled `MouseArea` under a `HoverHandler` loses hover in Qt 6.
+- A file only sees the QML types in its own folder. Anything from another `qml/` folder (or the
+  `Motion` singleton) needs `import Tympanicz`.
+
+## Branches
+
+Only two branches: `unstable` and `main`. All work is committed to `unstable`; `main` gets it
+from `unstable` once it is ready. No feature branches.
 
 ## Workflow for each change
 
@@ -43,7 +61,11 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 6. Tick the item in docs/FEATURES.md when it's done.
 7. Commit with a short imperative message (`Add sleep timer to player`).
    One feature or fix per commit.
-8. Push. CI builds Linux, Windows, macOS and the Flatpak.
+8. Push to `unstable`. The build check (rules, Linux, Windows, macOS, unit tests, QML smoke test)
+   runs on pushes to `unstable` and `main`. CI is slow, so batch commits and push at a milestone
+   rather than after every commit.
+   The smoke test also runs the flow walk (`--ui-test --ui-walk`, `qml/UiWalk.qml`) on both
+   shells. A new screen or flow adds a step there; a step that cannot pass logs `ui-walk FAIL`.
 
 ## Building
 

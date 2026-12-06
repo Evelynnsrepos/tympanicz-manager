@@ -2,6 +2,7 @@
 // check in the accent, label in the theme font.
 import QtQuick
 import QtQuick.Controls
+import Tympanicz
 
 CheckBox {
     id: control
@@ -16,7 +17,7 @@ CheckBox {
         color: control.checked ? Theme.accent : "transparent"
         border.width: 1.5
         border.color: control.checked ? Theme.accent : control.hovered ? Theme.textMuted : Theme.border
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: Motion.durShort } }
         Icon { anchors.centerIn: parent; visible: control.checked; name: "check"; size: 15; color: Theme.accentText }
     }
     contentItem: Text {
