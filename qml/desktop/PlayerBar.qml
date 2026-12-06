@@ -145,7 +145,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
-            background: Rectangle { radius: height / 2; color: "transparent"; border.color: speed.hovered ? Theme.accent : Theme.border }
+            background: Rectangle { radius: Ui.pill(height); color: "transparent"; border.color: speed.hovered ? Theme.accent : Theme.border }
         }
         IconButton { iconName: "moon"; toggle: true; active: Player.sleep.active; tip: qsTr("Sleep timer"); onClicked: bar.expand() }
         IconButton { iconName: "sliders-vertical"; toggle: true; active: Mixer.both; tip: qsTr("Mixer"); onClicked: Nav.openMixer() }

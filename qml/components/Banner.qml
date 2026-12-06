@@ -30,7 +30,7 @@ Rectangle {
     z: 90
     width: Math.min(parent.width - Ui.margin * 2, row.implicitWidth + Theme.spacing * 3)
     height: label.implicitHeight + Theme.spacing * 1.4
-    radius: height / 2
+    radius: Ui.pill(height)
     color: Theme.background   // opaque, so page text never shows through
     border.color: Theme.border
     Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.surfaceAlt }

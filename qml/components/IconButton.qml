@@ -33,7 +33,7 @@ AbstractButton {
         }
     }
     background: Rectangle {
-        radius: width / 2
+        radius: Ui.pill(width)
         color: control.big ? Theme.accent : Theme.surfaceAlt
         opacity: control.big ? (control.down ? 0.8 : 1) : (control.hovered ? 0.9 : 0)
         scale: control.big && control.hovered ? 1.06 : 1

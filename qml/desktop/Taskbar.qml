@@ -70,7 +70,7 @@ Rectangle {
         Rectangle {
             visible: entry.playing
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
-            width: 6; height: 6; radius: 3
+            width: 6; height: 6; radius: Ui.pill(6)
             color: Theme.accent
         }
         background: Rectangle {
@@ -140,7 +140,7 @@ Rectangle {
         // Account: initial in a ring, pink dot while progress is waiting to sync.
         Rectangle {
             Layout.alignment: Qt.AlignHCenter
-            width: 34; height: 34; radius: 17
+            width: 34; height: 34; radius: Ui.pill(34)
             color: "transparent"
             border.color: Theme.accent
             border.width: 1.5
@@ -154,7 +154,7 @@ Rectangle {
             Rectangle {
                 visible: Sync.pendingCount > 0
                 anchors { top: parent.top; right: parent.right }
-                width: 9; height: 9; radius: 4.5
+                width: 9; height: 9; radius: Ui.pill(9)
                 color: Theme.accentAlt
             }
             HoverHandler { id: who }

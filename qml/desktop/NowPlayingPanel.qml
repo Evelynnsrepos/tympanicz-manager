@@ -49,17 +49,23 @@ Item {
                 onClicked: panel.player.seekChapter(index)
                 contentItem: Item {
                     implicitHeight: Ui.touchMin
-                    // The current chapter fills from the left as it plays.
+                    // The current chapter fills from the left as it plays (Signal: a solid flood row).
+                    Rectangle {
+                        visible: parent.parent.now && Ui.flood
+                        anchors.fill: parent
+                        color: Theme.accent
+                    }
                     Rectangle {
                         visible: parent.parent.now
                         height: parent.height; radius: Theme.radiusSmall
                         width: parent.width * Math.max(0, Math.min(1, (panel.player.position - modelData.start) / Math.max(1, modelData.end - modelData.start)))
-                        color: Theme.accent; opacity: 0.12
+                        color: Ui.flood ? Theme.accentText : Theme.accent; opacity: 0.12
                     }
                     Text {
                         anchors { left: parent.left; right: len.left; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacing * 0.6 }
                         text: modelData.title
-                        color: parent.parent.now ? Theme.accent : Theme.text
+                        color: parent.parent.now ? (Ui.flood ? Theme.accentText : Theme.accent) : Theme.text
+                        font.weight: parent.parent.now && Ui.flood ? Font.Bold : Font.Normal
                         elide: Text.ElideRight
                     }
                     Text {
@@ -67,7 +73,7 @@ Item {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: Theme.spacing * 0.6 }
                         text: parent.parent.now ? App.formatTime(panel.player.position - modelData.start) + " / " + App.formatTime(modelData.end - modelData.start)
                                                 : App.formatTime(modelData.end - modelData.start)
-                        color: Theme.textMuted
+                        color: parent.parent.now && Ui.flood ? Theme.accentText : Theme.textMuted
                     }
                 }
                 background: Rectangle { radius: Theme.radiusSmall; color: parent.hovered ? Theme.surfaceAlt : "transparent" }

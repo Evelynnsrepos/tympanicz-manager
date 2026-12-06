@@ -32,16 +32,12 @@ Rectangle {
             spacing: Theme.spacing
 
             ChannelTabs { width: parent.width }
-            Cover {
-                readonly property real side: Math.min(parent.width, station.height * 0.42)
+            RingCover {
+                readonly property real side: Math.min(parent.width, station.height * (Theme.ring ? 0.5 : 0.42))
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: side
                 height: side
-                radius: Theme.radiusLarge
-                layer.enabled: Theme.glow > 0
-                layer.effect: GlowEffect {}
-                source: station.player.cover
-                fallbackText: station.player.title
+                player: station.player
             }
             Swap {
                 width: parent.width

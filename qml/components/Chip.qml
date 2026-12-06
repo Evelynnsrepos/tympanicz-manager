@@ -34,7 +34,7 @@ AbstractButton {
         }
     }
     background: Rectangle {
-        radius: height / 2
+        radius: Ui.pill(height)
         color: chip.on ? Theme.accent : "transparent"
         border.color: chip.on ? Theme.accent : chip.hovered ? Theme.textMuted : Theme.border
         scale: chip.down ? 0.97 : 1
