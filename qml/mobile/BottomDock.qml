@@ -1,6 +1,6 @@
 // BottomDock: the phone's primary navigation (docs/UI-PLAN.md §4, fixes P4): five icons with tall
 // labels, Home, Library, Music, Search and More. The current one carries the accent line above it
-// (the spine line, turned sideways). When the theme puts waves at the player, a thin wave band
+// (the spine line, turned sideways), or in Signal is a solid accent block. When the theme puts waves at the player, a thin wave band
 // runs along the bottom edge, under the labels and never behind them (law V2).
 import QtQuick
 import Tympanicz
@@ -35,7 +35,13 @@ Item {
                 Accessible.name: modelData[1]
                 Accessible.onPressAction: dock.activated(modelData[0])
 
+                Rectangle {   // Signal: the current entry is a solid accent block
+                    anchors.fill: parent
+                    visible: Ui.flood && slot.on
+                    color: Theme.accent
+                }
                 Rectangle {   // accent line above the current entry
+                    visible: !Ui.flood
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: slot.on ? 28 : 0
                     height: 3
@@ -52,17 +58,17 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         name: slot.modelData[2]
                         size: 22
-                        color: slot.on ? Theme.accent : Theme.textMuted
+                        color: slot.on ? (Ui.flood ? Theme.accentText : Theme.accent) : Theme.textMuted
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: slot.modelData[1]
-                        color: slot.on ? Theme.text : Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.weight: Font.Bold
+                        color: slot.on ? (Ui.flood ? Theme.accentText : Theme.text) : Theme.textMuted
+                        font.family: Ui.wide ? Theme.displayFamily : Theme.fontFamily
+                        font.weight: Ui.wide ? Font.ExtraBold : Font.Bold
                         font.capitalization: Font.AllUppercase
-                        font.letterSpacing: 1.5
-                        font.pixelSize: Theme.fontSize * 0.75
+                        font.letterSpacing: Ui.wide ? 0 : 1.5
+                        font.pixelSize: Theme.fontSize * (Ui.wide ? 0.6 : 0.75)
                     }
                 }
                 TapHandler { onTapped: dock.activated(slot.modelData[0]) }

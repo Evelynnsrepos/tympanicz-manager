@@ -9,6 +9,9 @@ glides. It is inspiration only: every glyph, cover, mark and word in the app is 
 Live mockup with motion: `design/signal/mockup.html` in the project files (desktop home,
 desktop Now playing, phone home and Now playing, motion lab, palette and type).
 
+**Status (2026-12-06):** steps 1–7 of the build order are done; Signal is the default theme for
+new installs and Forest stays in Settings › Appearance.
+
 **Layout does not change.** The Stage, taskbar, phone dock, stations, sheets and flows from
 [UI-PLAN.md](../UI-PLAN.md) stay exactly as they are. Signal changes only the skin and the
 motion, and it does so through theme tokens, so Forest and every user theme keep working and
