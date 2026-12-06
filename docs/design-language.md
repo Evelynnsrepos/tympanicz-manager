@@ -7,6 +7,7 @@ tokens, so any theme can adopt the look and users can turn parts of it off.
 ![Original mobile sketch](media/design-language-sketch.png)
 
 The planned next layout (desktop Stage, mobile dock, motion tokens) is in [UI-PLAN.md](UI-PLAN.md).
+The loud second look, **Signal** (now the default theme), is in [ui/SIGNAL.md](ui/SIGNAL.md); this page describes Forest.
 
 The reference theme is **Forest** (`themes/forest.json`).
 
