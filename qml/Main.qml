@@ -30,6 +30,7 @@ ApplicationWindow {
         anchors.fill: parent
         opacity: Theme.windowOpacity
         Rectangle { anchors.fill: parent; color: Theme.background }
+        GridBackdrop { anchors.fill: parent; visible: Theme.grid }
         Image {
             id: bgImage
             anchors.fill: parent

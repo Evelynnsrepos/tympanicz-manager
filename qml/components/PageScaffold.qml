@@ -72,10 +72,11 @@ Item {
                 onActivated: (key) => page.tabActivated(key)
             }
         }
-        WaveBackdrop {
+        WaveZone {
             width: parent.width
-            height: visible ? Theme.spacing * 4 : 0
-            visible: Theme.waves && (Theme.waveZone === "header" || Theme.waveZone === "both")
+            height: visible ? (Theme.band === "ticker" ? Theme.spacing * 2.8 : Theme.spacing * 4) : 0
+            visible: on && (Theme.waveZone === "header" || Theme.waveZone === "both")
+            text: page.title
         }
         Loader {
             width: parent.width
