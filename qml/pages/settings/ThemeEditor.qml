@@ -1,6 +1,7 @@
 // ThemeEditor: live theme editing: background image (file or link, Imgur works), blur, dim,
 // transparency, colors from image, accent from cover art, accent color, shape, decorations
-// (waves, disc player, wavy progress), body and display fonts, and save / import / export. Every change previews immediately.
+// (waves, disc player, progress style, Signal's ticker, ring, pixel covers, grid, brackets), motion
+// style, body and display fonts, and save / import / export. Every change previews immediately.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -22,6 +23,15 @@ ColumnLayout {
         Layout.fillWidth: true
         value: ed.tok(section, key, fallback)
         onMoved: Theme.setToken(section, key, stepSize >= 1 ? Math.round(value) : value)
+    }
+    // One choice of several string values for a token, as chips: options = [[value, label], ...].
+    component TokenChips: Repeater {
+        property string section
+        property string key
+        property string current
+        id: chips
+        Chip { required property var modelData; text: modelData[1]; on: chips.current === modelData[0]
+               onClicked: Theme.setToken(chips.section, chips.key, modelData[0]) }
     }
     component TokenCheck: TCheckBox {
         property string section
@@ -79,7 +89,7 @@ ColumnLayout {
     }
     Row2 {
         Name { text: qsTr("Accent") }
-        Rectangle { width: 28; height: 28; radius: 14; color: Theme.accent; border.color: Theme.border }
+        Rectangle { width: 28; height: 28; radius: Ui.pill(28); color: Theme.accent; border.color: Theme.border }
         TButton { text: qsTr("Pick color…"); onClicked: colorDialog.open() }
         TokenCheck { text: qsTr("Take accent from the playing cover"); section: "effects"; key: "accentFromCover" }
     }
@@ -87,7 +97,29 @@ ColumnLayout {
         Name { text: qsTr("Decorations") }
         TokenCheck { text: qsTr("Wave shapes"); section: "effects"; key: "waves" }
         TokenCheck { text: qsTr("Spinning disc player"); section: "effects"; key: "discCover" }
-        TokenCheck { text: qsTr("Wavy progress bar"); section: "effects"; key: "wavyProgress" }
+        TokenCheck { text: qsTr("Segment ring"); section: "effects"; key: "ring" }
+    }
+    Row2 {
+        Name { text: "" }
+        TokenCheck { text: qsTr("Pixel covers"); section: "effects"; key: "pixelCovers" }
+        TokenCheck { text: qsTr("Dot grid"); section: "decor"; key: "grid" }
+        TokenCheck { text: qsTr("Hover brackets"); section: "decor"; key: "brackets" }
+        TokenCheck { text: qsTr("Flash on play"); section: "effects"; key: "flood" }
+    }
+    Row2 {
+        Name { text: qsTr("Wave zone") }
+        TokenChips { section: "decor"; key: "band"; current: Theme.band
+                     model: [["waves", qsTr("Waves")], ["ticker", qsTr("Ticker band")], ["off", qsTr("Nothing")]] }
+    }
+    Row2 {
+        Name { text: qsTr("Progress bars") }
+        TokenChips { section: "effects"; key: "progress"; current: Theme.progressStyle
+                     model: [["wave", qsTr("Wave")], ["segments", qsTr("Segments")], ["line", qsTr("Line")]] }
+    }
+    Row2 {
+        Name { text: qsTr("Motion") }
+        TokenChips { section: "motion"; key: "style"; current: Theme.motionStyle
+                     model: [["glide", qsTr("Glide")], ["signal", qsTr("Signal (cuts)")]] }
     }
     Row2 { Name { text: qsTr("Accent glow") } TokenSlider { section: "effects"; key: "glow"; fallback: 0; from: 0; to: 1 } }
     Row2 { Name { text: qsTr("Tile roundness") } TokenSlider { section: "shape"; key: "radiusLarge"; fallback: Theme.radius; from: 0; to: 48; stepSize: 1 } }
