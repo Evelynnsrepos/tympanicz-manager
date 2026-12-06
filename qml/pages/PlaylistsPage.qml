@@ -78,11 +78,11 @@ Item {
 
             RowLayout {
                 Text { Layout.fillWidth: true; text: page.selected ? page.selected.name : ""; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; elide: Text.ElideRight }
-                TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: detail.entries.length > 0; onClicked: { Queue.shuffle = false; App.playList(detail.entries, 0) } }
+                TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: detail.entries.length > 0; onClicked: App.playList(detail.entries, 0) }
                 TButton {
                     iconName: "shuffle"; text: qsTr("Shuffle")
                     enabled: detail.entries.length > 1
-                    onClicked: { App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length)); Queue.shuffle = true }
+                    onClicked: App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length), true)
                 }
                 TButton { visible: detail.isPlaylist; text: qsTr("Delete"); onClicked: { Abs.deletePlaylist(page.selected.id); page.selected = null } }
             }

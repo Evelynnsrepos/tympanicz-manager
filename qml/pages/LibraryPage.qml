@@ -25,13 +25,7 @@ PageScaffold {
     onSearchChanged: if (!grouping) Library.filter = search
 
     function playAll(shuffle) {
-        if (shuffle) {
-            Queue.shuffle = false
-            App.playList(Library.entries(), Math.floor(Math.random() * Library.count))
-            Queue.shuffle = true
-        } else {
-            App.playList(Library.entries(), 0)
-        }
+        App.playList(Library.entries(), shuffle ? Math.floor(Math.random() * Library.count) : 0, shuffle)
     }
 
     toolbar: Column {

@@ -1,7 +1,7 @@
 // PlayerBar: the desktop's floating player. Left: cover, title, chapter. Center: transport
 // (shuffle, previous, back, play, forward, next, repeat) over the seek bar with times.
-// Right: speed, sleep timer and the now-playing button. Previous/next step chapters in books
-// with chapters and tracks in the queue otherwise.
+// Right: speed, sleep timer, the Mixer and the now-playing button. Shows the focused channel.
+// Previous/next step chapters in books with chapters and tracks in the queue otherwise.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -116,6 +116,7 @@ Rectangle {
             background: Rectangle { radius: height / 2; color: "transparent"; border.color: speed.hovered ? Theme.accent : Theme.border }
         }
         IconButton { iconName: "moon"; toggle: true; active: Player.sleep.active; tip: qsTr("Sleep timer"); onClicked: bar.expand() }
+        IconButton { iconName: "sliders-vertical"; toggle: true; active: Mixer.both; tip: qsTr("Mixer"); onClicked: Nav.openMixer() }
         IconButton { iconName: "maximize-2"; tip: qsTr("Now playing"); onClicked: bar.expand() }
     }
 }

@@ -1,6 +1,7 @@
 // LineTabs: a horizontal, scrollable row of tall display-face labels. The current one is lit and
 // marked by a glowing vertical accent line, the same mark the desktop taskbar uses.
-// model: [[key, label], ...]; emits activated(key).
+// model: [[key, label], ...] or [[key, label, dot], ...] (dot: a small accent dot after the
+// label, e.g. "playing"); emits activated(key).
 import QtQuick
 import Tympanicz
 
@@ -46,6 +47,12 @@ Flickable {
                     Behavior on color { ColorAnimation { duration: Motion.durShort } }
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: tabs.activated(tab.modelData[0]) }
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: tab.modelData.length > 2 && !!tab.modelData[2]
+                    width: 7; height: 7; radius: 3.5
+                    color: Theme.accent
                 }
             }
         }

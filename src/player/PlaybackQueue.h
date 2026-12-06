@@ -1,5 +1,6 @@
-// PlaybackQueue: what plays next. Holds items/episodes in order, a cursor, shuffle and
-// repeat (off | all | one). AppContext asks it for the next entry when an item finishes.
+// PlaybackQueue: what plays next on one channel. Holds items/episodes in order, a cursor, shuffle
+// and repeat (off | all | one). AppContext keeps one per channel (Speech, Music) and asks it for the
+// next entry when that channel's item finishes.
 #pragma once
 
 #include <QObject>
@@ -14,7 +15,8 @@ class PlaybackQueue : public QObject
     Q_PROPERTY(QString repeat READ repeat WRITE setRepeat NOTIFY changed)
 
 public:
-    explicit PlaybackQueue(QObject *parent = nullptr);
+    // `key` is the QSettings group it is saved under ("queue" for speech, "musicQueue" for music).
+    explicit PlaybackQueue(const QString &key = "queue", QObject *parent = nullptr);
 
     QVariantList entries() const;
     int index() const { return m_pos; }
@@ -53,4 +55,5 @@ private:
     int m_pos = -1;         // index into m_order
     bool m_shuffle = false;
     QString m_repeat = "off";
+    QString m_key;
 };

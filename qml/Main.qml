@@ -1,5 +1,6 @@
 // Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
-// the login page or the app shell (phone/tablet or desktop, by Ui.windowClass).
+// the login page or the app shell (phone/tablet or desktop, by Ui.windowClass). Also hosts what
+// both shells share: the Mixer sheet, the toast line and the two-channel notices, and the keys.
 // "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors).
 import QtQuick
 import QtQuick.Controls
@@ -71,7 +72,44 @@ ApplicationWindow {
         value: Qt.platform.os === "android" || Qt.platform.os === "ios" || Qt.application.arguments.indexOf("--mobile") >= 0
     }
 
+    // Shared by both shells: the Mixer (Nav.openMixer) and the toast line (Nav.toast).
+    TaskSheet {
+        id: mixerSheet
+        objectName: "mixerSheet"
+        title: qsTr("Mixer")
+        MixerPanel { width: parent.width; onSwapped: mixerSheet.close() }
+    }
+    Connections { target: Nav; function onMixerRequested() { mixerSheet.open() } }
+    Toast { parent: Overlay.overlay }
+
+    // First time the other channel starts this session: say what happened, offer the other mode.
+    Connections {
+        target: Mixer
+        function onCrossStart(started, other, otherPaused, otherPosition) {
+            const otherName = other === "music" ? qsTr("Music") : Mixer.speech.title
+            const startedName = started === "music" ? qsTr("Music") : qsTr("Your book")
+            if (otherPaused)
+                Nav.toast(qsTr("%1 started. %2 is paused at %3.").arg(startedName).arg(otherName).arg(App.formatTime(otherPosition)),
+                          qsTr("Play both"), () => Mixer.playAll())
+            else
+                Nav.toast(qsTr("Playing together with %1.").arg(otherName),
+                          other === "music" ? qsTr("Pause the music") : qsTr("Pause the book"),
+                          () => (other === "music" ? Mixer.music : Mixer.speech).pause())
+        }
+    }
+    // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
+    Connections {
+        target: App
+        function onItemReplaced(previous) {
+            Nav.toast(qsTr("Replaced %1 (saved at %2).").arg(previous.title).arg(App.formatTime(previous.position)),
+                      qsTr("Undo"), () => App.playItem(previous.itemId, previous.episodeId))
+        }
+    }
+
     Shortcut { sequence: "Space"; onActivated: Player.toggle() }
+    Shortcut { sequence: "Shift+Space"; onActivated: Mixer.toggleAll() }
+    Shortcut { sequence: "C"; onActivated: Mixer.swapFocus() }
+    Shortcut { sequence: "Shift+M"; onActivated: Nav.openMixer() }
     Shortcut { sequence: "Left"; onActivated: Player.skipBack() }
     Shortcut { sequence: "Right"; onActivated: Player.skipForward() }
     Shortcut { sequences: [StandardKey.Find]; onActivated: root.searchRequested() }

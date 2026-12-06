@@ -1,43 +1,140 @@
-// MiniPlayer: compact now-playing strip for phones: cover (or spinning disc), title, progress, controls. Tap to expand.
+// MiniPlayer: the phone's player above the navigation (docs/ui/CHANNELS.md §3). One channel: the
+// disc pill (cover or spinning disc, title, chapter, skip back, play/pause). Both channels: one
+// card with two rows, the focused channel on top; the second row has its kind icon, a title that
+// brings it to the front (the rows trade places), a small volume meter that opens the Mixer, and
+// its own play/pause. Tap the top row or swipe up: Now playing. Long-press: Mixer. Swipe the top
+// row sideways: skip. Swipe a row down: stop that channel, with Undo.
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import Tympanicz
 
 Rectangle {
     id: mini
     signal expand()
-    implicitHeight: 64
-    radius: Theme.discCover ? height / 2 : Theme.radius   // pill when the disc style is on
+    readonly property real frontHeight: 64
+    readonly property real backHeight: 40
+    implicitHeight: frontHeight + (Mixer.both ? backHeight : 0)
+    radius: Theme.discCover && !Mixer.both ? height / 2 : Theme.radius   // pill when the disc style is on
     color: Theme.surface
     border.color: Theme.border
     clip: true
+    Behavior on implicitHeight { enabled: !Motion.reduce; NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
 
-    MouseArea { anchors.fill: parent; onClicked: mini.expand() }
-    // Swipe up anywhere on the strip to open the full player.
-    DragHandler { target: null; yAxis.enabled: true; xAxis.enabled: false; onActiveChanged: if (!active && centroid.velocity.y < -200) mini.expand() }
-
-    RowLayout {
-        anchors.fill: parent
-        anchors.margins: Theme.spacing
-        spacing: Theme.spacing
-        Cover { visible: !Theme.discCover; Layout.preferredWidth: 48; Layout.preferredHeight: 48; source: Player.cover; fallbackText: Player.title }
-        Disc { visible: Theme.discCover; Layout.preferredWidth: 52; Layout.preferredHeight: 52; source: Player.cover; fallbackText: Player.title; spinning: Player.playing }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
-            Heading { Layout.fillWidth: true; text: Player.title; font.pixelSize: Theme.fontSize * 1.35 }
-            Text { Layout.fillWidth: true; text: Player.chapterTitle || Player.author; color: Theme.textMuted; elide: Text.ElideRight }
-        }
-        IconButton { iconName: Theme.discCover ? "skip-back" : "rotate-ccw"; onClicked: Theme.discCover ? Player.previousChapter() : Player.skipBack() }
-        IconButton { big: true; iconName: Player.playing ? "pause" : "play"; onClicked: Player.toggle() }
-        IconButton { visible: Theme.discCover; iconName: "skip-forward"; onClicked: Player.nextChapter() }
+    function stop(p) {
+        const was = { itemId: p.itemId, episodeId: p.episodeId, title: p.title }
+        p.unload()
+        // shortcut: Undo restarts music from the start (books resume from saved progress); keep the
+        // position in the engine once undo is needed for music too.
+        Nav.toast(qsTr("Stopped %1").arg(was.title), qsTr("Undo"), () => App.playItem(was.itemId, was.episodeId))
     }
-    // Progress pill inset from the rounded ends so it never spills past them.
+
+    // Long-press anywhere opens the Mixer (works with one channel too, for volume and ducking).
+    TapHandler { onLongPressed: Nav.openMixer() }
+
+    component ChannelRow: Item {
+        id: row
+        property var player
+        property bool isMusic: false
+        readonly property bool front: (Mixer.focus === "music") === isMusic
+        visible: player.loaded
+        width: mini.width
+        height: front ? mini.frontHeight : mini.backHeight
+        y: front ? 0 : mini.frontHeight
+        Behavior on y { enabled: !Motion.reduce; NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
+
+        // Top row: tap opens Now playing; swipe up opens it too, sideways skips, down stops.
+        TapHandler { enabled: row.front; onTapped: mini.expand() }
+        DragHandler {
+            target: null
+            margin: -24   // keep clear of the screen-edge gestures
+            onActiveChanged: {
+                if (active)
+                    return
+                const t = translation
+                if (row.front && t.y < -40 && Math.abs(t.y) > Math.abs(t.x)) mini.expand()
+                else if (t.y > 40 && Math.abs(t.y) > Math.abs(t.x)) mini.stop(row.player)
+                else if (row.front && t.x > 60) row.player.skipBack()
+                else if (row.front && t.x < -60) row.player.skipForward()
+            }
+        }
+
+        // Front layout: disc or cover, title and chapter, skip back, play/pause.
+        Row {
+            visible: row.front
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing }
+            spacing: Theme.spacing
+            Item {
+                width: 52; height: 52
+                anchors.verticalCenter: parent.verticalCenter
+                Cover { visible: !Theme.discCover; anchors.centerIn: parent; width: 48; height: 48; source: row.player.cover; fallbackText: row.player.title }
+                Disc { visible: Theme.discCover; anchors.fill: parent; source: row.player.cover; fallbackText: row.player.title; spinning: row.player.playing }
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 52 - back.width - toggle.width - parent.spacing * 3
+                Heading { width: parent.width; text: row.player.title; font.pixelSize: Theme.fontSize * 1.35; elide: Text.ElideRight }
+                Text {
+                    width: parent.width
+                    text: (row.player.chapterTitle || row.player.author)
+                          + (row.player.sleep.active ? " · " + (row.player.sleep.endOfChapter ? qsTr("sleep at chapter end") : App.formatTime(row.player.sleep.remaining)) : "")
+                    color: Theme.textMuted
+                    elide: Text.ElideRight
+                }
+            }
+            IconButton { id: back; anchors.verticalCenter: parent.verticalCenter; iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(row.player.skipBackSeconds); Accessible.name: tip; onClicked: row.player.skipBack() }
+            IconButton { id: toggle; anchors.verticalCenter: parent.verticalCenter; big: true; iconName: row.player.playing ? "pause" : "play"
+                         tip: row.player.playing ? qsTr("Pause") : qsTr("Play"); Accessible.name: tip; onClicked: row.player.toggle() }
+        }
+
+        // Back layout: kind icon, title (tap: bring to front), small volume meter, play/pause.
+        Row {
+            visible: !row.front
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.spacing * 1.5; rightMargin: Theme.spacing }
+            spacing: Theme.spacing
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: row.isMusic ? "music" : "book-headphones"; color: Theme.accent; size: 16 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 16 - meter.width - smallToggle.width - parent.spacing * 3
+                text: row.player.title + (row.player.author ? " · " + row.player.author : "")
+                color: Theme.text
+                elide: Text.ElideRight
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Bring %1 to the front").arg(row.player.title)
+                TapHandler { onTapped: Mixer.focus = row.isMusic ? "music" : "speech" }
+            }
+            Item {
+                id: meter
+                anchors.verticalCenter: parent.verticalCenter
+                width: 64
+                height: Ui.touchMin
+                Level {   // display only: tapping it opens the Mixer
+                    anchors.fill: parent
+                    enabled: false
+                    segments: 6
+                    value: row.player.volume
+                    lightFrom: row.isMusic && Mixer.ducking ? row.player.volume * Mixer.duckLevel : -1
+                }
+                TapHandler { onTapped: Nav.openMixer() }
+            }
+            IconButton { id: smallToggle; anchors.verticalCenter: parent.verticalCenter; iconName: row.player.playing ? "pause" : "play"
+                         tip: row.player.playing ? qsTr("Pause") : qsTr("Play"); Accessible.name: tip; onClicked: row.player.toggle() }
+        }
+    }
+
+    ChannelRow { player: Mixer.speech }
+    ChannelRow { player: Mixer.music; isMusic: true }
+
+    // Line between the rows, and the focused channel's progress along the top row's bottom edge.
+    Rectangle {
+        visible: Mixer.both
+        x: Theme.spacing; y: mini.frontHeight
+        width: mini.width - Theme.spacing * 2; height: 1
+        color: Theme.border
+    }
     Rectangle {
         id: track
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom
-                  leftMargin: mini.radius; rightMargin: mini.radius; bottomMargin: 4 }
+        x: mini.radius; y: mini.frontHeight - 7
+        width: mini.width - mini.radius * 2
         height: 3
         radius: 1.5
         color: Theme.border
