@@ -105,6 +105,9 @@ qt_add_qml_module(tympanicz
         qml/mobile/MobileShell.qml
         qml/mobile/MiniPlayer.qml
         qml/mobile/NowPlayingSheet.qml
+        qml/mobile/BottomDock.qml
+        qml/mobile/SlimTaskbar.qml
+        qml/mobile/MoreSheet.qml
         qml/mobile/ListsSheet.qml
     RESOURCES
         themes/default-dark.json

@@ -12,6 +12,7 @@ Item {
 
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { nowPlaying.open() }
+    Connections { target: Nav; function onSearchRequested() { shell.page = 1 } }
 
     RowLayout {
         anchors.fill: parent

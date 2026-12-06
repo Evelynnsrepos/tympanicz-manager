@@ -112,6 +112,5 @@ ApplicationWindow {
     Shortcut { sequence: "Shift+M"; onActivated: Nav.openMixer() }
     Shortcut { sequence: "Left"; onActivated: Player.skipBack() }
     Shortcut { sequence: "Right"; onActivated: Player.skipForward() }
-    Shortcut { sequences: [StandardKey.Find]; onActivated: root.searchRequested() }
-    signal searchRequested()
+    Shortcut { sequences: [StandardKey.Find]; onActivated: Nav.search() }
 }

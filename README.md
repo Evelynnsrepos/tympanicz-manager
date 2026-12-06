@@ -30,7 +30,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - 🖼️ **Wallpaper-driven colors.** Drop in any image (a file or an Imgur link) and the whole color scheme is generated from it.
 - 🎧 **One app instead of three.** Audiobooks, podcasts, music and EPUBs, online or fully offline, synced both ways.
 - ✂️ **Track trims.** Cut intros, outros and bad bits once; they're skipped with a crossfade every time.
-- 📱 **Desktop and phone.** A vertical taskbar on desktop (dock it left or right), tall top navigation and a full-screen player on phones.
+- 📱 **Desktop and phone.** A vertical taskbar on desktop (dock it left or right), a bottom dock, a two-row player for a book and music together, and a full-screen player on phones.
 
 ## 🚀 Features
 
