@@ -1,7 +1,8 @@
 // PageScaffold: the one page frame (law S3, docs/UI-PLAN.md §3): title and subtitle, page tabs,
 // the wave zone, an optional toolbar, then the content. The header scrolls away with the content
 // and leaves a compact header (title at Heading 2 plus the tabs) pinned at the top.
-// Content: put the page's scrolling view inside and point `flickable` at it.
+// Content: put the page's scrolling view inside and point `flickable` at it. Without a flickable
+// (pages whose sections scroll on their own) the header stays and the content starts below it.
 import QtQuick
 import Tympanicz
 
@@ -22,7 +23,7 @@ Item {
     readonly property real scrolled: flickable ? Math.max(0, flickable.contentY - flickable.originY + flickable.topMargin) : 0
     readonly property bool pinned: scrolled > titleBlock.y + titleBlock.height
 
-    Item { id: body; anchors.fill: parent }
+    Item { id: body; anchors.fill: parent; anchors.topMargin: page.flickable ? 0 : page.headerHeight }
 
     Binding { target: page.flickable; property: "topMargin"; value: page.headerHeight; when: page.flickable !== null }
     // When the header grows (tabs or toolbar load) or the content arrives while the first row is

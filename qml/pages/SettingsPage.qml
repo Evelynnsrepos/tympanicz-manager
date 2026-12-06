@@ -1,173 +1,103 @@
-// SettingsPage: theme choice, playback skip amounts, download storage, accounts, and the
-// local Tympanicz profile with GDPR export / delete-all. Playback settings apply to both channels;
-// the two-channel mode and ducking are the defaults the Mixer changes for the moment.
+// SettingsPage: the Settings destination (MAP.md): a list of sections on the left (with the
+// taskbar's accent line) and the open section on the right. Phones show the list, then the section
+// full-screen with a back arrow. Sections live in qml/pages/settings/: Account & data,
+// Connections, Playback (with two channels and downloads), Appearance, plus About here.
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import Tympanicz
 
-ScrollView {
+PageScaffold {
     id: page
-    clip: true
-    contentWidth: availableWidth
+    objectName: "settingsPage"
+    property string section: compact ? "" : "account"
+    function open(s) { section = s }
 
-    component Section: Heading { level: 2; Layout.topMargin: Theme.spacing * 2 }
-    component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 220 }
-    // Playback settings are shared: write them to both channels' engines.
-    function both(set) { set(Mixer.speech); set(Mixer.music) }
+    readonly property var sections: [["account", qsTr("Account & data"), "user-round"], ["connections", qsTr("Connections"), "link"],
+                                     ["playback", qsTr("Playback"), "audio-lines"], ["appearance", qsTr("Appearance"), "sliders-horizontal"],
+                                     ["about", qsTr("About"), "info"]]
+    readonly property var components: ({ account: accountC, connections: connectionsC, playback: playbackC,
+                                         appearance: appearanceC, about: aboutC })
+    title: qsTr("Settings")
+    subtitle: compact && section.length ? sections.find(s => s[0] === section)[1] : ""
 
-    ColumnLayout {
-        width: page.availableWidth
-        spacing: Theme.spacing
-
-        Heading { level: 1; text: qsTr("Settings") }
-
-        Section { text: qsTr("Appearance") }
-        Flow {
-            Layout.fillWidth: true
+    Component { id: accountC; AccountSettings {} }
+    Component { id: connectionsC; ConnectionSettings {} }
+    Component { id: playbackC; PlaybackSettings {} }
+    Component { id: appearanceC; AppearanceSettings {} }
+    Component {
+        id: aboutC
+        ColumnLayout {
             spacing: Theme.spacing
+            Heading { level: 2; text: "Tympanicz " + Qt.application.version }
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted
+                   text: qsTr("Audiobooks, podcasts and music from your own servers. No accounts with us, no tracking.") }
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted
+                   text: qsTr("Icons: Lucide (ISC). Fonts: League Gothic and Sofia Sans (OFL). Built with Qt (LGPL).") }
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing * 3
+
+        // Section list: hidden on phones while a section is open.
+        Column {
+            visible: !page.compact || page.section === ""
+            Layout.preferredWidth: page.compact ? page.width : 240
+            Layout.fillHeight: true
+            Layout.alignment: Qt.AlignTop
+            spacing: 2
             Repeater {
-                model: Theme.available
-                TButton {
+                model: page.sections
+                Item {
+                    id: entry
                     required property var modelData
-                    text: modelData.name
-                    primary: Theme.path === modelData.path
-                    onClicked: Theme.load(modelData.path)
+                    readonly property bool on: page.section === modelData[0]
+                    width: parent.width
+                    height: Ui.touchMin + 4
+                    Rectangle {
+                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                        width: 3; height: entry.on ? parent.height * 0.6 : 0; radius: 1.5
+                        color: Theme.accent
+                        Behavior on height { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
+                    }
+                    Row {
+                        anchors { left: parent.left; leftMargin: Theme.spacing * 1.2; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.spacing
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: entry.modelData[2]; color: entry.on ? Theme.accent : Theme.textMuted }
+                        Heading { anchors.verticalCenter: parent.verticalCenter; level: 3; text: entry.modelData[1]; color: entry.on ? Theme.text : Theme.textMuted }
+                    }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: page.open(entry.modelData[0]) }
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: modelData[1]
+                    Accessible.onPressAction: page.open(modelData[0])
                 }
             }
         }
-        RowLayout {
-            Label2 { text: qsTr("Taskbar (desktop)") }
-            TButton { text: qsTr("Dock left"); primary: !App.taskbarRight; onClicked: App.taskbarRight = false }
-            TButton { text: qsTr("Dock right"); primary: App.taskbarRight; onClicked: App.taskbarRight = true }
-        }
-        ThemeEditor { Layout.fillWidth: true; Layout.topMargin: Theme.spacing }
 
-        Section { text: qsTr("Playback") }
-        RowLayout {
-            Label2 { text: qsTr("Skip back (seconds)") }
-            TSpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: page.both(p => p.skipBackSeconds = value) }
-        }
-        RowLayout {
-            Label2 { text: qsTr("Skip forward (seconds)") }
-            TSpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: page.both(p => p.skipForwardSeconds = value) }
-        }
-        RowLayout {
-            Label2 { text: qsTr("Sleep timer fade (seconds)") }
-            TSpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: page.both(p => p.sleep.fadeSeconds = value) }
-        }
-        RowLayout {
-            Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
-            TSpinBox { from: 0; to: 12; value: Mixer.music.songCrossfade; editable: true; onValueModified: Mixer.music.songCrossfade = value }
-        }
-        TCheckBox {
-            text: qsTr("Lower music while an audiobook, podcast or read-aloud is speaking")
-            checked: Mixer.duck
-            onToggled: Mixer.duck = checked
-        }
-        RowLayout {
-            Label2 { text: qsTr("Starting the other channel") }
-            Chip { text: qsTr("Pauses this one"); on: Mixer.mode === "one"; onClicked: Mixer.mode = "one" }
-            Chip { text: qsTr("Plays both together"); on: Mixer.mode === "both"; onClicked: Mixer.mode = "both" }
-        }
-        RowLayout {
-            visible: Mixer.duck
-            Label2 { text: qsTr("Music volume while speech plays (%)") }
-            TSpinBox { from: 0; to: 100; stepSize: 5; value: Math.round(Mixer.duckLevel * 100); editable: true; onValueModified: Mixer.duckLevel = value / 100 }
-        }
-
-        Section { text: qsTr("Audio cleanup") }
-        Repeater {
-            model: [
-                ["pitchCorrection", qsTr("Keep voices natural when changing speed (no chipmunk effect)")],
-                ["voice", qsTr("Clearer voice: cut rumble and boxiness, lift speech")],
-                ["leveler", qsTr("Even out volume: quiet and loud narrators sound alike")],
-                ["denoise", qsTr("Reduce hum and hiss between words")],
-                ["skipSilence", qsTr("Speed through long silences")]
-            ]
-            TCheckBox {
-                required property var modelData
-                visible: modelData[0] !== "pitchCorrection" || Player.cleanup.pitchCorrectionAvailable
-                text: modelData[1]
-                checked: Player.cleanup[modelData[0]]
-                onToggled: page.both(p => p.cleanup[modelData[0]] = checked)
+        // The open section, scrolling on its own.
+        Item {
+            visible: page.section !== ""
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            IconButton {
+                id: back
+                visible: page.compact
+                iconName: "arrow-left"; tip: qsTr("All settings"); Accessible.name: tip
+                onClicked: page.section = ""
+            }
+            Flickable {
+                anchors { fill: parent; topMargin: back.visible ? back.height : 0 }
+                contentHeight: loader.height + Theme.spacing * 4
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Loader {
+                    id: loader
+                    width: parent.width
+                    sourceComponent: page.section ? page.components[page.section] : null
+                }
             }
         }
-
-        TCheckBox {
-            visible: Tray.available
-            text: qsTr("Keep playing in the system tray when the window is closed")
-            checked: Tray.closeToTray
-            onToggled: Tray.closeToTray = checked
-        }
-
-        Section { text: qsTr("Downloads") }
-        RowLayout {
-            Label2 { text: qsTr("Storage limit (MB, 0 = none)") }
-            TSpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
-        }
-        TCheckBox {
-            text: qsTr("Delete downloads when finished")
-            checked: Downloads.autoDeleteFinished
-            onToggled: Downloads.autoDeleteFinished = checked
-        }
-
-        Section { text: qsTr("Accounts") }
-        Repeater {
-            model: Abs.accounts
-            RowLayout {
-                required property var modelData
-                required property int index
-                Text { text: modelData.username + " @ " + modelData.server; color: modelData.current ? Theme.accent : Theme.text; Layout.fillWidth: true; elide: Text.ElideRight }
-                TButton { text: qsTr("Switch"); visible: !modelData.current; onClicked: Abs.switchAccount(index) }
-                TButton { text: qsTr("Sign out"); visible: modelData.current; onClicked: { Mixer.unloadAll(); Abs.logout() } }
-            }
-        }
-        TButton { text: qsTr("Add another account"); onClicked: App.addingAccount = true }
-
-        Heading { text: qsTr("Your Tympanicz profile") }
-        RowLayout {
-            Label2 { text: qsTr("Name") }
-            TField { text: Profile.name; placeholderText: qsTr("Optional"); Layout.fillWidth: true; onEditingFinished: Profile.name = text }
-        }
-        Text {
-            text: qsTr("Stored on this device (and on your own sync server if you link one). Nothing is sent to the Tympanicz project. Profile id: %1").arg(Profile.id)
-            color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true
-        }
-        RowLayout {
-            spacing: Theme.spacing
-            TButton { text: qsTr("Export my data…"); onClicked: exportDataDialog.open() }
-            TButton { text: qsTr("Delete all my data…"); onClicked: deleteDialog.open() }
-        }
-        Text { visible: Profile.status.length > 0; text: Profile.status; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
-
-        Heading { text: qsTr("Sync server") }
-        SyncSettings { Layout.fillWidth: true }
-    }
-
-    FileDialog {
-        id: exportDataDialog
-        title: qsTr("Export my data")
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "json"
-        nameFilters: [qsTr("JSON (*.json)")]
-        onAccepted: Profile.exportData(selectedFile)
-    }
-    Dialog {
-        id: deleteDialog
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        title: qsTr("Delete all my data?")
-        standardButtons: Dialog.Cancel | Dialog.Yes
-        palette.window: Theme.surface
-        palette.windowText: Theme.text
-        Text {
-            width: 360
-            wrapMode: Text.Wrap
-            color: Theme.text
-            text: qsTr("This removes your profile, settings, themes, downloads, saved logins and unsynced progress from this device, then closes Tympanicz. Data on your servers is not touched.")
-        }
-        onAccepted: App.deleteAllData()
     }
 }

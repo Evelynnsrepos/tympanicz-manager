@@ -1,5 +1,5 @@
 // PlaylistsPage: your Audiobookshelf playlists and the library's collections; play, shuffle,
-// remove entries, create and delete playlists.
+// remove entries, create and delete playlists. Shown as Library › Playlists & collections.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -35,7 +35,7 @@ Item {
             Layout.preferredWidth: 280
             Layout.fillHeight: true
             spacing: Theme.spacing
-            Heading { level: 1; text: qsTr("Playlists") }
+            Heading { level: 2; text: qsTr("Playlists") }
             RowLayout {
                 TField { id: newName; Layout.fillWidth: true; placeholderText: qsTr("New playlist") }
                 TButton {

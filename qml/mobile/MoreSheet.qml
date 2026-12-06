@@ -1,6 +1,5 @@
 // MoreSheet: the phone dock's fifth slot (docs/ui/MAP.md §2): the account in its header (who you
-// are, which server, progress waiting to sync), then Downloads, Stats and Settings. Playlists and
-// YouTube sit here too until they move into Library and Music (UI plan step 8).
+// are, which server, progress waiting to sync), then Downloads, Stats and Settings.
 import QtQuick
 import QtQuick.Controls
 import Tympanicz

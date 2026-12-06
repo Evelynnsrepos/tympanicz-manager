@@ -84,8 +84,15 @@ qt_add_qml_module(tympanicz
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
         qml/pages/SettingsPage.qml
-        qml/pages/SyncSettings.qml
-        qml/pages/ThemeEditor.qml
+        qml/pages/settings/SyncSettings.qml
+        qml/pages/settings/ThemeEditor.qml
+        qml/pages/settings/AccountSettings.qml
+        qml/pages/settings/ConnectionSettings.qml
+        qml/pages/settings/PlaybackSettings.qml
+        qml/pages/settings/AppearanceSettings.qml
+        qml/pages/settings/NavidromeConnect.qml
+        qml/pages/settings/FetchConnect.qml
+        qml/pages/settings/YouTubeConnect.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml

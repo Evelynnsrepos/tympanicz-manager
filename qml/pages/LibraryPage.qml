@@ -1,6 +1,7 @@
 // LibraryPage: what is in this Audiobookshelf library (law S1): one tab per library, a toolbar
 // (search, sort & filter, play all, shuffle), browse chips (all, authors, series, narrators,
-// genres) and the cover grid. Group chips show group tiles first, then that group's items.
+// genres, playlists & collections) and the cover grid. Group chips show group tiles first, then
+// that group's items.
 import QtQuick
 import QtQuick.Controls
 import Tympanicz
@@ -10,6 +11,7 @@ PageScaffold {
     signal openItem(string itemId)
     property int groupRevision: 0   // bumped to recompute group tiles
     property string search: ""
+    property bool lists: false      // the Playlists & collections view instead of the grid
     readonly property bool grouping: Library.groupField.length > 0 && Library.groupValue.length === 0
     readonly property var sortKeys: ["title", "author", "series", "added"]
     readonly property var sortNames: [qsTr("Title"), qsTr("Author"), qsTr("Series"), qsTr("Recently added")]
@@ -19,7 +21,7 @@ PageScaffold {
     tabs: Abs.libraries.map(l => [l.id, l.name])
     currentTab: Library.libraryId
     onTabActivated: (key) => Library.libraryId = key
-    flickable: grouping ? groupGrid : grid
+    flickable: lists ? null : grouping ? groupGrid : grid
 
     Connections { target: Library; function onCountChanged() { page.groupRevision++ } }
     onSearchChanged: if (!grouping) Library.filter = search
@@ -109,18 +111,31 @@ PageScaffold {
                         required property var modelData
                         visible: Library.groupValue.length === 0
                         text: modelData[1]
-                        on: Library.groupField === modelData[0]
-                        onClicked: { Library.groupField = modelData[0]; page.groupRevision++ }
+                        on: !page.lists && Library.groupField === modelData[0]
+                        onClicked: { page.lists = false; Library.groupField = modelData[0]; page.groupRevision++ }
                     }
+                }
+                // ABS playlists and collections live with the library that stores them (law N4).
+                Chip {
+                    visible: Library.groupValue.length === 0
+                    text: qsTr("Playlists & collections")
+                    on: page.lists
+                    onClicked: page.lists = true
                 }
             }
         }
     }
 
+    PlaylistsPage {
+        anchors.fill: parent
+        visible: page.lists
+        onOpenItem: (id) => page.openItem(id)
+    }
+
     GridView {
         id: groupGrid
         anchors.fill: parent
-        visible: page.grouping
+        visible: page.grouping && !page.lists
         clip: true
         model: visible && page.groupRevision >= 0 ? Library.groups(Library.groupField)
                                                     .filter(g => g.name.toLowerCase().indexOf(page.search.toLowerCase()) >= 0) : []
@@ -143,7 +158,7 @@ PageScaffold {
     GridView {
         id: grid
         anchors.fill: parent
-        visible: !page.grouping
+        visible: !page.grouping && !page.lists
         clip: true
         model: Library
         cellWidth: Ui.cellWidth(width)

@@ -1,4 +1,5 @@
-// YouTubePage: search YouTube (through your Invidious instance) and play, queue or shuffle results.
+// YouTubePage: Music › YouTube: search YouTube (through your Invidious instance) and play, queue or
+// shuffle results. The instance is set in Settings › Connections (or the inline card here).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,20 +12,8 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        Heading { level: 1; text: qsTr("YouTube Music") }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: qsTr("Invidious instance"); color: Theme.textMuted }
-            TField { id: inst; Layout.fillWidth: true; text: YouTube.instance; placeholderText: "https://invidious.example.org"; onAccepted: YouTube.instance = text }
-            TButton { text: qsTr("Save"); onClicked: YouTube.instance = inst.text }
-        }
-        Text {
-            visible: YouTube.instance.length === 0
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.textMuted
-            text: qsTr("YouTube has no official music API, so Tympanicz goes through an Invidious instance (a public one or your own). It can be slow or stop working when YouTube changes things.")
-        }
+        // Not configured: the same card as Settings › Connections.
+        YouTubeConnect { visible: YouTube.instance.length === 0; Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             TField { id: query; Layout.fillWidth: true; placeholderText: qsTr("Search songs, artists, albums"); onAccepted: YouTube.search(text) }

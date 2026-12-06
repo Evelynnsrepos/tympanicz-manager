@@ -1,0 +1,72 @@
+// AppearanceSettings: Settings › Appearance. Starts with the Quick look row (theme, five accent
+// swatches, the type preset), then the full theme editor, then the desktop options (taskbar side,
+// keep playing in the tray).
+import QtQuick
+import QtQuick.Layouts
+import Tympanicz
+
+ColumnLayout {
+    id: sec
+    spacing: Theme.spacing
+    component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 200 }
+
+    Heading { level: 2; text: qsTr("Quick look") }
+    RowLayout {
+        Label2 { text: qsTr("Theme") }
+        Flow {
+            Layout.fillWidth: true
+            spacing: Theme.spacing * 0.6
+            Repeater {
+                model: Theme.available
+                Chip { required property var modelData; text: modelData.name; on: Theme.path === modelData.path; onClicked: Theme.load(modelData.path) }
+            }
+        }
+    }
+    RowLayout {
+        Label2 { text: qsTr("Accent") }
+        Row {
+            spacing: Theme.spacing
+            Repeater {
+                model: Theme.accentPresets   // [accent, text on it]; picking one writes the tokens
+                Rectangle {
+                    required property var modelData
+                    readonly property bool on: Qt.colorEqual(Theme.accent, modelData[0])
+                    width: Ui.touchMin; height: Ui.touchMin; radius: width / 2
+                    color: modelData[0]
+                    border.color: on ? Theme.text : Theme.border
+                    border.width: on ? 3 : 1
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: qsTr("Accent %1").arg(modelData[0])
+                    TapHandler {
+                        onTapped: {
+                            Theme.setToken("colors", "accent", parent.modelData[0])
+                            Theme.setToken("colors", "accentText", parent.modelData[1])
+                            Theme.setToken("effects", "accentFromCover", false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    RowLayout {
+        Label2 { text: qsTr("Type") }
+        Chip { text: qsTr("Tall"); on: Theme.typePreset === "tall"; onClicked: Theme.setTypePreset("tall") }
+        Chip { text: qsTr("Round"); on: Theme.typePreset === "round"; onClicked: Theme.setTypePreset("round") }
+    }
+
+    Heading { level: 2; text: qsTr("Theme editor"); Layout.topMargin: Theme.spacing * 2 }
+    ThemeEditor { Layout.fillWidth: true }
+
+    Heading { level: 2; text: qsTr("Desktop"); Layout.topMargin: Theme.spacing * 2 }
+    RowLayout {
+        Label2 { text: qsTr("Taskbar") }
+        Chip { text: qsTr("Dock left"); on: !App.taskbarRight; onClicked: App.taskbarRight = false }
+        Chip { text: qsTr("Dock right"); on: App.taskbarRight; onClicked: App.taskbarRight = true }
+    }
+    TCheckBox {
+        visible: Tray.available
+        text: qsTr("Keep playing in the system tray when the window is closed")
+        checked: Tray.closeToTray
+        onToggled: Tray.closeToTray = checked
+    }
+}
