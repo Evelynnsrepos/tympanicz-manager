@@ -1,6 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#1e1b26"/>
-  <path d="M34 72a30 30 0 0 1 60 0" fill="none" stroke="#b48cff" stroke-width="10" stroke-linecap="round"/>
-  <rect x="26" y="68" width="18" height="30" rx="7" fill="#b48cff"/>
-  <rect x="84" y="68" width="18" height="30" rx="7" fill="#b48cff"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Tympanicz app icon, master source (1024 grid). Forest palette: huge outlined T cropped by the
+     bottom edge, a wave band, and the spinning disc with its glow. scripts/icons/mkappicon.py
+     renders every platform size from the "background" and "foreground" groups. -->
+  <defs>
+    <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
+    <radialGradient id="glow" cx="512" cy="560" r="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0.66" stop-color="#adfcc4" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#adfcc4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <g id="background">
+      <rect x="-512" y="-512" width="2048" height="2048" fill="#1d3a22"/>
+      <path d="M300 92H724V214H584V1180H440V214H300Z" fill="none" stroke="#adfcc4" stroke-opacity="0.2" stroke-width="12"/>
+      <path d="M-60 560C140 470 300 640 520 580S860 450 1084 530V720C900 640 740 790 500 740S140 640 -60 720Z" fill="#2f8f5e"/>
+      <path d="M-60 620C150 540 320 690 530 640S870 530 1084 600V676C890 620 730 750 510 706S150 620 -60 690Z" fill="#33c283"/>
+      <path d="M-60 664C160 590 330 716 530 672S870 576 1084 640V666C890 610 730 736 520 700S160 610 -60 690Z" fill="#adfcc4"/>
+    </g>
+    <g id="foreground">
+      <circle cx="512" cy="560" r="350" fill="url(#glow)"/>
+      <circle cx="512" cy="560" r="252" fill="#16301b"/>
+      <g fill="none" stroke="#33c283" stroke-opacity="0.45" stroke-width="4">
+        <circle cx="512" cy="560" r="222"/><circle cx="512" cy="560" r="196"/>
+        <circle cx="512" cy="560" r="170"/><circle cx="512" cy="560" r="144"/><circle cx="512" cy="560" r="120"/>
+      </g>
+      <path d="M512 560L574 328A240 240 0 0 1 682 390Z M512 560L450 792A240 240 0 0 1 342 730Z" fill="#adfcc4" fill-opacity="0.16"/>
+      <circle cx="512" cy="560" r="242" fill="none" stroke="#adfcc4" stroke-width="22"/>
+      <circle cx="512" cy="560" r="88" fill="#ff5fbf"/>
+      <circle cx="512" cy="560" r="62" fill="none" stroke="#16301b" stroke-opacity="0.35" stroke-width="5"/>
+      <circle cx="512" cy="560" r="20" fill="#1d3a22"/>
+    </g>
+  </g>
 </svg>

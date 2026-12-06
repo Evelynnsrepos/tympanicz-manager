@@ -1,4 +1,5 @@
-// YouTubePage: search YouTube (through your Invidious instance) and play, queue or shuffle results.
+// YouTubePage: Music › YouTube: search YouTube (through your Invidious instance) and play, queue or
+// shuffle results. The instance is set in Settings › Connections (or the inline card here).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,20 +12,8 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        Heading { level: 1; text: qsTr("YouTube Music") }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: qsTr("Invidious instance"); color: Theme.textMuted }
-            TField { id: inst; Layout.fillWidth: true; text: YouTube.instance; placeholderText: "https://invidious.example.org"; onAccepted: YouTube.instance = text }
-            TButton { text: qsTr("Save"); onClicked: YouTube.instance = inst.text }
-        }
-        Text {
-            visible: YouTube.instance.length === 0
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.textMuted
-            text: qsTr("YouTube has no official music API, so Tympanicz goes through an Invidious instance (a public one or your own). It can be slow or stop working when YouTube changes things.")
-        }
+        // Not configured: the same card as Settings › Connections.
+        YouTubeConnect { visible: YouTube.instance.length === 0; Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             TField { id: query; Layout.fillWidth: true; placeholderText: qsTr("Search songs, artists, albums"); onAccepted: YouTube.search(text) }
@@ -32,7 +21,7 @@ Item {
             TButton {
                 iconName: "play"; text: qsTr("Play all")
                 enabled: YouTube.results.length > 0
-                onClicked: { Queue.shuffle = false; App.playList(YouTube.results, 0) }
+                onClicked: App.playList(YouTube.results, 0)
             }
         }
         Text { visible: YouTube.error.length > 0; text: YouTube.error; color: Theme.textMuted }
@@ -51,6 +40,8 @@ Item {
                 required property int index
                 width: ListView.view.width
                 onClicked: App.playList(YouTube.results, index)
+                onPressAndHold: Nav.menu(row.modelData)   // same menu as right-click (law A3)
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: Nav.menu(row.modelData) }
                 contentItem: RowLayout {
                     spacing: Theme.spacing
                     Cover { Layout.preferredWidth: 72; Layout.preferredHeight: 40; source: row.modelData.cover; fallbackText: row.modelData.title }
@@ -60,8 +51,8 @@ Item {
                         Text { Layout.fillWidth: true; text: row.modelData.title; color: Theme.text; elide: Text.ElideRight }
                         Text { Layout.fillWidth: true; text: row.modelData.author + " · " + App.formatTime(row.modelData.duration); color: Theme.textMuted; elide: Text.ElideRight }
                     }
-                    IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: Queue.playNext(row.modelData) }
-                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(row.modelData) }
+                    IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: App.playNext(row.modelData) }
+                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(row.modelData) }
                 }
                 background: Rectangle { radius: Theme.radiusSmall; color: row.hovered ? Theme.surfaceAlt : "transparent" }
             }

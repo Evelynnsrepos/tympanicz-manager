@@ -34,20 +34,22 @@ Arrows point down only. A lower module never includes a higher one.
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
-| player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (a second engine so music plays beside spoken word, per-kind volume, ducking), `PlaybackQueue` (order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position | step 4 |
-| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray) | step 1 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 
 QML:
 
 | Folder | Contents |
 |---|---|
-| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
-| `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right), now playing panel, player bar |
-| `qml/mobile/` | Mobile shell: tall top navigation, full-screen player, swipe gestures |
-| `qml/pages/` | Pages shared by both shells: login, home, library, downloads, settings |
+| `qml/motion/` | Motion primitives with no app state: `Motion` (singleton: durations, curves), `Wipe`, `Grow`, `Roll`, `Swap` |
+| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel); `Nav` (requests, links, toasts, the item menu), `ContextMenu`, `StateView` (loading/empty/offline/error, law FB1), `Banner`, `Toast` |
+| `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right) with hover peeks, the Stage (the page area plus stations: Now playing south, Search north; the page parks as a snapshot card), the player bar with the desk line, and the Wide docked column |
+| `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
+| `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, YouTube, Get music tabs), Downloads, Stats, Settings |
+| `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
 ## Player engine design
@@ -62,12 +64,17 @@ One deck plays; the other is idle until a transition is needed.
 - **Crossfade / gapless between tracks** uses the same deck swap.
 - **Sleep timer** fades the active deck's volume, then pauses.
 - **Speed** is `QMediaPlayer::setPlaybackRate`, stored per item.
-- **Two channels.** The app runs two `PlayerEngine`s. `ChannelMixer` sends each item to the
-  engine that already holds its kind (music: `yt:`, `nd:`, ABS `mediaType` music; everything else is
-  spoken word), else to a free one. The main engine drives the big player UI, tray, MPRIS and media
-  keys; the second shows as the `SideChannel` strip. Each kind keeps its own volume; music ducks to
-  `mixer/duckLevel` while spoken word or read-aloud plays. The queue follows the engine that
-  played its current entry; an item played directly on the other channel leaves the queue alone.
+- **Two channels** (docs/ui/CHANNELS.md). `ChannelMixer` owns two fixed `PlayerEngine`s,
+  **Speech** (books, podcasts, read-aloud) and **Music** (`yt:`, `nd:`, ABS `mediaType` music),
+  and routes each item by kind. One channel has **focus**: QML's `Player` and `Queue` are re-set
+  to the focused engine and its queue on every swap, and the tray, MPRIS, media keys and the cover
+  accent follow it. Starting something gives its channel focus; a queue moving on by itself does
+  not; when the focused channel empties, focus moves to the other one. **Mode** (`mixer/mode`):
+  "one" (starting or playing one channel pauses the other) or "both"; "Play both" switches to both
+  for the session. Each channel has its own `PlaybackQueue` (`queue/…` and `musicQueue/…`), its
+  own volume (`mixer/volume/…`), and music ducks to `mixer/duckLevel` over 400 ms while Speech or
+  read-aloud plays. QML gets `SpeechQueue`, `MusicQueue` and `Mixer`; `App.playList/playNext/
+  addToQueue` pick the queue by kind. `crossStart` and `App.itemReplaced` drive the toasts.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
   own mixing. The deck interface stays the same so callers don't change.
@@ -98,8 +105,17 @@ effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow
          waves, discCover, wavyProgress, glow (0..1),
 shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
-font: family, display (titles and taskbar; defaults to family), size
+font: family, display (titles and taskbar; defaults to family), size,
+motion: scale (0.25..2), reduce (bool), short (120), medium (240), long (420)   // ms, before scale
+decor: waveZone (header|bar|both|off, default both), stationTitles (bool), peeks (bool),
+type: preset (tall|round)   // tall = bundled League Gothic + Sofia, round = the system face
 ```
+
+QML reads motion through the `Motion` singleton (`qml/motion/Motion.qml`): `durShort`, `durMedium`,
+`durLong` (each `Theme.ms()` of the token), the curves `ease`, `easeIn`, `sweep`, and `reduce`.
+`Theme.reduceMotion` is the app setting `ui/reduceMotion` (system|on|off) when it is not "system",
+else the theme's `motion.reduce` or the platform setting (GNOME `enable-animations`, Windows client-area
+animation; macOS and Android are not read yet).
 
 Bundled fonts (SIL OFL, `fonts/`): Sofia Sans Extra Condensed and League Gothic Condensed, registered in `main.cpp` so every
 platform has them. App preference outside themes: `ui/taskbarRight` (QSettings, `App.taskbarRight`).

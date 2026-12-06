@@ -1,4 +1,5 @@
-// Unit tests for ChannelMixer's pure parts: which items count as music, and which engine plays them.
+// Unit tests for ChannelMixer's pure parts: which items count as music, which channel plays them,
+// where focus goes when a channel empties, and when starting one channel pauses the other.
 #include <QTest>
 
 #include "player/ChannelMixer.h"
@@ -17,18 +18,26 @@ private slots:
     }
     void routing()
     {
-        const QString none[2] = {"", ""}, bookMain[2] = {"spoken", ""}, musicMain[2] = {"music", ""},
-                      both[2] = {"spoken", "music"};
-        const bool free[2] = {false, false}, mainOnly[2] = {true, false}, sideOnly[2] = {false, true},
-                   full[2] = {true, true};
-        QCOMPARE(ChannelMixer::pick("music", none, free), 0);          // nothing playing: main
-        QCOMPARE(ChannelMixer::pick("music", bookMain, mainOnly), 1);  // book on main: music beside it
-        QCOMPARE(ChannelMixer::pick("spoken", bookMain, mainOnly), 0); // another book replaces the book
-        QCOMPARE(ChannelMixer::pick("spoken", musicMain, mainOnly), 1);
-        QCOMPARE(ChannelMixer::pick("music", both, full), 1);         // next song replaces the song
-        QCOMPARE(ChannelMixer::pick("spoken", both, full), 0);
-        QCOMPARE(ChannelMixer::pick("music", both, sideOnly), 1);     // main stopped, music stays on side
-        QCOMPARE(ChannelMixer::pick("spoken", both, sideOnly), 0);
+        // Each kind has its own channel, so a song never replaces the book and the other way round.
+        QCOMPARE(ChannelMixer::channelOf("music"), ChannelMixer::Music);
+        QCOMPARE(ChannelMixer::channelOf("spoken"), ChannelMixer::Speech);
+        QCOMPARE(ChannelMixer::nameOf(ChannelMixer::Music), QString("music"));
+        QCOMPARE(ChannelMixer::nameOf(ChannelMixer::Speech), QString("speech"));
+    }
+    void focusRules()
+    {
+        using C = ChannelMixer;
+        // Rule 3: the focused channel empties and the other holds an item: focus moves there.
+        QCOMPARE(C::focusAfterUnload(C::Music, C::Music, true), C::Speech);
+        // ... but not when the other is empty too, or when the unfocused channel empties.
+        QCOMPARE(C::focusAfterUnload(C::Music, C::Music, false), C::Music);
+        QCOMPARE(C::focusAfterUnload(C::Speech, C::Music, true), C::Speech);
+    }
+    void mode()
+    {
+        QVERIFY(ChannelMixer::pausesOther("one", true));
+        QVERIFY(!ChannelMixer::pausesOther("both", true));
+        QVERIFY(!ChannelMixer::pausesOther("one", false));
     }
 };
 

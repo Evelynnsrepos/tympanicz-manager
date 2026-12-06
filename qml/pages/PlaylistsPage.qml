@@ -1,5 +1,5 @@
 // PlaylistsPage: your Audiobookshelf playlists and the library's collections; play, shuffle,
-// remove entries, create and delete playlists.
+// remove entries, create and delete playlists. Shown as Library › Playlists & collections.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -35,7 +35,7 @@ Item {
             Layout.preferredWidth: 280
             Layout.fillHeight: true
             spacing: Theme.spacing
-            Heading { level: 1; text: qsTr("Playlists") }
+            Heading { level: 2; text: qsTr("Playlists") }
             RowLayout {
                 TField { id: newName; Layout.fillWidth: true; placeholderText: qsTr("New playlist") }
                 TButton {
@@ -78,11 +78,11 @@ Item {
 
             RowLayout {
                 Text { Layout.fillWidth: true; text: page.selected ? page.selected.name : ""; color: Theme.text; font.pixelSize: Theme.fontSize * 1.4; font.bold: true; elide: Text.ElideRight }
-                TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: detail.entries.length > 0; onClicked: { Queue.shuffle = false; App.playList(detail.entries, 0) } }
+                TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: detail.entries.length > 0; onClicked: App.playList(detail.entries, 0) }
                 TButton {
                     iconName: "shuffle"; text: qsTr("Shuffle")
                     enabled: detail.entries.length > 1
-                    onClicked: { App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length)); Queue.shuffle = true }
+                    onClicked: App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length), true)
                 }
                 TButton { visible: detail.isPlaylist; text: qsTr("Delete"); onClicked: { Abs.deletePlaylist(page.selected.id); page.selected = null } }
             }

@@ -2,6 +2,7 @@
 // button; "active" lights a toggle (shuffle, repeat) in the accent with a small dot under it.
 import QtQuick
 import QtQuick.Controls
+import Tympanicz
 
 AbstractButton {
     id: control
@@ -36,8 +37,8 @@ AbstractButton {
         color: control.big ? Theme.accent : Theme.surfaceAlt
         opacity: control.big ? (control.down ? 0.8 : 1) : (control.hovered ? 0.9 : 0)
         scale: control.big && control.hovered ? 1.06 : 1
-        Behavior on scale { NumberAnimation { duration: 120 } }
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
+        Behavior on opacity { NumberAnimation { duration: Motion.durShort } }
         layer.enabled: control.big && Theme.glow > 0
         layer.effect: GlowEffect {}
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- Android manifest: Qt's default template plus background running (audio keeps playing and the
-     queue keeps advancing with the screen off), cleartext HTTP for LAN Audiobookshelf servers, and
-     no cloud backup (saved logins live in the app's private settings). -->
+     queue keeps advancing with the screen off), cleartext HTTP for LAN Audiobookshelf servers, the launcher
+     icon (res/mipmap-*) and no cloud backup (saved logins live in the app's private settings). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.evelynnsrepos.tympanicz"
     android:installLocation="auto"
@@ -17,6 +17,8 @@
         android:name="org.qtproject.qt.android.bindings.QtApplication"
         android:hardwareAccelerated="true"
         android:label="-- %%INSERT_APP_NAME%% --"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:usesCleartextTraffic="true"
         android:allowBackup="false"
         android:fullBackupOnly="false">

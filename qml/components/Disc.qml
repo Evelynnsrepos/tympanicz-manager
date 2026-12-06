@@ -1,6 +1,7 @@
 // Disc: round cover art that spins like a CD while playing, with a center hole.
 // Used by the mini player when the theme enables "discCover".
 import QtQuick
+import Tympanicz
 
 Cover {
     id: disc
@@ -11,9 +12,9 @@ Cover {
 
     NumberAnimation on rotation {
         from: 0; to: 360
-        duration: 9000
+        duration: Motion.ms(9000)   // one turn per 9 s; constant speed (M5)
         loops: Animation.Infinite
-        running: disc.visible
+        running: disc.visible && !Motion.reduce   // M3: the disc stops with reduced motion
         paused: running && !disc.spinning   // setting paused while stopped logs a warning
     }
     Rectangle {   // rim, drawn over the art

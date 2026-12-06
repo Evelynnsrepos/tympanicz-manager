@@ -12,7 +12,7 @@ Item {
     readonly property var titles: [qsTr("Create your account"), qsTr("Audiobookshelf"), qsTr("Music server")]
 
     component Note: Text { color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pixelSize: Theme.fontSize }
-    component Error: Text { color: "#ff6b6b"; wrapMode: Text.Wrap; Layout.fillWidth: true; visible: text.length > 0 }
+    component Error: Text { color: Theme.accentAlt; wrapMode: Text.Wrap; Layout.fillWidth: true; visible: text.length > 0 }
 
     // Move on once the Audiobookshelf sign-in on step 2 succeeds.
     Connections {
