@@ -49,8 +49,9 @@ from `unstable` once it is ready. No feature branches.
 6. Tick the item in docs/FEATURES.md when it's done.
 7. Commit with a short imperative message (`Add sleep timer to player`).
    One feature or fix per commit.
-8. Push to `unstable`. CI (Linux, Windows, macOS, Flatpak) runs on pushes to `main` and on pull
-   requests, so open an `unstable` → `main` PR to get a build check before merging.
+8. Push to `unstable`. The build check (rules, Linux, Windows, macOS, unit tests, QML smoke test)
+   runs on pushes to `unstable` and `main`. CI is slow, so batch commits and push at a milestone
+   rather than after every commit.
 
 ## Building
 
