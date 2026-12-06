@@ -45,12 +45,12 @@ Rectangle {
                 anchors.centerIn: parent
                 rotation: -90   // reads bottom to top, like a book spine
                 text: entry.text
-                color: entry.selected ? Theme.accent : entry.hovered ? Theme.text : Theme.textMuted
-                font.family: Theme.fontFamily
-                font.weight: Font.Bold
+                color: entry.selected ? (Ui.flood ? Theme.accentText : Theme.accent) : entry.hovered ? Theme.text : Theme.textMuted
+                font.family: Ui.wide ? Theme.displayFamily : Theme.fontFamily
+                font.weight: Ui.wide ? Font.ExtraBold : Font.Bold
                 font.capitalization: Font.AllUppercase
-                font.letterSpacing: 2
-                font.pixelSize: Theme.fontSize * 0.95
+                font.letterSpacing: Ui.wide ? 0 : 2
+                font.pixelSize: Theme.fontSize * (Ui.wide ? 0.72 : 0.95)
                 Behavior on color { ColorAnimation { duration: Motion.durShort } }
             }
         }
@@ -77,7 +77,7 @@ Rectangle {
             anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 2; bottomMargin: 2 }
             radius: Theme.radiusSmall
             color: entry.selected ? Theme.accent : Theme.surfaceAlt
-            opacity: entry.selected ? 0.1 : entry.hovered ? 0.8 : 0
+            opacity: entry.selected ? (Ui.flood ? 1 : 0.1) : entry.hovered ? 0.8 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.durShort } }
         }
     }
@@ -98,11 +98,12 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "Tympanicz"
                 rotation: -90
-                color: Theme.accentAlt
+                color: Ui.flood ? Theme.accent : Theme.accentAlt
                 font.family: Theme.displayFamily
+                font.weight: Ui.wide ? Font.Black : Font.Normal
                 font.capitalization: Font.AllUppercase
-                font.letterSpacing: 2
-                font.pixelSize: Theme.fontSize * 1.7
+                font.letterSpacing: Ui.wide ? 0 : 2
+                font.pixelSize: Theme.fontSize * (Ui.wide ? 0.9 : 1.7)
             }
         }
         Rectangle { visible: bar.height > 720; Layout.alignment: Qt.AlignHCenter; width: 18; height: 2; radius: 1; color: Theme.border }

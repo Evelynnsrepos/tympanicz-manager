@@ -35,10 +35,23 @@ class ThemeEngine : public QObject
     Q_PROPERTY(QColor waveMid READ waveMid NOTIFY changed)
     Q_PROPERTY(QColor waveLight READ waveLight NOTIFY changed)
     Q_PROPERTY(QColor tile READ tile NOTIFY changed)             // library tile fill
+    Q_PROPERTY(QColor alert READ alert NOTIFY changed)           // errors, sleep about to fire, offline band
     Q_PROPERTY(QVariantList gradient READ gradient NOTIFY changed)   // brand gradient stops, top to bottom
     Q_PROPERTY(bool waves READ waves NOTIFY changed)             // draw wave shapes behind content
     Q_PROPERTY(bool discCover READ discCover NOTIFY changed)     // mini player shows a spinning disc
     Q_PROPERTY(bool wavyProgress READ wavyProgress NOTIFY changed)
+    // Signal tokens (docs/ui/SIGNAL.md §3).
+    Q_PROPERTY(QString progressStyle READ progressStyle NOTIFY changed)   // wave | line | segments
+    Q_PROPERTY(bool ring READ ring NOTIFY changed)                 // segment ring around the playing cover
+    Q_PROPERTY(bool pixelCovers READ pixelCovers NOTIFY changed)   // pixel-block art for missing covers
+    Q_PROPERTY(bool flood READ flood NOTIFY changed)               // two-frame flash on play (theme and app setting)
+    Q_PROPERTY(bool flashesSetting READ flashesSetting WRITE setFlashesSetting NOTIFY changed)   // app: allow flashes
+    Q_PROPERTY(QString band READ band NOTIFY changed)              // wave zone fill: waves | ticker | off
+    Q_PROPERTY(bool grid READ grid NOTIFY changed)                 // dot grid + crosshair marks behind pages
+    Q_PROPERTY(bool brackets READ brackets NOTIFY changed)         // corner brackets on hover / focus
+    Q_PROPERTY(QString motionStyle READ motionStyle NOTIFY changed)   // glide | signal
+    Q_PROPERTY(QString monoFamily READ monoFamily NOTIFY changed)  // data readouts; falls back to fontFamily
+    Q_PROPERTY(bool underscore READ underscore NOTIFY changed)     // titles and nav use _ for spaces
     Q_PROPERTY(qreal glow READ glow NOTIFY changed)              // accent glow strength 0..1
     Q_PROPERTY(qreal windowOpacity READ windowOpacity NOTIFY changed)
     Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity NOTIFY changed)
@@ -68,7 +81,7 @@ class ThemeEngine : public QObject
     Q_PROPERTY(QString waveZone READ waveZone NOTIFY changed)
     Q_PROPERTY(bool stationTitles READ stationTitles NOTIFY changed)
     Q_PROPERTY(bool peeks READ peeks NOTIFY changed)
-    Q_PROPERTY(QString typePreset READ typePreset NOTIFY changed)   // tall | round
+    Q_PROPERTY(QString typePreset READ typePreset NOTIFY changed)   // tall | round | wide
     // Settings › Appearance › Quick look: five accents, each [accent, text on accent].
     Q_PROPERTY(QVariantList accentPresets READ accentPresets CONSTANT)
 
@@ -109,10 +122,23 @@ public:
     QColor waveMid() const { return colorOr("waveMid", accent().darker(140)); }
     QColor waveLight() const { return colorOr("waveLight", accent()); }
     QColor tile() const { return withAlpha(colorOr("tile", color("surfaceAlt"))); }
+    QColor alert() const { return colorOr("alert", QColor("#e5484d")); }
     QVariantList gradient() const;
     bool waves() const;
     bool discCover() const;
     bool wavyProgress() const;
+    QString progressStyle() const;
+    bool ring() const;
+    bool pixelCovers() const;
+    bool flood() const;
+    bool flashesSetting() const;
+    void setFlashesSetting(bool on);
+    QString band() const;
+    bool grid() const;
+    bool brackets() const;
+    QString motionStyle() const;
+    QString monoFamily() const;
+    bool underscore() const;
     qreal glow() const;
     qreal windowOpacity() const;
     qreal surfaceOpacity() const;

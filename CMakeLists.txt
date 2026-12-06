@@ -133,10 +133,18 @@ qt_add_qml_module(tympanicz
         themes/system.json
         themes/glass.json
         themes/forest.json
+        themes/signal.json
         fonts/SofiaSansExtraCondensed-Regular.ttf
         fonts/SofiaSansExtraCondensed-SemiBold.ttf
         fonts/SofiaSansExtraCondensed-Bold.ttf
         fonts/LeagueGothicCondensed-Regular.ttf
+        fonts/ArchivoExpanded-Medium.ttf
+        fonts/ArchivoExpanded-ExtraBold.ttf
+        fonts/ArchivoExpanded-Black.ttf
+        fonts/ArchivoExpandedUnderscore-ExtraBold.ttf
+        fonts/ArchivoExpandedUnderscore-Black.ttf
+        fonts/SpaceMono-Regular.ttf
+        fonts/SpaceMono-Bold.ttf
         packaging/linux/io.github.evelynnsrepos.tympanicz.svg
 )
 

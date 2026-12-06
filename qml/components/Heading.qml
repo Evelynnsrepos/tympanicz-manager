@@ -1,4 +1,4 @@
-// Heading: tall condensed display text in the theme's display face, uppercase and tracked out.
+// Heading: display text in the theme's display face, uppercase (tracked out for tall faces, heavy for wide).
 // level 1 = giant page title, 2 = section title, 3 = small caps label (taskbar, captions).
 import QtQuick
 
@@ -7,9 +7,10 @@ Text {
     color: level === 3 ? Theme.textMuted : Theme.text
     font.family: level === 3 ? Theme.fontFamily : Theme.displayFamily
     font.capitalization: Font.AllUppercase
-    font.pixelSize: Theme.fontSize * (level === 1 ? 3.6 : level === 2 ? 1.6 : 0.95)
-    font.letterSpacing: level === 1 ? 1 : level === 2 ? 1.5 : 2.5
-    font.weight: level === 3 ? Font.Bold : Font.Normal
-    lineHeight: 0.9
+    font.pixelSize: Theme.fontSize * (level === 1 ? (Ui.wide ? 3.4 : 3.6) : level === 2 ? (Ui.wide ? 1.4 : 1.6) : 0.95)
+    // Expanded faces are already wide: no tracking, heavy weights, smaller sizes.
+    font.letterSpacing: Ui.wide ? 0 : level === 1 ? 1 : level === 2 ? 1.5 : 2.5
+    font.weight: level === 3 ? Font.Bold : Ui.wide ? (level === 1 ? Font.Black : Font.ExtraBold) : Font.Normal
+    lineHeight: Ui.wide ? 1 : 0.9
     elide: Text.ElideRight
 }
