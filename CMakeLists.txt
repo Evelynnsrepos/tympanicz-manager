@@ -64,6 +64,9 @@ qt_add_qml_module(tympanicz
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
         qml/components/WaveBackdrop.qml
+        qml/components/WaveZone.qml
+        qml/components/TickerBand.qml
+        qml/components/GridBackdrop.qml
         qml/components/Disc.qml
         qml/components/GlowEffect.qml
         qml/components/SideChannel.qml

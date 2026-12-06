@@ -24,8 +24,9 @@ Rectangle {
     onDeskLineChanged: if (deskLine && music) Lyrics.fetch(Player.title, Player.author, Player.duration)
 
     // Wave zone: a thin band along the bottom edge, under the controls and never behind text (V2).
-    WaveBackdrop {
-        visible: Theme.waves && (Theme.waveZone === "bar" || Theme.waveZone === "both")
+    WaveZone {
+        visible: on && (Theme.waveZone === "bar" || Theme.waveZone === "both")
+        alert: Player.sleep.active
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: bar.radius; rightMargin: bar.radius }
         height: Theme.spacing * 1.2
         phase: 1.2
