@@ -39,6 +39,7 @@ PageScaffold {
                 placeholderText: page.compact ? qsTr("Search") : qsTr("Search title, author, series, narrator")
                 text: page.search
                 onTextChanged: page.search = text
+                Connections { target: Nav; function onSearchRequested() { Qt.callLater(field.forceActiveFocus) } }
             }
             Row {
                 id: tools

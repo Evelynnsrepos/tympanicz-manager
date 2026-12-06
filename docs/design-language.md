@@ -150,7 +150,7 @@ The decorations are toggles in Settings → Theme → Decorations.
 ## Status
 
 Done:
-- The desktop taskbar, the tall typography and the phone top navigation (`LineTabs`).
+- The desktop taskbar, the tall typography, the page section tabs (`LineTabs`) and the phone dock.
 - Tokens in `ThemeEngine`, the Forest theme, `WaveBackdrop`, `Disc`, rounded cover masking,
   the wavy `Seekbar`, the accent glow, the frosted Forest look, and the editor toggles.
 
