@@ -52,6 +52,19 @@ Item {
                 south: Component {
                     NowPlayingStation { onOpenDetails: (id) => { stage.back(); shell.openItem(id) } }
                 }
+                // The reader is east of home, only while a book is open; it hides the player bar.
+                readonly property bool reading: Reader.open || Reader.busy
+                onReadingChanged: Qt.callLater(() => { if (reading) go("east"); else if (station === "east") back() })
+                east: reading ? readerC : null
+                Component {
+                    id: readerC
+                    Item {   // the left fifth stays free for the parked page card
+                        ReaderContent {
+                            anchors { fill: parent; leftMargin: parent.width / 5 + Theme.spacing * 4 }
+                            onCloseRequested: { ReadAloud.stop(); Reader.close() }
+                        }
+                    }
+                }
                 north: Component {
                     SearchStation { objectName: "searchStation"; onDone: stage.back(); Component.onCompleted: focusField() }
                 }
@@ -71,11 +84,11 @@ Item {
             }
 
             // The south station has its own controls, so the strip and the bar step aside there.
-            SideChannel { Layout.fillWidth: true; visible: p.loaded && stage.station !== "south" }
+            SideChannel { Layout.fillWidth: true; visible: p.loaded && stage.station !== "south" && stage.station !== "east" }
 
             PlayerBar {
                 Layout.fillWidth: true
-                visible: Player.loaded && stage.station !== "south"
+                visible: Player.loaded && stage.station !== "south" && stage.station !== "east"
                 onExpand: stage.go("south")
             }
         }
@@ -114,5 +127,4 @@ Item {
         anchorY: taskbar.parent.y + taskbar.y + taskbar.peekY
     }
     ItemDialog { id: itemDialog }
-    ReaderView {}
 }

@@ -96,6 +96,7 @@ qt_add_qml_module(tympanicz
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
+        qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
         qml/pages/MusicPage.qml
         qml/pages/GetMusicPage.qml
