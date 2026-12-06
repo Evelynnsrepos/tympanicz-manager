@@ -72,6 +72,8 @@ qt_add_qml_module(tympanicz
         qml/components/Segments.qml
         qml/components/SegmentRing.qml
         qml/components/RingCover.qml
+        qml/components/PixelCover.qml
+        qml/components/Brackets.qml
         qml/components/TickerBand.qml
         qml/components/GridBackdrop.qml
         qml/components/Disc.qml
