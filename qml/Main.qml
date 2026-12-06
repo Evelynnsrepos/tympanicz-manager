@@ -1,7 +1,8 @@
 // Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
 // the login page or the app shell (phone/tablet or desktop, by Ui.windowClass). Also hosts what
 // both shells share: the Mixer sheet, the toast line and the two-channel notices, and the keys.
-// "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors).
+// "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors),
+// "--ui-walk" also walks the flows (UiWalk.qml) and quits.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -19,7 +20,8 @@ ApplicationWindow {
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSize
 
-    readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0
+    readonly property bool uiTest: Qt.application.arguments.indexOf("--ui-test") >= 0 || uiWalk
+    readonly property bool uiWalk: Qt.application.arguments.indexOf("--ui-walk") >= 0
     readonly property bool setupTest: Qt.application.arguments.indexOf("--setup-test") >= 0   // CI: load the setup page
 
     // Backdrop: solid color or background image (blurred + dimmed). Kept separate from the
@@ -87,6 +89,7 @@ ApplicationWindow {
     Toast { parent: Overlay.overlay }
     Banner { parent: Overlay.overlay }
     ContextMenu { id: itemMenu; objectName: "itemMenu" }
+    Loader { active: root.uiWalk; sourceComponent: UiWalk { mixer: mixerSheet; menu: itemMenu } }
 
     // First time the other channel starts this session: say what happened, offer the other mode.
     Connections {

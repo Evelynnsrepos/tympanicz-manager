@@ -46,6 +46,7 @@ qt_add_qml_module(tympanicz
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/UiWalk.qml
         qml/motion/Motion.qml
         qml/motion/Wipe.qml
         qml/motion/Grow.qml

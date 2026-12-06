@@ -14,12 +14,14 @@ QtObject {
     signal itemRequested(string itemId)   // the shell opens the details sheet
     signal menuRequested(var item)        // {itemId, episodeId?, title, author, ebook?}
     signal songsRequested()               // Music shows Navidrome.songs (an album or an artist)
+    signal backRequested()                // the shell closes its top sheet or station (INPUT.md §3)
 
     function openMixer() { mixerRequested() }
     function search() { searchRequested() }
     function go(place) { placeRequested(place) }
     function openItem(itemId) { itemRequested(itemId) }
     function menu(item) { menuRequested(item) }
+    function back() { backRequested() }
     // One line of feedback with an optional action button, e.g. toast(qsTr("Removed"), qsTr("Undo"), fn).
     function toast(text, actionText, action) { toastRequested(text, actionText || "", action || null) }
 

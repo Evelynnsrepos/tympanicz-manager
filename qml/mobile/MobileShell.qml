@@ -39,6 +39,11 @@ Item {
         target: Nav
         function onSearchRequested() { searchSheet.open() }
         function onItemRequested(id) { shell.openItem(id) }
+        function onBackRequested() {
+            for (const sheet of [itemDialog, searchSheet, nowPlaying, moreSheet])
+                if (sheet.visible) { sheet.close(); return }
+            shell.page = 0
+        }
         function onPlaceRequested(place) {
             shell.page = shell.places[place] ?? shell.page
             if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
