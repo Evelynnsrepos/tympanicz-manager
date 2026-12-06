@@ -1,23 +1,20 @@
-// DownloadsPage: active download queue with progress, downloaded items, storage settings.
+// DownloadsPage: what is on this device (the offline home): the download queue with progress, then
+// the downloaded items, on PageScaffold with the storage used as its subtitle.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Tympanicz
 
-Item {
+PageScaffold {
     id: page
     signal openItem(string itemId)
+    title: qsTr("Downloads")
+    subtitle: qsTr("%1 used").arg((Downloads.bytesUsed / 1048576).toFixed(0) + " MB")
+              + (Downloads.storageLimitMb > 0 ? " / " + Downloads.storageLimitMb + " MB" : "")
 
     ColumnLayout {
         anchors.fill: parent
         spacing: Theme.spacing
-
-        Heading { level: 1; text: qsTr("Downloads") }
-        Text {
-            text: qsTr("%1 used").arg((Downloads.bytesUsed / 1048576).toFixed(0) + " MB")
-                  + (Downloads.storageLimitMb > 0 ? " / " + Downloads.storageLimitMb + " MB" : "")
-            color: Theme.textMuted
-        }
 
         Repeater {
             model: Downloads.queue
@@ -64,10 +61,10 @@ Item {
                 }
             }
         }
-        Text {
-            visible: Downloads.downloads.length === 0 && Downloads.queue.length === 0
-            text: qsTr("Nothing downloaded yet. Open a book and press Download to listen offline.")
-            color: Theme.textMuted
-        }
+    }
+    StateView {
+        anchors.fill: parent
+        mode: Downloads.downloads.length === 0 && Downloads.queue.length === 0 ? "empty" : ""
+        text: qsTr("Nothing downloaded yet. Open a book and press Download to listen offline.")
     }
 }

@@ -40,6 +40,8 @@ Item {
                 required property int index
                 width: ListView.view.width
                 onClicked: App.playList(YouTube.results, index)
+                onPressAndHold: Nav.menu(row.modelData)   // same menu as right-click (law A3)
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: Nav.menu(row.modelData) }
                 contentItem: RowLayout {
                     spacing: Theme.spacing
                     Cover { Layout.preferredWidth: 72; Layout.preferredHeight: 40; source: row.modelData.cover; fallbackText: row.modelData.title }

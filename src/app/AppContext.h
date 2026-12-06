@@ -26,6 +26,7 @@ class ReadAloud;
 class AudiobookMaker;
 class Profile;
 class SyncClient;
+class ItemActions;
 
 class AppContext : public QObject
 {
@@ -54,6 +55,9 @@ public:
     // Android: Back on Home sends the app to the background instead of quitting (MAP.md §1).
     Q_INVOKABLE void moveTaskToBack();
     Q_INVOKABLE QString formatTime(double seconds) const;
+    // tympanicz:// addresses (docs/ui/MAP.md §5): {kind, id} or {} for an invalid one.
+    Q_INVOKABLE QVariantMap parseLink(const QString &address) const;
+    Q_INVOKABLE QString link(const QString &kind, const QString &id) const;
     bool taskbarRight() const;
     void setTaskbarRight(bool right);
     bool setupDone() const;
@@ -99,6 +103,7 @@ private:
     AudiobookMaker *m_maker;
     Profile *m_profile;
     SyncClient *m_accountSync;
+    ItemActions *m_actions;
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     bool m_addingAccount = false;

@@ -12,6 +12,7 @@ PageScaffold {
     property int mode: 0         // 0 albums, 1 playlists
     property bool showingSongs: false
     function openTab(t) { tab = t }
+    Connections { target: Nav; function onSongsRequested() { page.tab = "mine"; page.showingSongs = true } }
 
     title: qsTr("Music")
     tabs: [["mine", qsTr("My music")], ["youtube", qsTr("YouTube")], ["get", qsTr("Get music")]]
@@ -45,12 +46,19 @@ PageScaffold {
                 TField { id: ndSearch; Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { Navidrome.search(text); page.showingSongs = true } }
             }
             Text { visible: Navidrome.error.length > 0; text: Navidrome.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            BusyIndicator { visible: Navidrome.busy; running: visible; Layout.alignment: Qt.AlignHCenter }
+            StateView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                mode: !Navidrome.signedIn || page.showingSongs || grid.count > 0 ? "" : Navidrome.busy ? "loading" : "empty"
+                text: page.mode === 0 ? qsTr("Your music server has no albums yet.") : qsTr("No playlists on your music server yet.")
+                actionText: page.mode === 0 ? qsTr("Get music") : ""
+                onActed: page.openTab("get")
+            }
 
             // Albums / playlists grid
             GridView {
                 id: grid
-                visible: Navidrome.signedIn && !page.showingSongs
+                visible: Navidrome.signedIn && !page.showingSongs && count > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -65,6 +73,7 @@ PageScaffold {
                     title: modelData.title
                     author: modelData.author || qsTr("%1 songs").arg(modelData.songCount)
                     cover: modelData.cover
+                    menu: false   // shortcut: albums and playlists have no item menu yet; their songs do
                     onClicked: {
                         page.mode === 0 ? Navidrome.openAlbum(modelData.id, modelData.title) : Navidrome.openPlaylist(modelData.id, modelData.title)
                         page.showingSongs = true
@@ -98,6 +107,8 @@ PageScaffold {
                     property bool saved: Downloads.downloads.length >= 0 && Downloads.isDownloaded(modelData.itemId)
                     width: ListView.view.width
                     onClicked: App.playList(Navidrome.songs, index)
+                    onPressAndHold: Nav.menu(row.modelData)   // same menu as right-click (law A3)
+                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: Nav.menu(row.modelData) }
                     contentItem: RowLayout {
                         spacing: Theme.spacing
                         Cover { Layout.preferredWidth: 44; Layout.preferredHeight: 44; source: row.modelData.cover; fallbackText: row.modelData.title }

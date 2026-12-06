@@ -12,6 +12,8 @@
 #include "sync/ProgressSync.h"
 #include "theme/ThemeEngine.h"
 #include "Tray.h"
+#include "ItemActions.h"
+#include "DeepLink.h"
 #include "player/PlaybackQueue.h"
 #include "lyrics/Lyrics.h"
 #include "ebook/EbookReader.h"
@@ -52,6 +54,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_abs = new AbsClient(this);
     m_downloads = new DownloadManager(m_abs, this);
     m_sync = new ProgressSync(m_abs, this);
+    m_actions = new ItemActions(this, m_downloads, m_abs, this);
     m_library = new LibraryModel(m_abs, this);
     m_speech = new PlayerEngine(this);
     m_music = new PlayerEngine(this);
@@ -200,6 +203,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Fetch", m_fetch);
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
+    ctx->setContextProperty("Actions", m_actions);
 }
 
 void AppContext::exposeFocused()
@@ -394,6 +398,9 @@ void AppContext::downloadSongs(const QVariantList &entries)
         if (NavidromeSource::owns(e.toMap().value("itemId").toString()))
             m_downloads->downloadDirect(m_navidrome->downloadSpec(e.toMap()));
 }
+
+QVariantMap AppContext::parseLink(const QString &address) const { return DeepLink::parse(address); }
+QString AppContext::link(const QString &kind, const QString &id) const { return DeepLink::make(kind, id); }
 
 QString AppContext::formatTime(double seconds) const
 {

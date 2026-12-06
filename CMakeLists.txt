@@ -12,6 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp
     src/app/Tray.h src/app/Tray.cpp
+    src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/account/Profile.h src/account/Profile.cpp
     src/account/LocalDocs.h src/account/LocalDocs.cpp
@@ -68,6 +69,10 @@ qt_add_qml_module(tympanicz
         qml/components/Ui.qml
         qml/components/Nav.qml
         qml/components/Toast.qml
+        qml/components/ContextMenu.qml
+        qml/components/ThemedMenuItem.qml
+        qml/components/StateView.qml
+        qml/components/Banner.qml
         qml/components/ChannelTabs.qml
         qml/components/MixerPanel.qml
         qml/components/SearchStation.qml
@@ -246,6 +251,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_mixer PRIVATE src)
     target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_mixer COMMAND test_mixer)
+    qt_add_executable(test_nav tests/test_nav.cpp)
+    target_include_directories(test_nav PRIVATE src)
+    target_link_libraries(test_nav PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_nav COMMAND test_nav)
     set_tests_properties(test_ebook PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
