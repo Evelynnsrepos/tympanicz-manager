@@ -39,7 +39,7 @@ qt_add_executable(tympanicz
     src/theme/ImageCache.h src/theme/ImageCache.cpp
 )
 
-set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(tympanicz
     URI Tympanicz
     VERSION 1.0
@@ -66,6 +66,10 @@ qt_add_qml_module(tympanicz
         qml/components/GlowEffect.qml
         qml/components/SideChannel.qml
         qml/components/Ui.qml
+        qml/components/Nav.qml
+        qml/components/Toast.qml
+        qml/components/ChannelTabs.qml
+        qml/components/MixerPanel.qml
         qml/components/Chip.qml
         qml/components/PageScaffold.qml
         qml/components/TaskSheet.qml

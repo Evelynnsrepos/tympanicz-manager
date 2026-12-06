@@ -42,9 +42,7 @@ Item {
             MusicPage {}
         }
 
-        SideChannel { Layout.fillWidth: true }
-
-        MiniPlayer {
+        MiniPlayer {   // one card for both channels (CHANNELS.md §3)
             Layout.fillWidth: true
             visible: Player.loaded
             onExpand: nowPlaying.open()

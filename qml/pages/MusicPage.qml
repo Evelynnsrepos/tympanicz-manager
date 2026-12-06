@@ -98,8 +98,8 @@ Item {
                     Layout.fillWidth: true
                     IconButton { iconName: "arrow-left"; tip: qsTr("Back"); onClicked: page.showingSongs = false }
                     Heading { Layout.fillWidth: true; text: Navidrome.songsTitle }
-                    TButton { iconName: "play"; text: qsTr("Play"); enabled: Navidrome.songs.length > 0; onClicked: { Queue.shuffle = false; App.playList(Navidrome.songs, 0) } }
-                    TButton { iconName: "shuffle"; text: qsTr("Shuffle"); enabled: Navidrome.songs.length > 0; onClicked: { Queue.shuffle = true; App.playList(Navidrome.songs, Math.floor(Math.random() * Navidrome.songs.length)) } }
+                    TButton { iconName: "play"; text: qsTr("Play"); enabled: Navidrome.songs.length > 0; onClicked: App.playList(Navidrome.songs, 0) }
+                    TButton { iconName: "shuffle"; text: qsTr("Shuffle"); enabled: Navidrome.songs.length > 0; onClicked: App.playList(Navidrome.songs, Math.floor(Math.random() * Navidrome.songs.length), true) }
                     TButton { iconName: "download"; text: qsTr("All"); enabled: Navidrome.songs.length > 0; onClicked: App.downloadSongs(Navidrome.songs) }
                 }
                 ListView {
@@ -127,8 +127,8 @@ Item {
                                 Text { Layout.fillWidth: true; text: row.modelData.title; color: Player.itemId === row.modelData.itemId ? Theme.accent : Theme.text; elide: Text.ElideRight }
                                 Text { Layout.fillWidth: true; text: row.modelData.author + " · " + App.formatTime(row.modelData.duration); color: Theme.textMuted; elide: Text.ElideRight }
                             }
-                            IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: Queue.playNext(row.modelData) }
-                            IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(row.modelData) }
+                            IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: App.playNext(row.modelData) }
+                            IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(row.modelData) }
                             IconButton {
                                 iconName: row.saved ? "check" : "download"
                                 tip: row.saved ? qsTr("Downloaded (tap to remove)") : qsTr("Download for offline")

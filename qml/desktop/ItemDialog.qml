@@ -89,8 +89,8 @@ Popup {
             RowLayout {
                 Layout.fillWidth: true
                 visible: !dlg.isPodcast
-                TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: Queue.playNext(dlg.entry("")) }
-                TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry("")) }
+                TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: App.playNext(dlg.entry("")) }
+                TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry("")) }
             }
             TButton {
                 Layout.fillWidth: true
@@ -147,7 +147,7 @@ Popup {
                     width: ListView.view.width
                     Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
                     IconButton { iconName: "play"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
-                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(dlg.entry(modelData.id, modelData.title)) }
+                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry(modelData.id, modelData.title)) }
                     IconButton {
                         iconName: dlg.downloaded(modelData.id) ? "x" : "download"
                         tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")

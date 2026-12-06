@@ -1,5 +1,6 @@
 // SettingsPage: theme choice, playback skip amounts, download storage, accounts, and the
-// local Tympanicz profile with GDPR export / delete-all.
+// local Tympanicz profile with GDPR export / delete-all. Playback settings apply to both channels;
+// the two-channel mode and ducking are the defaults the Mixer changes for the moment.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,6 +14,8 @@ ScrollView {
 
     component Section: Heading { level: 2; Layout.topMargin: Theme.spacing * 2 }
     component Label2: Text { color: Theme.textMuted; Layout.preferredWidth: 220 }
+    // Playback settings are shared: write them to both channels' engines.
+    function both(set) { set(Mixer.speech); set(Mixer.music) }
 
     ColumnLayout {
         width: page.availableWidth
@@ -44,24 +47,29 @@ ScrollView {
         Section { text: qsTr("Playback") }
         RowLayout {
             Label2 { text: qsTr("Skip back (seconds)") }
-            TSpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: Player.skipBackSeconds = value }
+            TSpinBox { from: 1; to: 600; value: Player.skipBackSeconds; editable: true; onValueModified: page.both(p => p.skipBackSeconds = value) }
         }
         RowLayout {
             Label2 { text: qsTr("Skip forward (seconds)") }
-            TSpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: Player.skipForwardSeconds = value }
+            TSpinBox { from: 1; to: 600; value: Player.skipForwardSeconds; editable: true; onValueModified: page.both(p => p.skipForwardSeconds = value) }
         }
         RowLayout {
             Label2 { text: qsTr("Sleep timer fade (seconds)") }
-            TSpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: Player.sleep.fadeSeconds = value }
+            TSpinBox { from: 0; to: 60; value: Player.sleep.fadeSeconds; editable: true; onValueModified: page.both(p => p.sleep.fadeSeconds = value) }
         }
         RowLayout {
             Label2 { text: qsTr("Crossfade between songs (seconds, 0 = off)") }
-            TSpinBox { from: 0; to: 12; value: Player.songCrossfade; editable: true; onValueModified: Player.songCrossfade = value }
+            TSpinBox { from: 0; to: 12; value: Mixer.music.songCrossfade; editable: true; onValueModified: Mixer.music.songCrossfade = value }
         }
         TCheckBox {
             text: qsTr("Lower music while an audiobook, podcast or read-aloud is speaking")
             checked: Mixer.duck
             onToggled: Mixer.duck = checked
+        }
+        RowLayout {
+            Label2 { text: qsTr("Starting the other channel") }
+            Chip { text: qsTr("Pauses this one"); on: Mixer.mode === "one"; onClicked: Mixer.mode = "one" }
+            Chip { text: qsTr("Plays both together"); on: Mixer.mode === "both"; onClicked: Mixer.mode = "both" }
         }
         RowLayout {
             visible: Mixer.duck
@@ -83,7 +91,7 @@ ScrollView {
                 visible: modelData[0] !== "pitchCorrection" || Player.cleanup.pitchCorrectionAvailable
                 text: modelData[1]
                 checked: Player.cleanup[modelData[0]]
-                onToggled: Player.cleanup[modelData[0]] = checked
+                onToggled: page.both(p => p.cleanup[modelData[0]] = checked)
             }
         }
 
@@ -113,7 +121,7 @@ ScrollView {
                 required property int index
                 Text { text: modelData.username + " @ " + modelData.server; color: modelData.current ? Theme.accent : Theme.text; Layout.fillWidth: true; elide: Text.ElideRight }
                 TButton { text: qsTr("Switch"); visible: !modelData.current; onClicked: Abs.switchAccount(index) }
-                TButton { text: qsTr("Sign out"); visible: modelData.current; onClicked: { Player.stop(); Abs.logout() } }
+                TButton { text: qsTr("Sign out"); visible: modelData.current; onClicked: { Mixer.unloadAll(); Abs.logout() } }
             }
         }
         TButton { text: qsTr("Add another account"); onClicked: App.addingAccount = true }

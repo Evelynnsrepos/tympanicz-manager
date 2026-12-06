@@ -1,7 +1,8 @@
 // MediaKeys on Windows: registers the media keys as global hotkeys and routes WM_HOTKEY
-// to PlayerEngine through a native event filter.
+// to the focused channel's PlayerEngine through a native event filter.
 #include "MediaKeys.h"
 
+#include "ChannelMixer.h"
 #include "PlayerEngine.h"
 
 #include <QAbstractNativeEventFilter>
@@ -12,7 +13,7 @@ namespace {
 class KeyFilter : public QObject, public QAbstractNativeEventFilter
 {
 public:
-    KeyFilter(QObject *parent, PlayerEngine *p) : QObject(parent), m_player(p)
+    KeyFilter(QObject *parent, ChannelMixer *m) : QObject(parent), m_mixer(m)
     {
         for (UINT vk : {VK_MEDIA_PLAY_PAUSE, VK_MEDIA_STOP, VK_MEDIA_NEXT_TRACK, VK_MEDIA_PREV_TRACK})
             RegisterHotKey(nullptr, int(vk), 0, vk);   // fails quietly if another app owns the key
@@ -28,22 +29,23 @@ public:
         const MSG *msg = static_cast<const MSG *>(message);
         if (msg->message != WM_HOTKEY)
             return false;
+        PlayerEngine *p = m_mixer->focusedEngine();
         switch (HIWORD(msg->lParam)) {
-        case VK_MEDIA_PLAY_PAUSE: m_player->toggle(); break;
-        case VK_MEDIA_STOP: m_player->pause(); break;
-        case VK_MEDIA_NEXT_TRACK: m_player->nextChapter(); break;
-        case VK_MEDIA_PREV_TRACK: m_player->previousChapter(); break;
+        case VK_MEDIA_PLAY_PAUSE: p->toggle(); break;
+        case VK_MEDIA_STOP: p->pause(); break;
+        case VK_MEDIA_NEXT_TRACK: p->nextChapter(); break;
+        case VK_MEDIA_PREV_TRACK: p->previousChapter(); break;
         default: return false;
         }
         return true;
     }
 
 private:
-    PlayerEngine *m_player;
+    ChannelMixer *m_mixer;
 };
 }
 
-void registerMediaKeys(QObject *host, PlayerEngine *player)
+void registerMediaKeys(QObject *host, ChannelMixer *mixer)
 {
-    new KeyFilter(host, player);
+    new KeyFilter(host, mixer);
 }

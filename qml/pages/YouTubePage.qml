@@ -32,7 +32,7 @@ Item {
             TButton {
                 iconName: "play"; text: qsTr("Play all")
                 enabled: YouTube.results.length > 0
-                onClicked: { Queue.shuffle = false; App.playList(YouTube.results, 0) }
+                onClicked: App.playList(YouTube.results, 0)
             }
         }
         Text { visible: YouTube.error.length > 0; text: YouTube.error; color: Theme.textMuted }
@@ -60,8 +60,8 @@ Item {
                         Text { Layout.fillWidth: true; text: row.modelData.title; color: Theme.text; elide: Text.ElideRight }
                         Text { Layout.fillWidth: true; text: row.modelData.author + " · " + App.formatTime(row.modelData.duration); color: Theme.textMuted; elide: Text.ElideRight }
                     }
-                    IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: Queue.playNext(row.modelData) }
-                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: Queue.add(row.modelData) }
+                    IconButton { iconName: "list-end"; tip: qsTr("Play next"); onClicked: App.playNext(row.modelData) }
+                    IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(row.modelData) }
                 }
                 background: Rectangle { radius: Theme.radiusSmall; color: row.hovered ? Theme.surfaceAlt : "transparent" }
             }

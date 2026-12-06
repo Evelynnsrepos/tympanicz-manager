@@ -1,5 +1,5 @@
 // AppContext implementation: module construction order, cross-module connections,
-// offline fallback for the library, and session -> player info mapping.
+// offline fallback for the library, session -> player info mapping, and the two channels' queues.
 #include "AppContext.h"
 
 #include "abs/AbsClient.h"
@@ -34,6 +34,11 @@
 #include <QQmlContext>
 #include <QSettings>
 #include <QStandardPaths>
+#include <utility>
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 
 AppContext::AppContext(QObject *parent) : QObject(parent)
 {
@@ -48,12 +53,13 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_downloads = new DownloadManager(m_abs, this);
     m_sync = new ProgressSync(m_abs, this);
     m_library = new LibraryModel(m_abs, this);
-    m_player = new PlayerEngine(this);
-    m_side = new PlayerEngine(this);
-    m_mixer = new ChannelMixer(m_player, m_side, this);
+    m_speech = new PlayerEngine(this);
+    m_music = new PlayerEngine(this);
+    m_mixer = new ChannelMixer(m_speech, m_music, this);
     m_theme = new ThemeEngine(this);
-    m_tray = new Tray(m_player, this);
-    m_queue = new PlaybackQueue(this);
+    m_tray = new Tray(m_mixer, this);
+    m_speechQueue = new PlaybackQueue("queue", this);
+    m_musicQueue = new PlaybackQueue("musicQueue", this);
     m_lyrics = new Lyrics(this);
     m_reader = new EbookReader(m_abs, this);
     m_youtube = new YouTubeSource(this);
@@ -96,9 +102,14 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_library->setDownloadedCheck([this](const QString &id) { return m_downloads->isDownloaded(id); });
     connect(m_downloads, &DownloadManager::downloadsChanged, m_library, &LibraryModel::refreshState);
 
-    connect(m_player, &PlayerEngine::itemChanged, this, [this] { m_theme->setCoverImage(m_player->cover()); });
-    connect(m_queue, &PlaybackQueue::changed, this, &AppContext::updateNextQueued);
-    for (PlayerEngine *e : {m_player, m_side}) {
+    // The cover accent follows the focused channel (CHANNELS.md §8).
+    const auto coverAccent = [this] { m_theme->setCoverImage(m_mixer->focusedEngine()->cover()); };
+    connect(m_mixer, &ChannelMixer::focusChanged, this, coverAccent);
+    connect(m_mixer, &ChannelMixer::focusChanged, this, &AppContext::exposeFocused);
+    for (PlaybackQueue *q : {m_speechQueue, m_musicQueue})
+        connect(q, &PlaybackQueue::changed, this, &AppContext::updateNextQueued);
+    for (PlayerEngine *e : {m_speech, m_music}) {
+        connect(e, &PlayerEngine::itemChanged, this, coverAccent);
         connect(e, &PlayerEngine::progress, this,
                 [this](const QVariantMap &info, double t, double listened, bool finished) {
             m_sync->record(info, t, listened, finished);
@@ -113,11 +124,15 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         });
         connect(e, &PlayerEngine::itemChanged, this, &AppContext::updateNextQueued);
         connect(e, &PlayerEngine::finished, this, [this, e] {
-            if (e != m_queueEngine)   // the other channel ends on its own
-                return;
-            const QVariantMap next = m_queue->next(true);
-            if (!next.isEmpty())
+            PlaybackQueue *q = e == m_music ? m_musicQueue : m_speechQueue;
+            const QVariantMap next = q->next(true);
+            if (!next.isEmpty()) {
+                // Continuing a queue in the background must not pull that channel to the front.
+                m_autoNext = next.value("itemId").toString() + '|' + next.value("episodeId").toString();
                 playEntry(next);
+            }
+            else if (e == m_music)
+                e->unload();   // Music's queue ended: it unloads and focus moves to Speech (§8)
         });
     }
     connect(m_abs, &AbsClient::sessionChanged, this, [this] {
@@ -127,8 +142,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         m_sessionKey = key;
         m_addingAccount = false;
         emit addingAccountChanged();
-        m_player->stop();
-        m_side->unload();
+        m_mixer->unloadAll();   // both channels stop and unload (§8)
         m_library->setLibraryId({});   // librariesChanged picks the new account's library
     });
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
@@ -155,10 +169,10 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
 
 #ifdef TYMPANICZ_MPRIS
-    registerMpris(new QObject(this), m_player);
+    registerMpris(new QObject(this), m_mixer);
 #endif
 #ifdef TYMPANICZ_MEDIAKEYS
-    registerMediaKeys(this, m_player);
+    registerMediaKeys(this, m_mixer);
 #endif
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
 }
@@ -170,13 +184,15 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Profile", m_profile);
     ctx->setContextProperty("AccountSync", m_accountSync);
     ctx->setContextProperty("Library", m_library);
-    ctx->setContextProperty("Player", m_player);
+    m_ctx = ctx;
+    exposeFocused();
     ctx->setContextProperty("Mixer", m_mixer);
+    ctx->setContextProperty("SpeechQueue", m_speechQueue);
+    ctx->setContextProperty("MusicQueue", m_musicQueue);
     ctx->setContextProperty("Downloads", m_downloads);
     ctx->setContextProperty("Sync", m_sync);
     ctx->setContextProperty("Theme", m_theme);
     ctx->setContextProperty("Tray", m_tray);
-    ctx->setContextProperty("Queue", m_queue);
     ctx->setContextProperty("Lyrics", m_lyrics);
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);
@@ -186,6 +202,20 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AudiobookMaker", m_maker);
 }
 
+void AppContext::exposeFocused()
+{
+    if (!m_ctx)
+        return;
+    const bool music = m_mixer->focus() == "music";
+    m_ctx->setContextProperty("Player", music ? m_music : m_speech);
+    m_ctx->setContextProperty("Queue", music ? m_musicQueue : m_speechQueue);
+}
+
+PlaybackQueue *AppContext::queueFor(const QString &itemId) const
+{
+    return ChannelMixer::kindOf(itemId, {}) == "music" ? m_musicQueue : m_speechQueue;
+}
+
 void AppContext::useOfflineLibrary()
 {
     m_library->setItems(m_downloads->offlineItems());
@@ -193,8 +223,9 @@ void AppContext::useOfflineLibrary()
 
 void AppContext::playItem(const QString &itemId, const QString &episodeId)
 {
-    for (PlayerEngine *e : {m_player, m_side})
+    for (PlayerEngine *e : {m_speech, m_music})
         if (e->itemId() == itemId && e->episodeId() == episodeId && e->loaded()) {
+            m_mixer->setFocus(e == m_music ? "music" : "speech");
             e->play();
             return;
         }
@@ -255,38 +286,42 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
     QVariantMap info = infoIn;
     // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
     info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
-    PlayerEngine *engine = m_mixer->route(info);
+    const bool automatic = m_autoNext == itemId + '|' + episodeId;
+    m_autoNext.clear();
+    PlayerEngine *engine = m_mixer->route(info, !automatic);
+    PlaybackQueue *queue = engine == m_music ? m_musicQueue : m_speechQueue;
+    const QVariantMap cur = queue->current();
+    const bool fromQueue = cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId;
+    // One book at a time: a different book or episode replacing the loaded one offers Undo (§2).
+    if (engine == m_speech && engine->loaded() && !fromQueue
+        && (engine->itemId() != itemId || engine->episodeId() != episodeId))
+        emit itemReplaced({{"itemId", engine->itemId()}, {"episodeId", engine->episodeId()},
+                           {"title", engine->title()}, {"position", engine->position()}});
     engine->load(info);
-    const QVariantMap cur = m_queue->current();
-    if (cur.value("itemId") == itemId && cur.value("episodeId").toString() == episodeId) {
-        m_queueEngine = engine;
+    if (fromQueue) {
         updateNextQueued();
         return;
     }
-    // Played directly while the other channel runs the queue (music under a book): leave the queue alone.
-    if (m_queueEngine && m_queueEngine != engine && m_queueEngine->loaded())
-        return;
-    m_queueEngine = engine;
-    m_queue->markPlaying(itemId, episodeId);
-    if (m_queue->current().value("itemId") != itemId) {
-        // Played directly from the library: slot it in after the current entry.
+    queue->markPlaying(itemId, episodeId);
+    if (queue->current().value("itemId") != itemId) {
+        // Played directly from the library: slot it in after the current entry of its channel's queue.
         const QVariantMap entry{{"itemId", itemId}, {"episodeId", episodeId},
                                 {"title", info.value("title")}, {"author", info.value("author")}};
-        if (m_queue->index() < 0) {
-            m_queue->add(entry);
+        if (queue->index() < 0) {
+            queue->add(entry);
         } else {
-            m_queue->playNext(entry);
-            m_queue->next(false);
+            queue->playNext(entry);
+            queue->next(false);
         }
     }
 }
 
 void AppContext::updateNextQueued()
 {
-    const bool more = m_queue->repeat() != "one"
-                      && (m_queue->index() + 1 < m_queue->entries().size() || m_queue->repeat() == "all");
-    for (PlayerEngine *e : {m_player, m_side})
-        e->setNextQueued(more && e == m_queueEngine);
+    for (auto [e, q] : {std::pair{m_speech, m_speechQueue}, std::pair{m_music, m_musicQueue}}) {
+        const bool more = q->repeat() != "one" && (q->index() + 1 < q->entries().size() || q->repeat() == "all");
+        e->setNextQueued(more);
+    }
 }
 
 void AppContext::playEntry(const QVariantMap &entry)
@@ -294,22 +329,29 @@ void AppContext::playEntry(const QVariantMap &entry)
     playItem(entry.value("itemId").toString(), entry.value("episodeId").toString());
 }
 
-void AppContext::playList(const QVariantList &entries, int start)
+void AppContext::playList(const QVariantList &entries, int start, bool shuffle)
 {
-    m_queue->setList(entries, start);
-    playEntry(m_queue->current());
+    if (entries.isEmpty())
+        return;
+    start = qBound(0, start, int(entries.size()) - 1);
+    PlaybackQueue *q = queueFor(entries.at(start).toMap().value("itemId").toString());
+    q->setShuffle(false);   // keep `start` first, then shuffle the rest around it
+    q->setList(entries, start);
+    q->setShuffle(shuffle);
+    playEntry(q->current());
 }
 
-void AppContext::playQueuePosition(int position)
+void AppContext::playQueuePosition(int position, const QString &channel)
 {
-    const QVariantMap e = m_queue->jumpTo(position);
+    const bool music = channel.isEmpty() ? m_mixer->focus() == "music" : channel == "music";
+    const QVariantMap e = (music ? m_musicQueue : m_speechQueue)->jumpTo(position);
     if (!e.isEmpty())
         playEntry(e);
 }
 
 void AppContext::nextInQueue()
 {
-    const QVariantMap e = m_queue->next(false);
+    const QVariantMap e = (m_mixer->focus() == "music" ? m_musicQueue : m_speechQueue)->next(false);
     if (!e.isEmpty())
         playEntry(e);
 }
@@ -317,14 +359,33 @@ void AppContext::nextInQueue()
 void AppContext::previousInQueue()
 {
     // Restart the current item if we're more than 5 s in, like every music player.
-    PlayerEngine *engine = m_queueEngine ? m_queueEngine : m_player;
+    PlayerEngine *engine = m_mixer->focusedEngine();
     if (engine->position() > 5) {
         engine->seek(0);
         return;
     }
-    const QVariantMap e = m_queue->previous();
+    const QVariantMap e = (engine == m_music ? m_musicQueue : m_speechQueue)->previous();
     if (!e.isEmpty())
         playEntry(e);
+}
+
+void AppContext::playNext(const QVariantMap &entry)
+{
+    queueFor(entry.value("itemId").toString())->playNext(entry);
+}
+
+void AppContext::addToQueue(const QVariantMap &entry)
+{
+    queueFor(entry.value("itemId").toString())->add(entry);
+}
+
+void AppContext::moveTaskToBack()
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (activity.isValid())
+        activity.callMethod<jboolean>("moveTaskToBack", "(Z)Z", jboolean(true));
+#endif
 }
 
 void AppContext::downloadSongs(const QVariantList &entries)
@@ -354,8 +415,8 @@ void AppContext::setTaskbarRight(bool right)
 
 void AppContext::deleteAllData()
 {
-    m_player->stop();
-    m_side->stop();
+    m_speech->stop();
+    m_music->stop();
     m_abs->forgetAll();   // needs the account list, so before the settings are cleared
     m_accountSync->forgetSecrets();
     m_profile->wipe();

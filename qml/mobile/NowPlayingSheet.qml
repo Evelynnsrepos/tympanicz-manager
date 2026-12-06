@@ -1,7 +1,8 @@
 // NowPlayingSheet: the phone's Now playing station (UI-PLAN §5, fixes P3): a full-screen sheet
 // rising from the mini player. Cover, title, author and chapter in the theme fonts, the wavy seek,
 // Lucide transport, then four round buttons (speed, sleep, mix, more) that open small sheets, and
-// the handle row that opens the lists. Swipe down or Back closes it.
+// the handle row that opens the lists. Swipe down or Back closes it. With two channels the
+// channel tabs at the top (or a sideways swipe on the cover) switch which one it shows.
 import QtQuick
 import QtQuick.Controls
 import Tympanicz
@@ -61,10 +62,11 @@ Popup {
             width: parent.width
             spacing: Theme.spacing
 
-            Item {   // collapse arrow; channel tabs join here when two channels are loaded
+            Item {   // collapse arrow, then the channel tabs while two channels are loaded
                 width: parent.width
                 height: Ui.touchMin
-                IconButton { iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
+                IconButton { id: collapse; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
+                ChannelTabs { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, parent.width - collapse.width - Theme.spacing) }
             }
             Cover {
                 id: art
@@ -79,6 +81,13 @@ Popup {
                 // Double-tap the left or right half to skip back or forward (buttons below, law N6).
                 TapHandler {
                     onDoubleTapped: (ep) => ep.position.x < art.width / 2 ? sheet.player.skipBack() : sheet.player.skipForward()
+                }
+                // Swipe sideways on the cover: show the other channel (a swap, CHANNELS.md §3).
+                DragHandler {
+                    target: null
+                    yAxis.enabled: false
+                    enabled: Mixer.both
+                    onActiveChanged: if (!active && Math.abs(translation.x) > 60) Mixer.swapFocus()
                 }
             }
             Column {
@@ -126,7 +135,7 @@ Popup {
                 RoundButton { iconName: "gauge"; label: sheet.player.rate.toFixed(2).replace(/0$/, "") + "×"; on: Math.abs(sheet.player.rate - 1) > 0.01; onClicked: speedSheet.open() }
                 RoundButton { iconName: "moon"; on: sheet.player.sleep.active; onClicked: sleepSheet.open()
                               label: !sheet.player.sleep.active ? qsTr("Sleep") : sheet.player.sleep.endOfChapter ? qsTr("Chapter") : App.formatTime(sheet.player.sleep.remaining) }
-                RoundButton { iconName: "sliders-vertical"; label: qsTr("Mix"); onClicked: mixSheet.open() }
+                RoundButton { iconName: "sliders-vertical"; label: qsTr("Mix"); on: Mixer.both; onClicked: Nav.openMixer() }
                 RoundButton { iconName: "ellipsis"; label: qsTr("More"); onClicked: moreSheet.open() }
             }
         }
@@ -156,11 +165,6 @@ Popup {
 
     TaskSheet { id: speedSheet; title: qsTr("Speed"); SpeedControl { width: parent.width; player: sheet.player } }
     TaskSheet { id: sleepSheet; title: qsTr("Sleep timer"); SleepControl { width: parent.width; player: sheet.player } }
-    TaskSheet {
-        id: mixSheet
-        title: qsTr("Volume")
-        Level { width: parent.width; label: qsTr("Volume"); from: 0; to: 1; stepSize: 0.05; value: sheet.player.volume; onMoved: (v) => sheet.player.volume = v }
-    }
     ListsSheet { id: listsSheet; player: sheet.player }
     TaskSheet {
         id: moreSheet

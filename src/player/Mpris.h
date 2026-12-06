@@ -1,5 +1,5 @@
 // Mpris: Linux desktop integration over D-Bus (org.mpris.MediaPlayer2). Gives media keys,
-// the GNOME/KDE media widgets and lock-screen controls access to PlayerEngine.
+// the GNOME/KDE media widgets and lock-screen controls access to the focused channel.
 // Only built on Linux (see CMakeLists.txt).
 #pragma once
 
@@ -8,6 +8,7 @@
 #include <QVariantMap>
 
 class PlayerEngine;
+class ChannelMixer;
 
 class MprisRoot : public QDBusAbstractAdaptor
 {
@@ -53,7 +54,7 @@ class MprisPlayer : public QDBusAbstractAdaptor
     Q_PROPERTY(bool CanControl READ yes)
 
 public:
-    MprisPlayer(QObject *parent, PlayerEngine *player);
+    MprisPlayer(QObject *parent, ChannelMixer *mixer);
     QString playbackStatus() const;
     double rate() const;
     void setRate(double r);
@@ -81,8 +82,9 @@ signals:
 
 private:
     void notify(const QStringList &props);
-    PlayerEngine *m_player;
+    PlayerEngine *player() const;   // the focused channel, looked up on every call
+    ChannelMixer *m_mixer;
 };
 
 // Registers both adaptors on the session bus. Call once after the player exists.
-void registerMpris(QObject *host, PlayerEngine *player);
+void registerMpris(QObject *host, ChannelMixer *mixer);

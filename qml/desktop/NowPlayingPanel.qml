@@ -8,7 +8,9 @@ import Tympanicz
 Item {
     id: panel
     property var player: Player
-    property var queue: Queue
+    // Each channel has its own queue; the panel shows the one of the channel it is showing.
+    readonly property string channel: player === Mixer.music ? "music" : "speech"
+    readonly property var queue: channel === "music" ? MusicQueue : SpeechQueue
     readonly property bool music: player.itemId.startsWith("nd:") || player.itemId.startsWith("yt:")
     readonly property bool chaptered: player.chapters.length > 1
     readonly property var tabs: (music ? [["lyrics", qsTr("Lyrics")]] : [])
@@ -105,7 +107,7 @@ Item {
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                onClicked: App.playQueuePosition(index)
+                onClicked: App.playQueuePosition(index, panel.channel)
                 contentItem: Row {
                     spacing: Theme.spacing * 0.6
                     Text { id: num; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + "."; color: Theme.textMuted }

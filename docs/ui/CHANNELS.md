@@ -4,7 +4,10 @@ Part of the [UI plan](../UI-PLAN.md). This covers how the app behaves when someo
 forth between an audiobook and music, or listens to both at once, on phones first and then on
 desktop. It replaces the short flow F6 in [FLOWS.md](FLOWS.md), which now points here.
 
-Status: proposal. Section 1 describes the code as it is today. Everything after it is the plan.
+Status: built on `unstable` (UI plan step 9), except: notification/lock-screen actions and the
+Android media service (§6), phone volume buttons in the Mixer (§3), the Mixer as a popover and in
+the Wide column (§4, comes with steps 5–7), "Always do this" in the toast, and the system-event
+handling in §6. Section 1 describes the code before this work.
 
 ---
 

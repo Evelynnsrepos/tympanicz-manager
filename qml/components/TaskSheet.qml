@@ -17,7 +17,10 @@ Popup {
     width: bottom ? parent.width : Math.min(parent.width - Theme.spacing * 4, 560)
     height: Math.min(parent.height * (bottom ? 0.9 : 0.85), implicitHeight)
     x: (parent.width - width) / 2
-    y: bottom ? parent.height - height : (parent.height - height) / 2
+    // The phone sheet rises by animating `rise` (0..1) rather than y, so y keeps following the
+    // height: content is laid out only once the sheet shows, after the transition has started.
+    property real rise: 1
+    y: bottom ? parent.height - height * (Motion.reduce ? 1 : rise) : (parent.height - height) / 2
     padding: Theme.spacing * 2
     topPadding: bottom ? Theme.spacing * 1.2 : Theme.spacing * 2
 
@@ -25,16 +28,15 @@ Popup {
 
     enter: Transition {
         NumberAnimation {
-            property: sheet.bottom && !Motion.reduce ? "y" : "opacity"
-            from: sheet.bottom && !Motion.reduce ? sheet.parent.height : 0
-            to: sheet.bottom && !Motion.reduce ? sheet.parent.height - sheet.height : 1
+            property: sheet.bottom && !Motion.reduce ? "rise" : "opacity"
+            from: 0; to: 1
             duration: Motion.durMedium; easing.type: Motion.ease
         }
     }
     exit: Transition {
         NumberAnimation {
-            property: sheet.bottom && !Motion.reduce ? "y" : "opacity"
-            to: sheet.bottom && !Motion.reduce ? sheet.parent.height : 0
+            property: sheet.bottom && !Motion.reduce ? "rise" : "opacity"
+            to: 0
             duration: Motion.durMedium; easing.type: Motion.easeIn
         }
     }

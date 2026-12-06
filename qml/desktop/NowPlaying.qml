@@ -1,4 +1,5 @@
-// NowPlaying: large player overlay with cover, chapter list, speed, sleep timer and volume.
+// NowPlaying: large player overlay with cover, chapter list, speed, sleep timer and volume. Shows
+// the focused channel; the channel tabs on top switch between Speech and Music.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -34,6 +35,7 @@ Popup {
                 visible: pop.compact
                 IconButton { iconName: "chevron-down"; onClicked: pop.close() }
             }
+            ChannelTabs { Layout.fillWidth: true }   // Speech / Music while both are loaded
             Cover {
                 readonly property real side: pop.compact ? Math.min(pop.availableWidth, pop.availableHeight * 0.35) : Math.min(360, pop.availableHeight * 0.55)
                 Layout.preferredWidth: side

@@ -1,7 +1,8 @@
-// Mpris implementation: maps PlayerEngine state to MPRIS properties and sends
-// PropertiesChanged signals so desktop widgets stay in sync.
+// Mpris implementation: maps the focused channel's PlayerEngine state to MPRIS properties and
+// sends PropertiesChanged signals so desktop widgets stay in sync, also when focus moves.
 #include "Mpris.h"
 
+#include "ChannelMixer.h"
 #include "PlayerEngine.h"
 
 #include <QDBusConnection>
@@ -25,61 +26,71 @@ void MprisRoot::Raise()
 
 void MprisRoot::Quit() { QGuiApplication::quit(); }
 
-MprisPlayer::MprisPlayer(QObject *parent, PlayerEngine *player) : QDBusAbstractAdaptor(parent), m_player(player)
+MprisPlayer::MprisPlayer(QObject *parent, ChannelMixer *mixer) : QDBusAbstractAdaptor(parent), m_mixer(mixer)
 {
-    connect(player, &PlayerEngine::playingChanged, this, [this] { notify({"PlaybackStatus"}); });
-    connect(player, &PlayerEngine::itemChanged, this, [this] {
-        notify({"Metadata", "CanPlay", "CanPause", "CanSeek", "CanGoNext", "CanGoPrevious"});
-    });
-    connect(player, &PlayerEngine::chapterChanged, this, [this] { notify({"Metadata"}); });
-    connect(player, &PlayerEngine::rateChanged, this, [this] { notify({"Rate"}); });
-    connect(player, &PlayerEngine::volumeChanged, this, [this] { notify({"Volume"}); });
+    // Both engines report; only the focused one is shown, so notify for either (cheap, idempotent).
+    const QStringList all{"PlaybackStatus", "Metadata", "CanPlay", "CanPause", "CanSeek", "CanGoNext",
+                          "CanGoPrevious", "Rate", "Volume"};
+    for (ChannelMixer::Channel c : {ChannelMixer::Speech, ChannelMixer::Music}) {
+        PlayerEngine *e = mixer->engine(c);
+        auto mine = [this, e](const QStringList &props) { if (e == player()) notify(props); };
+        connect(e, &PlayerEngine::playingChanged, this, [=] { mine({"PlaybackStatus"}); });
+        connect(e, &PlayerEngine::itemChanged, this, [=] {
+            mine({"Metadata", "CanPlay", "CanPause", "CanSeek", "CanGoNext", "CanGoPrevious"});
+        });
+        connect(e, &PlayerEngine::chapterChanged, this, [=] { mine({"Metadata"}); });
+        connect(e, &PlayerEngine::rateChanged, this, [=] { mine({"Rate"}); });
+        connect(e, &PlayerEngine::volumeChanged, this, [=] { mine({"Volume"}); });
+    }
+    connect(mixer, &ChannelMixer::focusChanged, this, [this, all] { notify(all); });
 }
+
+PlayerEngine *MprisPlayer::player() const { return m_mixer->focusedEngine(); }
 
 QString MprisPlayer::playbackStatus() const
 {
-    return m_player->playing() ? "Playing" : m_player->loaded() ? "Paused" : "Stopped";
+    return player()->playing() ? "Playing" : player()->loaded() ? "Paused" : "Stopped";
 }
 
-double MprisPlayer::rate() const { return m_player->rate(); }
-void MprisPlayer::setRate(double r) { m_player->setRate(r); }
-double MprisPlayer::volume() const { return m_player->volume(); }
-void MprisPlayer::setVolume(double v) { m_player->setVolume(v); }
-qlonglong MprisPlayer::position() const { return qlonglong(m_player->position() * 1e6); }
-bool MprisPlayer::loaded() const { return m_player->loaded(); }
+double MprisPlayer::rate() const { return player()->rate(); }
+void MprisPlayer::setRate(double r) { player()->setRate(r); }
+double MprisPlayer::volume() const { return player()->volume(); }
+void MprisPlayer::setVolume(double v) { player()->setVolume(v); }
+qlonglong MprisPlayer::position() const { return qlonglong(player()->position() * 1e6); }
+bool MprisPlayer::loaded() const { return player()->loaded(); }
 
 QVariantMap MprisPlayer::metadata() const
 {
-    if (!m_player->loaded())
+    if (!player()->loaded())
         return {};
-    QString id = m_player->itemId();
+    QString id = player()->itemId();
     id.replace(QRegularExpression("[^A-Za-z0-9_]"), "_");
     QVariantMap m{{"mpris:trackid", QVariant::fromValue(QDBusObjectPath("/io/github/evelynnsrepos/tympanicz/" + id))},
-                  {"mpris:length", qlonglong(m_player->duration() * 1e6)},
-                  {"xesam:title", m_player->title()},
-                  {"xesam:artist", QStringList{m_player->author()}},
-                  {"xesam:album", m_player->chapterTitle()}};
-    if (!m_player->cover().isEmpty())
-        m["mpris:artUrl"] = m_player->cover();
+                  {"mpris:length", qlonglong(player()->duration() * 1e6)},
+                  {"xesam:title", player()->title()},
+                  {"xesam:artist", QStringList{player()->author()}},
+                  {"xesam:album", player()->chapterTitle()}};
+    if (!player()->cover().isEmpty())
+        m["mpris:artUrl"] = player()->cover();
     return m;
 }
 
-void MprisPlayer::Play() { m_player->play(); }
-void MprisPlayer::Pause() { m_player->pause(); }
-void MprisPlayer::PlayPause() { m_player->toggle(); }
-void MprisPlayer::Stop() { m_player->pause(); }
-void MprisPlayer::Next() { m_player->nextChapter(); }
-void MprisPlayer::Previous() { m_player->previousChapter(); }
+void MprisPlayer::Play() { player()->play(); }
+void MprisPlayer::Pause() { player()->pause(); }
+void MprisPlayer::PlayPause() { player()->toggle(); }
+void MprisPlayer::Stop() { player()->pause(); }
+void MprisPlayer::Next() { player()->nextChapter(); }
+void MprisPlayer::Previous() { player()->previousChapter(); }
 
 void MprisPlayer::Seek(qlonglong offsetUs)
 {
-    m_player->skip(offsetUs / 1e6);
+    player()->skip(offsetUs / 1e6);
     emit Seeked(position());
 }
 
 void MprisPlayer::SetPosition(const QDBusObjectPath &, qlonglong positionUs)
 {
-    m_player->seek(positionUs / 1e6);
+    player()->seek(positionUs / 1e6);
     emit Seeked(position());
 }
 
@@ -93,10 +104,10 @@ void MprisPlayer::notify(const QStringList &props)
     QDBusConnection::sessionBus().send(msg);
 }
 
-void registerMpris(QObject *host, PlayerEngine *player)
+void registerMpris(QObject *host, ChannelMixer *mixer)
 {
     new MprisRoot(host);
-    new MprisPlayer(host, player);
+    new MprisPlayer(host, mixer);
     QDBusConnection bus = QDBusConnection::sessionBus();
     bus.registerService("org.mpris.MediaPlayer2.tympanicz");
     bus.registerObject(kPath, host);
