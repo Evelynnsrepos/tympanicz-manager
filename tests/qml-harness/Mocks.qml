@@ -1,0 +1,105 @@
+// Mocks: stand-ins for the C++ context objects, with a sample library (some titles and names
+// deliberately long, to catch spills), for the QML harness (run.py).
+import QtQuick
+
+QtObject {
+    id: m
+    property var covers: ({})
+    function item(id, title, author, prog) {
+        return { id: id, itemId: id, title: title, mediaType: "book", media: { metadata: { title: title, authorName: author } },
+                 userMediaProgress: prog > 0 ? { progress: prog } : null, reason: "Because you listened to " + author, author: author }
+    }
+    property var books: [
+        item("b1", "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", "Maximiliane Josephine von Hohenzollern-Sigmaringen", .62), item("b2", "A Field Guide to Fog", "Tobin Rask", .38),
+        item("b3", "Neon Monastery", "Kei Arada", .12), item("b4", "The Hollow Crown of Ash", "Ren Calloway", .81),
+        item("b5", "Salt and Starlight", "Mara Velde", 0), item("b6", "Harbor of Glass", "Mara Velde", 0),
+        item("b7", "Ghosts of the Copper Coast", "Kei Arada", 0), item("b8", "Embers Remember", "Ren Calloway", 0),
+        item("b9", "Signal in the Static", "Kei Arada", 0), item("b10", "The Long Way Down River", "Jonah Ferris", 0),
+        item("b11", "Midnight at the Observatory", "Odile Brenner", 0), item("b12", "Paper Lanterns", "Yuki Sato-Brandt", 0)]
+
+    property QtObject sleepObj: QtObject { property bool active: false; property bool endOfChapter: false; property int remaining: 0
+        function start(m) {} function stop() {} function startEndOfChapter() {} }
+    property QtObject speech: QtObject {
+        property bool loaded: true; property bool playing: true; property bool buffering: false
+        property string itemId: "b2"; property string title: "Supercalifragilisticexpialidociously_Unbreakable_Title_Without_Spaces_Volume_Two"; property string author: "Maximiliane Josephine von Hohenzollern-Sigmaringen und Weitere"
+        property string cover: ""; property real duration: 14 * 1950; property real position: 1950 + 754
+        property string chapterTitle: "Chapter Forty-Two: In Which Absolutely Everything Happens At Once"; property int chapterIndex: 1
+        property real chapterStart: 1950; property real chapterEnd: 3900; property real rate: 1.0; property real volume: 0.82
+        property var chapters: ["The Shoreline", "A Field Guide", "Low Visibility", "Horn at Night", "The Lighthouse Keeper",
+            "Salt in the Air", "Parting", "The Grey Weeks", "Landfall", "Afterwards", "Fog Lifts", "Harbor", "Home", "Notes"]
+            .map((t, i) => ({ title: t, start: i * 1950, end: (i + 1) * 1950 }))
+        property var trims: []; property bool cleanup: false; property int skipBackSeconds: 30; property int skipForwardSeconds: 30
+        property QtObject sleep: m.sleepObj
+        property bool songCrossfade: false
+        signal itemChanged()
+        function toggle() { playing = !playing } function play() { playing = true } function pause() { playing = false }
+        function seek(p) { position = p } function skipBack() {} function skipForward() {} function nextChapter() {}
+        function previousChapter() {} function seekChapter(i) {} function unload() {}
+    }
+    property QtObject music: QtObject { property bool loaded: false; property bool playing: false; property bool songCrossfade: false
+        property string title: ""; property real position: 0; property real duration: 1; property real volume: 1
+        property var chapters: []; property var trims: []; property QtObject sleep: m.sleepObj; property real rate: 1
+        function pause() {} function toggle() {} }
+
+    property QtObject m_App: QtObject { property bool addingAccount: false; property bool setupDone: true; property bool taskbarRight: false
+        signal itemReplaced(var previous)
+        function formatTime(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60
+            return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
+        function playItem() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
+        function parseLink() { return ({}) } function nextInQueue() {} function previousInQueue() {} function playQueuePosition() {}
+        function moveTaskToBack() {} function deleteAllData() {} function downloadSongs() {} }
+    property QtObject m_Abs: QtObject { property var accounts: []; property bool busy: false; property string error: ""
+        property var libraries: [{ id: "l1", name: "Audiobooks", mediaType: "book" }, { id: "l2", name: "Music", mediaType: "music" }, { id: "l3", name: "Podcasts", mediaType: "podcast" }]
+        property bool loggedIn: true; property bool online: true; property var playlists: []; property string serverUrl: "http://abs.home.lan"
+        property var stats: ({}); property string username: "Bartholomew-Alexander.Featherstonehaugh"
+        signal shelvesLoaded(string libraryId, var list); signal progressChanged(); signal bookmarksChanged()
+        signal collectionsLoaded(var list); signal itemLoaded(var item); signal sessionChanged()
+        function coverUrl(id) { return "" } function fetchShelves(id) { Qt.callLater(() => shelvesLoaded(id, [
+            { id: "continue", label: "Continue listening", type: "book", entities: m.books.slice(0, 4) },
+            { id: "recent", label: "Recently added", type: "book", entities: m.books.slice(6) }])) }
+        function bookmarksFor() { return [] } function playlistEntries() { return [] }
+        function fetchItem() {} function fetchStats() {} function fetchPlaylists() {} function fetchCollections() {} function login() {}
+        function logout() {} function addBookmark() {} function removeBookmark() {} function addToPlaylist() {} function createPlaylist() {}
+        function deletePlaylist() {} function removeFromPlaylist() {} function switchAccount() {} }
+    property QtObject m_Profile: QtObject { property string id: "p1"; property string name: "Evelynn"; property string status: ""; function exportData() {} }
+    property QtObject m_AccountSync: QtObject { property bool busy: false; property string lastSync: ""; property bool linked: false
+        property string server: ""; property string status: ""; property string username: ""
+        function deleteServerAccount() {} function exportServerData() {} function linkProfile() {} function signIn() {} function syncNow() {} function unlink() {} }
+    property QtObject m_Library: ListModel {
+        property int count: 12; property bool downloadedOnly: false; property string filter: ""; property string groupField: ""
+        property string groupValue: ""; property string libraryId: "l1"; property string sortBy: "title"
+        function entries() { return m.books } function groups() { return [] } function search() { return m.books }
+        function suggestions(n) { return m.books.slice(4, 4 + n) }
+        Component.onCompleted: m.books.forEach(b => append({ itemId: b.id, title: b.title, author: b.author, progress: b.userMediaProgress ? b.userMediaProgress.progress : 0,
+            cover: "", mediaType: "book", downloaded: false, duration: 36000, series: "", narrator: "" }))
+    }
+    property QtObject m_Mixer: QtObject { property bool anyPlaying: true; property bool both: false; property bool duck: true; property real duckLevel: 0.3
+        property bool ducking: false; property string focus: "speech"; property string mode: "one"; property QtObject music: m.music
+        property QtObject side: m.music; property QtObject speech: m.speech
+        signal crossStart(string started, string other, bool otherPaused, real otherPosition)
+        function playAll() {} function swapFocus() {} function toggleAll() {} function unloadAll() {} function holding() { return null } }
+    property QtObject m_Downloads: QtObject { property real activeProgress: 0; property bool autoDeleteFinished: false; property real bytesUsed: 4.2e9
+        property var downloads: []; property string error: ""; property var queue: []; property int storageLimitMb: 0
+
+        function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {} }
+    property QtObject m_Sync: QtObject { property int pendingCount: 0 }
+    property QtObject m_Tray: QtObject { property bool available: false; property bool closeToTray: false }
+    property QtObject m_Lyrics: QtObject { property var lines: []; property string status: ""; property bool synced: false; function fetch() {} function lineAt() { return -1 } }
+    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: []; property string error: ""
+        property string html: ""; property bool open: false; property real startFraction: 0; property string title: ""
+        function close() {} function goTo() {} function openItem() {} function savePosition() {} }
+    property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: ""; property var results: []; function search() {} }
+    property QtObject m_Navidrome: QtObject { property var albums: []; property bool busy: false; property string error: ""; property var playlists: []
+        property string serverUrl: ""; property bool signedIn: false; property string songsTitle: ""; property bool transcode: false; property string username: ""
+        function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function songs() { return [] } }
+    property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
+        property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property var subscriptions: []
+        function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}
+        function retry() {} function skip() {} function subscribe() {} function unsubscribe() {} }
+    property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
+        property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
+    property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: ""; property string piperModel: ""; property string piperPath: ""
+        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} }
+    property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
+    property QtObject m_Queue: QtObject { property string repeat: "off"; property bool shuffle: false; function cycleRepeat() {} }
+}

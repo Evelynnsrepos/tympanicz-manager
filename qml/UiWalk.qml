@@ -1,9 +1,13 @@
 // UiWalk: the flow walk behind `--ui-walk` (docs/UI-PLAN.md build step 11, docs/ui/FLOWS.md tests).
 // Without a server it drives the shell the way a person would, through Nav: every destination and
 // Music tab, search open and back, the Mixer, the item menu, the details sheet and back, links,
-// a toast. Each step logs "ui-walk: <step>"; a failed check logs "ui-walk FAIL"; the end logs
-// "ui-walk: done" and quits. CI runs it on both shells and fails on QML warnings or a FAIL line.
+// a toast, every Settings section, then every sheet, menu and dialog in turn. After each step
+// SpillCheck looks for anything that runs past the screen edge. With --setup-test it walks the
+// setup steps instead. Each step logs "ui-walk: <step>"; a failed check logs "ui-walk FAIL"; the
+// end logs "ui-walk: done" and quits. CI runs it on both shells, at phone, tablet and desktop
+// sizes, and fails on QML warnings or a FAIL line.
 import QtQuick
+import QtQuick.Controls
 import Tympanicz
 
 Item {
@@ -11,11 +15,38 @@ Item {
     property var mixer
     property var menu
     property int step: 0
-    readonly property var probe: ({ itemId: "li_walk", title: "Walk", author: "Tester" })
+    // Long on purpose: titles and names that do not fit must elide or wrap, never spill.
+    readonly property var probe: ({ itemId: "li_walk", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter",
+                                    author: "Maximiliane Josephine von Hohenzollern-Sigmaringen" })
+    readonly property var win: Window.window
+    readonly property bool setup: Qt.application.arguments.indexOf("--setup-test") >= 0
+    property SpillCheck spills: SpillCheck {}
 
     function check(ok, what) { if (!ok) console.warn("ui-walk FAIL:", what) }
+    function find(item, test) {
+        if (!item) return null
+        if (test(item)) return item
+        for (let i = 0; i < item.children.length; i++) { const f = find(item.children[i], test); if (f) return f }
+        return null
+    }
+    function settings(section) { const p = find(win.contentItem, i => i.objectName === "settingsPage"); check(!!p, "no settings page"); if (p) p.section = section }
+    function setupStep(n) { const p = find(win.contentItem, i => i instanceof SetupPage); check(!!p, "no setup page"); if (p) p.step = n }
+    // Every sheet, menu and dialog: open, then (next step) check and close.
+    function addPopups() {
+        const list = spills.popups(win).filter(p => !p.opened)
+        for (const p of list) {
+            const name = String(p).split("(")[0]
+            // The details sheet opens on an item id; everything else opens bare.
+            steps.push(["open " + name, () => name.startsWith("ItemDialog") ? p.open(probe.itemId) : p.open()])
+            steps.push(["close " + name, () => p.close()])
+        }
+    }
 
-    readonly property var steps: [
+    property var steps: setup ? [
+        ["setup: account", () => setupStep(0)],
+        ["setup: audiobookshelf", () => setupStep(1)],
+        ["setup: music", () => setupStep(2)],
+    ] : [
         ["home", () => Nav.go("home")],
         ["library", () => Nav.go("library")],
         ["music", () => Nav.go("music")],
@@ -35,6 +66,13 @@ Item {
         ["link to a place", () => { Library.groupField = ""; check(Nav.link("tympanicz://home"), "place link") }],
         ["bad link refused", () => check(!Nav.link("https://example.org"), "bad link accepted")],
         ["toast", () => Nav.toast("ui-walk")],
+        ["settings: account", () => { Nav.go("settings"); settings("account") }],
+        ["settings: connections", () => settings("connections")],
+        ["settings: playback", () => settings("playback")],
+        ["settings: appearance", () => settings("appearance")],
+        ["settings: about", () => settings("about")],
+        ["home again", () => Nav.go("home")],
+        ["sheets, menus and dialogs", () => addPopups()],
     ]
 
     Timer {
@@ -42,6 +80,8 @@ Item {
         repeat: true
         running: true
         onTriggered: {
+            if (walk.step > 0)
+                walk.spills.scan(walk.win, walk.steps[walk.step - 1][0])
             if (walk.step >= walk.steps.length) {
                 console.info("ui-walk: done")
                 stop()

@@ -45,12 +45,22 @@ jobs:
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --ui-test 2> qml.log || true
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --ui-test --mobile 2>> qml.log || true
           QT_QPA_PLATFORM=offscreen timeout 8 ./build/tympanicz --setup-test --mobile 2>> qml.log || true
-          # Flow walk (qml/UiWalk.qml): each shell must reach "ui-walk: done" with no FAIL line.
-          QT_QPA_PLATFORM=offscreen timeout 40 ./build/tympanicz --ui-test --ui-walk 2> walk.log || true
-          QT_QPA_PLATFORM=offscreen timeout 40 ./build/tympanicz --ui-test --ui-walk --mobile 2> walk-mobile.log || true
-          cat qml.log walk.log walk-mobile.log
-          if grep -E "\.qml:[0-9]+|ReferenceError|TypeError|is not a type|ui-walk FAIL" qml.log walk.log walk-mobile.log; then exit 1; fi
-          grep -q "ui-walk: done" walk.log && grep -q "ui-walk: done" walk-mobile.log
+          # Flow walk (qml/UiWalk.qml): each shell must reach "ui-walk: done" with no FAIL line. The walk
+          # also opens every sheet, menu and dialog, and SpillCheck fails it on anything past the screen
+          # edge: desktop, a 1080 px phone (393 pt at 2.75x) and the setup steps on that phone.
+          export QT_QPA_PLATFORM=offscreen
+          timeout 120 ./build/tympanicz --ui-test --ui-walk -qwindowgeometry 1024x700 2> walk.log || true
+          QT_SCALE_FACTOR=2.75 timeout 120 ./build/tympanicz --ui-test --ui-walk --mobile -qwindowgeometry 393x842 2> walk-mobile.log || true
+          QT_SCALE_FACTOR=2.75 timeout 60 ./build/tympanicz --setup-test --ui-walk --mobile -qwindowgeometry 393x842 2> walk-setup.log || true
+          cat qml.log walk.log walk-mobile.log walk-setup.log
+          if grep -E "\.qml:[0-9]+|ReferenceError|TypeError|is not a type|ui-walk FAIL" qml.log walk.log walk-mobile.log walk-setup.log; then exit 1; fi
+          grep -q "ui-walk: done" walk.log && grep -q "ui-walk: done" walk-mobile.log && grep -q "ui-walk: done" walk-setup.log
+      - name: Spill check with sample data (tests/qml-harness)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq xvfb libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 libxcb-image0 > /dev/null
+          pip install -q PySide6
+          tests/qml-harness/spills.sh
 
   server:
     needs: rules

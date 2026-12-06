@@ -59,7 +59,7 @@ Item {
                 id: titleCol
                 width: Math.min(implicitWidth, parent.width)
                 Heading { level: 1; text: page.title; width: Math.min(implicitWidth, page.width) }
-                Heading { level: 3; text: page.subtitle; visible: text.length > 0; bottomPadding: Theme.spacing * 0.4 }
+                Heading { level: 3; text: page.subtitle; visible: text.length > 0; bottomPadding: Theme.spacing * 0.4; width: Math.min(implicitWidth, page.width) }
             }
             LineTabs {
                 id: wideTabs
