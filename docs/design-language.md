@@ -16,8 +16,9 @@ The reference theme is **Forest** (`themes/forest.json`).
    chips and small controls use the small radius; pills are fully round (height / 2).
 2. **Flat color, few layers.** Solid fills, no drop shadows, no borders on tiles. Depth comes
    from lighter shades of the same hue, not from shadows.
-3. **Waves carry the motion.** Organic wave ribbons frame the content at the top and bottom
-   of the screen, and the progress bar is a wave. Nothing else is decorative.
+3. **Waves carry the motion.** Organic wave ribbons sit in *wave zones*: the band under the page
+   header and the strip behind the player bar or phone dock, never behind text (UI-PLAN §2, law V2).
+   The progress bar is a wave. Nothing else is decorative.
 4. **One loud color.** Mint is the working accent (buttons, active icons, progress). Pink
    (`accentAlt`) is a rare highlight: the splash mark, a "new" dot, a favourite.
 5. **Content first.** Cover art is the largest thing on any screen. Text is short, and the
@@ -110,7 +111,7 @@ Selection is always a **3 px vertical accent line** with the glow, never a fille
 
 | Token | What it turns on |
 |---|---|
-| `waves` | `WaveBackdrop`: three ribbons at the top and bottom of the window. Hidden while a background image is set. |
+| `waves` | `WaveBackdrop`: three ribbons inside a wave zone (`decor.waveZone`: header, bar, both or off). |
 | `discCover` | Mini player shows the cover as a spinning CD (`Disc`), with previous / play-pause / next. It pauses with playback. |
 | `wavyProgress` | The now-playing progress bar draws the played part as a wave. |
 | `glow` (0..1) | Accent halo on the disc, the big cover and the wave progress (`GlowEffect`). Forest uses 0.55. |
@@ -126,7 +127,7 @@ The decorations are toggles in Settings → Theme → Decorations.
   below on the left.
 - Below it, a 3-column grid of rounded-square tiles (`radiusLarge`) mixing playlists, books
   and ebooks.
-- Wave ribbons frame the grid top and bottom.
+- Wave ribbons sit in the band under the header and behind the dock, never under the grid.
 - Bottom-left is the spinning disc mini player, with previous, pause and next to its right.
 
 **Now playing.**
@@ -153,7 +154,8 @@ Done:
 - Tokens in `ThemeEngine`, the Forest theme, `WaveBackdrop`, `Disc`, rounded cover masking,
   the wavy `Seekbar`, the accent glow, the frosted Forest look, and the editor toggles.
 
+- The 3-column phone grid (`Ui.columns`, tiles from 100 px on phones).
+
 Still open:
-- The fixed 3-column phone grid.
 - The splash screen.
 - Repeat and shuffle on the now-playing screen.

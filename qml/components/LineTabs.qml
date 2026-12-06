@@ -11,6 +11,7 @@ Flickable {
     property int level: 2
     signal activated(var key)
     implicitHeight: row.implicitHeight
+    implicitWidth: row.implicitWidth
     contentWidth: row.implicitWidth
     flickableDirection: Flickable.HorizontalFlick
     boundsBehavior: Flickable.StopAtBounds
