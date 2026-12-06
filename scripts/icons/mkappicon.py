@@ -1,5 +1,7 @@
 # Renders the app icon for every platform from packaging/icon/tympanicz.svg (needs cairosvg, Pillow).
 # Run from the repo root: python3 scripts/icons/mkappicon.py [--preview out.png]
+# The SVG must open with an XML declaration and the <svg> tag: Flatpak's icon check (gdk-pixbuf)
+# does not recognize a file that starts with a comment.
 # Writes Linux SVG, Windows .ico, macOS .icns, iOS asset catalog and Android mipmaps under packaging/.
 import io, json, os, re, shutil, sys
 import cairosvg

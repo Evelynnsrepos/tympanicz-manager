@@ -1,7 +1,8 @@
-<!-- Tympanicz app icon, master source (1024 grid). Forest palette: huge outlined T cropped by the
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Tympanicz app icon, master source (1024 grid). Forest palette: huge outlined T cropped by the
      bottom edge, a wave band, and the spinning disc with its glow. scripts/icons/mkappicon.py
      renders every platform size from the "background" and "foreground" groups. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
     <radialGradient id="glow" cx="512" cy="560" r="350" gradientUnits="userSpaceOnUse">
