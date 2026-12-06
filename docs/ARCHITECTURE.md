@@ -46,7 +46,7 @@ QML:
 |---|---|
 | `qml/motion/` | Motion primitives with no app state: `Motion` (singleton: durations, curves), `Wipe`, `Grow`, `Roll`, `Swap` |
 | `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
-| `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right), now playing panel, player bar |
+| `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right) with hover peeks, the Stage (the page area plus stations: Now playing south, Search north; the page parks as a snapshot card), the player bar with the desk line, and the Wide docked column |
 | `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, home, library, downloads, settings |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |

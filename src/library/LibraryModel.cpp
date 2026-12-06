@@ -153,12 +153,8 @@ void LibraryModel::rebuild()
             continue;
         if (m_downloadedOnly && !(m_isDownloaded && m_isDownloaded(item.value("id").toString())))
             continue;
-        if (!needle.isEmpty()) {
-            const QString hay = field(item, "title") + ' ' + field(item, "author") + ' '
-                                + field(item, "series") + ' ' + field(item, "narrator");
-            if (!hay.contains(needle, Qt::CaseInsensitive))
-                continue;
-        }
+        if (!matches(item, needle))
+            continue;
         m_rows.append(item);
     }
     const QString key = m_sortBy;
@@ -249,6 +245,33 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
 QVariantMap LibraryModel::get(int row) const
 {
     return row >= 0 && row < m_rows.size() ? m_rows.at(row) : QVariantMap();
+}
+
+bool LibraryModel::matches(const QVariantMap &item, const QString &needle) const
+{
+    if (needle.isEmpty())
+        return true;
+    const QString hay = field(item, "title") + ' ' + field(item, "author") + ' '
+                        + field(item, "series") + ' ' + field(item, "narrator");
+    return hay.contains(needle, Qt::CaseInsensitive);
+}
+
+QVariantList LibraryModel::search(const QString &query, int limit) const
+{
+    QVariantList out;
+    const QString needle = query.trimmed();
+    if (needle.isEmpty())
+        return out;
+    for (const QVariant &v : m_all) {
+        const QVariantMap item = v.toMap();
+        if (!matches(item, needle))
+            continue;
+        out.append(QVariantMap{{"itemId", item.value("id")}, {"episodeId", QString()},
+                               {"title", field(item, "title")}, {"author", field(item, "author")}});
+        if (out.size() >= limit)
+            break;
+    }
+    return out;
 }
 
 QVariantList LibraryModel::entries() const

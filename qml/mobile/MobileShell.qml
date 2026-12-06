@@ -31,7 +31,12 @@ Item {
                                         [2, qsTr("Playlists"), "list-music"], [6, qsTr("YouTube"), "radio"],
                                         [4, qsTr("Settings"), "settings"]]
 
-    Connections { target: Nav; function onSearchRequested() { shell.page = 1 } }
+    readonly property var places: ({ home: 0, library: 1, playlists: 2, downloads: 3, settings: 4, stats: 5, youtube: 6, music: 7 })
+    Connections {
+        target: Nav
+        function onSearchRequested() { searchSheet.open() }
+        function onPlaceRequested(place) { shell.page = shell.places[place] ?? shell.page }
+    }
     Shortcut {
         sequence: "Back"
         onActivated: shell.page !== 0 ? shell.page = 0 : App.moveTaskToBack()
@@ -86,6 +91,29 @@ Item {
         }
     }
 
+    // Search: the station as a full-screen sheet; Back or the arrow closes it.
+    Popup {
+        id: searchSheet
+        parent: Overlay.overlay
+        width: parent.width
+        height: parent.height
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        padding: 0
+        background: Rectangle { color: Theme.background }
+        onOpened: search.focusField()
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durShort } }
+        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Motion.durShort } }
+        contentItem: Item {
+            IconButton { id: searchClose; x: Theme.spacing; y: Theme.spacing; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: searchSheet.close() }
+            SearchStation {
+                id: search
+                anchors { left: parent.left; right: parent.right; top: searchClose.bottom; bottom: parent.bottom }
+                onDone: searchSheet.close()
+            }
+        }
+    }
     MoreSheet { id: moreSheet; objectName: "moreSheet"; entries: shell.moreEntries; onActivated: (key) => shell.page = key }
     ItemDialog { id: itemDialog }
     ReaderView {}

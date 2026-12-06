@@ -10,7 +10,7 @@ Item {
     property var entries: []          // [[key, label, icon], ...]
     property var current
     signal activated(var key)
-    readonly property bool waves: Theme.waves && (Theme.waveZone === "player" || Theme.waveZone === "both")
+    readonly property bool waves: Theme.waves && (Theme.waveZone === "bar" || Theme.waveZone === "both")
     implicitHeight: Ui.touchMin + Theme.fontSize * 1.3 + Theme.spacing + (waves ? band.height : 0)
 
     WaveBackdrop {

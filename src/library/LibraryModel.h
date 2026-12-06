@@ -57,6 +57,9 @@ public:
     Q_INVOKABLE QVariantMap get(int row) const;
     // Visible rows as queue entries [{itemId, episodeId, title, author}], for "play all".
     Q_INVOKABLE QVariantList entries() const;
+    // Search station: up to `limit` items of the open library matching title, author, series or
+    // narrator, whatever the page's filter. [{itemId, episodeId, title, author}]
+    Q_INVOKABLE QVariantList search(const QString &query, int limit = 50) const;
     // Local suggestions from your listening: unstarted items sharing series, author, narrator or
     // genre with what you listened to recently. [{itemId, title, author, reason}] (Suggestions.cpp)
     Q_INVOKABLE QVariantList suggestions(int limit = 12) const;
@@ -74,6 +77,7 @@ public slots:
 
 private:
     void rebuild();
+    bool matches(const QVariantMap &item, const QString &needle) const;
     QString field(const QVariantMap &item, const char *key) const;
 
     AbsClient *m_abs;
