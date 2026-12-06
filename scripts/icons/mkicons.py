@@ -7,7 +7,15 @@ def num(e,k): return float(e.get(k,0))
 def f(x): return ('%g'%x)
 def conv(e):
     t=e.tag.split('}')[-1]
-    if t=='path': return e.get('d')
+    if t=='path':
+        # A path's leading "m" is absolute, but once paths are joined it would be read relative to
+        # the previous one: make it "M", and keep the coordinates after it as relative line-tos.
+        d=e.get('d').strip()
+        m=re.match(r'm\s*(-?[\d.]+)[\s,]*(-?[\d.]+)\s*(.*)$',d,re.S)
+        if m:
+            rest=m.group(3)
+            d=f"M{m.group(1)} {m.group(2)}"+((' l'+rest) if re.match(r'[-\d.]',rest) else (' '+rest if rest else ''))
+        return d
     if t=='circle':
         cx,cy,r=num(e,'cx'),num(e,'cy'),num(e,'r')
         return f"M{f(cx-r)} {f(cy)}a{f(r)} {f(r)} 0 1 0 {f(2*r)} 0a{f(r)} {f(r)} 0 1 0 {f(-2*r)} 0"

@@ -1,0 +1,191 @@
+// NowPlayingSheet: the phone's Now playing station (UI-PLAN §5, fixes P3): a full-screen sheet
+// rising from the mini player. Cover, title, author and chapter in the theme fonts, the wavy seek,
+// Lucide transport, then four round buttons (speed, sleep, mix, more) that open small sheets, and
+// the handle row that opens the lists. Swipe down or Back closes it.
+import QtQuick
+import QtQuick.Controls
+import Tympanicz
+
+Popup {
+    id: sheet
+    property var player: Player
+    signal openDetails(string itemId)
+    readonly property bool chaptered: player.chapters.length > 1
+    readonly property real side: Math.min(width - Ui.margin * 2, height * 0.4)
+
+    parent: Overlay.overlay
+    width: parent.width
+    height: parent.height
+    modal: true
+    focus: true
+    closePolicy: Popup.CloseOnEscape
+    padding: Ui.margin
+    topPadding: Theme.spacing
+    enter: Transition {
+        NumberAnimation { property: Motion.reduce ? "opacity" : "y"; from: Motion.reduce ? 0 : sheet.parent.height; to: Motion.reduce ? 1 : 0
+                          duration: Motion.durMedium; easing.type: Motion.ease }
+    }
+    exit: Transition {
+        NumberAnimation { property: Motion.reduce ? "opacity" : "y"; to: Motion.reduce ? 0 : sheet.parent.height
+                          duration: Motion.durMedium; easing.type: Motion.easeIn }
+    }
+    background: Rectangle {
+        color: Theme.background
+        clip: true
+        StationTitle { text: qsTr("Now playing"); sizeFactor: 0.6 }
+    }
+
+    component RoundButton: Column {
+        id: rb
+        property string iconName
+        property string label
+        property bool on: false
+        signal clicked()
+        spacing: Theme.spacing * 0.3
+        IconButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            implicitWidth: Ui.touchMin + 8
+            iconName: rb.iconName
+            toggle: rb.on
+            tip: rb.label
+            Accessible.name: rb.label
+            onClicked: rb.clicked()
+            background: Rectangle { radius: width / 2; color: Theme.surfaceAlt; border.color: rb.on ? Theme.accent : Theme.border }
+        }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.label; color: rb.on ? Theme.accent : Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
+    }
+
+    contentItem: Item {
+        Column {
+            id: col
+            width: parent.width
+            spacing: Theme.spacing
+
+            Item {   // collapse arrow; channel tabs join here when two channels are loaded
+                width: parent.width
+                height: Ui.touchMin
+                IconButton { iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
+            }
+            Cover {
+                id: art
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: sheet.side
+                height: sheet.side
+                radius: Theme.radiusLarge
+                layer.enabled: Theme.glow > 0
+                layer.effect: GlowEffect {}
+                source: sheet.player.cover
+                fallbackText: sheet.player.title
+                // Double-tap the left or right half to skip back or forward (buttons below, law N6).
+                TapHandler {
+                    onDoubleTapped: (ep) => ep.position.x < art.width / 2 ? sheet.player.skipBack() : sheet.player.skipForward()
+                }
+            }
+            Column {
+                width: parent.width
+                Swap {
+                    width: parent.width
+                    height: Theme.fontSize * 2.4
+                    text: sheet.player.title
+                    font: Qt.font({ family: Theme.displayFamily, pixelSize: Theme.fontSize * 2.2, capitalization: Font.AllUppercase, letterSpacing: 1.5 })
+                }
+                Text { width: parent.width; text: sheet.player.author; color: Theme.textMuted; elide: Text.ElideRight }
+                Swap { width: parent.width; height: Theme.fontSize * 1.4; text: sheet.player.chapterTitle; color: Theme.accent; visible: text.length > 0 }
+            }
+            Seekbar {
+                id: seek
+                width: parent.width
+                wavy: true
+                from: sheet.chaptered ? sheet.player.chapterStart : 0
+                to: sheet.chaptered ? Math.max(sheet.player.chapterStart + 1, sheet.player.chapterEnd) : Math.max(1, sheet.player.duration)
+                value: pressed ? value : sheet.player.position
+                onMoved: sheet.player.seek(value)
+                Accessible.name: qsTr("Position")
+            }
+            Item {
+                width: parent.width
+                height: posText.implicitHeight
+                Text { id: posText; text: App.formatTime(seek.value - seek.from); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
+                Text { anchors.right: parent.right; text: "-" + App.formatTime((seek.to - seek.value) / sheet.player.rate); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.spacing
+                IconButton { iconName: "skip-back"; tip: sheet.chaptered ? qsTr("Previous chapter") : qsTr("Previous"); Accessible.name: tip
+                             onClicked: sheet.chaptered ? sheet.player.previousChapter() : App.previousInQueue() }
+                IconButton { iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(sheet.player.skipBackSeconds); Accessible.name: tip; onClicked: sheet.player.skipBack() }
+                IconButton { big: true; implicitWidth: 64; iconSize: 26; iconName: sheet.player.playing ? "pause" : "play"
+                             tip: sheet.player.playing ? qsTr("Pause") : qsTr("Play"); Accessible.name: tip; onClicked: sheet.player.toggle() }
+                IconButton { iconName: "rotate-cw"; tip: qsTr("Forward %1 s").arg(sheet.player.skipForwardSeconds); Accessible.name: tip; onClicked: sheet.player.skipForward() }
+                IconButton { iconName: "skip-forward"; tip: sheet.chaptered ? qsTr("Next chapter") : qsTr("Next"); Accessible.name: tip
+                             onClicked: sheet.chaptered ? sheet.player.nextChapter() : App.nextInQueue() }
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.spacing * 2.5
+                RoundButton { iconName: "gauge"; label: sheet.player.rate.toFixed(2).replace(/0$/, "") + "×"; on: Math.abs(sheet.player.rate - 1) > 0.01; onClicked: speedSheet.open() }
+                RoundButton { iconName: "moon"; on: sheet.player.sleep.active; onClicked: sleepSheet.open()
+                              label: !sheet.player.sleep.active ? qsTr("Sleep") : sheet.player.sleep.endOfChapter ? qsTr("Chapter") : App.formatTime(sheet.player.sleep.remaining) }
+                RoundButton { iconName: "sliders-vertical"; label: qsTr("Mix"); onClicked: mixSheet.open() }
+                RoundButton { iconName: "ellipsis"; label: qsTr("More"); onClicked: moreSheet.open() }
+            }
+        }
+
+        // Handle row: opens the lists (tap, or swipe up on it; never from the screen edge).
+        Item {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Ui.touchMin
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 4; radius: 2; color: Theme.border }
+            Heading {
+                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                level: 3
+                text: (sheet.player.itemId.startsWith("nd:") || sheet.player.itemId.startsWith("yt:")) ? qsTr("Lyrics · Up next") : qsTr("Chapters · Up next · Bookmarks")
+            }
+            TapHandler { onTapped: listsSheet.open() }
+            DragHandler { target: null; xAxis.enabled: false; onActiveChanged: if (!active && translation.y < -40) listsSheet.open() }
+        }
+
+        // Swipe down on the upper half closes the station.
+        DragHandler {
+            target: null
+            xAxis.enabled: false
+            enabled: !seek.pressed
+            onActiveChanged: if (!active && translation.y > 100) sheet.close()
+        }
+    }
+
+    TaskSheet { id: speedSheet; title: qsTr("Speed"); SpeedControl { width: parent.width; player: sheet.player } }
+    TaskSheet { id: sleepSheet; title: qsTr("Sleep timer"); SleepControl { width: parent.width; player: sheet.player } }
+    TaskSheet {
+        id: mixSheet
+        title: qsTr("Volume")
+        Level { width: parent.width; label: qsTr("Volume"); from: 0; to: 1; stepSize: 0.05; value: sheet.player.volume; onMoved: (v) => sheet.player.volume = v }
+    }
+    ListsSheet { id: listsSheet; player: sheet.player }
+    TaskSheet {
+        id: moreSheet
+        title: sheet.player.title
+        Column {
+            width: parent.width
+            component Action: ItemDelegate {
+                property string iconName
+                width: parent.width
+                height: Ui.touchMin + 4
+                contentItem: Row {
+                    spacing: Theme.spacing
+                    Icon { anchors.verticalCenter: parent.verticalCenter; name: parent.parent.iconName; color: Theme.accent }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.text; color: Theme.text }
+                }
+                background: Rectangle { radius: Theme.radiusSmall; color: parent.down ? Theme.surfaceAlt : "transparent" }
+            }
+            Action {
+                iconName: "bookmark-plus"; text: qsTr("Add bookmark"); visible: Abs.online && !sheet.player.itemId.startsWith("nd:") && !sheet.player.itemId.startsWith("yt:")
+                onClicked: { Abs.addBookmark(sheet.player.itemId, sheet.player.position, (sheet.player.chapterTitle || sheet.player.title) + " @ " + App.formatTime(sheet.player.position)); moreSheet.close() }
+            }
+            Action { iconName: "scissors"; text: qsTr("Edit trims"); onClicked: { moreSheet.close(); listsSheet.openOn("trims") } }
+            Action { iconName: "info"; text: qsTr("Details"); visible: !sheet.player.itemId.startsWith("nd:") && !sheet.player.itemId.startsWith("yt:")
+                     onClicked: { moreSheet.close(); sheet.close(); sheet.openDetails(sheet.player.itemId) } }
+            Action { iconName: "square"; text: qsTr("Stop"); onClicked: { moreSheet.close(); sheet.close(); sheet.player.unload() } }
+        }
+    }
+}
