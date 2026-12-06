@@ -150,6 +150,7 @@ PageScaffold {
             title: modelData.name
             author: qsTr("%n item(s)", "", modelData.count)
             cover: Abs.coverUrl(modelData.itemId)
+            menu: false
             onClicked: Library.groupValue = modelData.name
             onPlayClicked: Library.groupValue = modelData.name
         }
@@ -207,5 +208,18 @@ PageScaffold {
                 onClicked: Library.downloadedOnly = !Library.downloadedOnly
             }
         }
+    }
+
+    // The five states (law FB1, INPUT.md §6) for the item grid.
+    StateView {
+        readonly property bool filtered: page.search.length > 0 || Library.downloadedOnly
+        anchors { fill: parent; topMargin: page.headerHeight }
+        mode: page.grouping || page.lists || Library.count > 0 ? ""
+            : Abs.busy && Abs.online ? "loading"
+            : filtered ? "empty" : !Abs.online ? "offline" : "empty"
+        text: filtered ? qsTr("Nothing matches.") : !Abs.online ? qsTr("Nothing from this library is downloaded yet.")
+            : qsTr("Nothing in this library yet.")
+        actionText: filtered ? qsTr("Clear filters") : ""
+        onActed: { page.search = ""; Library.downloadedOnly = false }
     }
 }

@@ -79,8 +79,14 @@ ApplicationWindow {
         title: qsTr("Mixer")
         MixerPanel { width: parent.width; onSwapped: mixerSheet.close() }
     }
-    Connections { target: Nav; function onMixerRequested() { mixerSheet.open() } }
+    Connections {
+        target: Nav
+        function onMixerRequested() { mixerSheet.open() }
+        function onMenuRequested(item) { itemMenu.show(item) }
+    }
     Toast { parent: Overlay.overlay }
+    Banner { parent: Overlay.overlay }
+    ContextMenu { id: itemMenu; objectName: "itemMenu" }
 
     // First time the other channel starts this session: say what happened, offer the other mode.
     Connections {

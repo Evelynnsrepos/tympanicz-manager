@@ -68,6 +68,8 @@ PageScaffold {
                     cover: Abs.coverUrl(itemId)
                     progress: !sug && modelData.userMediaProgress ? modelData.userMediaProgress.progress : 0
                     downloaded: Downloads.isDownloaded(itemId, ep ? ep.id : "")
+                    episodeId: ep ? ep.id : ""
+                    person: sug ? "" : (modelData.media.metadata.authorName || "")
                     onClicked: home.openItem(itemId)
                     onPlayClicked: App.playItem(itemId, ep ? ep.id : "")
                 }
@@ -76,10 +78,15 @@ PageScaffold {
         ScrollBar.vertical: ScrollBar {}
     }
 
-    Text {
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: home.headerHeight + Theme.spacing * 4 }
-        visible: list.count === 0
-        text: Abs.online ? qsTr("Nothing here yet – pick a library in Library.") : qsTr("Offline. Your downloads are in Downloads.")
-        color: Theme.textMuted
+    // The five states (law FB1, INPUT.md §6).
+    StateView {
+        readonly property bool noServer: Abs.serverUrl.length === 0
+        anchors { fill: parent; topMargin: home.headerHeight }
+        mode: list.count > 0 ? "" : !noServer && !Abs.online ? "offline" : Abs.busy ? "loading" : "empty"
+        text: mode === "offline" ? qsTr("Offline. Your downloads are in Downloads.")
+            : noServer ? qsTr("Connect a server to see what to play next.")
+            : qsTr("Nothing here yet. Pick a library in Library.")
+        actionText: mode === "offline" ? qsTr("Open Downloads") : noServer ? qsTr("Connect a server") : qsTr("Open Library")
+        onActed: Nav.go(mode === "offline" ? "downloads" : noServer ? "settings" : "library")
     }
 }

@@ -38,14 +38,14 @@ Arrows point down only. A lower module never includes a higher one.
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position | step 4 |
-| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray) | step 1 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 
 QML:
 
 | Folder | Contents |
 |---|---|
 | `qml/motion/` | Motion primitives with no app state: `Motion` (singleton: durations, curves), `Wipe`, `Grow`, `Roll`, `Swap` |
-| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
+| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel); `Nav` (requests, links, toasts, the item menu), `ContextMenu`, `StateView` (loading/empty/offline/error, law FB1), `Banner`, `Toast` |
 | `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right) with hover peeks, the Stage (the page area plus stations: Now playing south, Search north; the page parks as a snapshot card), the player bar with the desk line, and the Wide docked column |
 | `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, YouTube, Get music tabs), Downloads, Stats, Settings |

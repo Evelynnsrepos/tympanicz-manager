@@ -1,6 +1,7 @@
 // DesktopShell: vertical taskbar (left or right), then the Stage (the page stack at home, Now
 // playing as its south station) with the side channel strip and the player bar under it.
 import QtQuick
+import QtCore
 import QtQuick.Controls
 import QtQuick.Layouts
 import Tympanicz
@@ -9,6 +10,10 @@ Item {
     id: shell
     objectName: "shell"
     property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 5 stats, 7 music (4 and 6 are free)
+    // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
+    Settings { id: navState; category: "nav-desktop"; property int page: 0 }
+    Component.onCompleted: if (Qt.application.arguments.indexOf("--ui-test") < 0) page = navState.page
+    onPageChanged: navState.page = page
 
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { stage.go("south") }
@@ -16,6 +21,7 @@ Item {
     Connections {
         target: Nav
         function onSearchRequested() { stage.go("north") }
+        function onItemRequested(id) { shell.openItem(id) }
         function onPlaceRequested(place) {
             stage.back()
             shell.page = shell.places[place] ?? shell.page
@@ -101,22 +107,6 @@ Item {
             radius: Theme.radiusLarge
             color: Theme.surface
             NowPlayingPanel { anchors.fill: parent; anchors.margins: Theme.spacing * 1.5 }
-        }
-    }
-
-    Rectangle {
-        anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: Theme.spacing }
-        visible: !Abs.online || Downloads.error.length > 0
-        color: Theme.surface
-        border.color: Theme.border
-        radius: Theme.radiusSmall
-        width: banner.implicitWidth + Theme.spacing * 3
-        height: banner.implicitHeight + Theme.spacing * 1.5
-        Text {
-            id: banner
-            anchors.centerIn: parent
-            color: Theme.text
-            text: !Abs.online ? qsTr("Offline – showing downloads. Progress will sync later.") : Downloads.error
         }
     }
 

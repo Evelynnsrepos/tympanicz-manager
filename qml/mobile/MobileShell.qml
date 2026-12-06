@@ -4,6 +4,7 @@
 // Full-screen Now playing, item details and the reader open over it. Android Back steps back to
 // Home, then sends the app to the background so playback keeps going.
 import QtQuick
+import QtCore
 import QtQuick.Controls
 import QtQuick.Layouts
 import Tympanicz
@@ -14,6 +15,10 @@ Item {
     // index into the page stack below: 0 home, 1 library, 3 downloads, 4 settings, 5 stats,
     // 7 music (2 and 6 are free)
     property int page: 0
+    // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
+    Settings { id: navState; category: "nav-mobile"; property int page: 0 }
+    Component.onCompleted: if (Qt.application.arguments.indexOf("--ui-test") < 0) page = navState.page
+    onPageChanged: navState.page = page
     readonly property bool compact: Ui.windowClass === "compact"
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { nowPlaying.open() }
@@ -33,6 +38,7 @@ Item {
     Connections {
         target: Nav
         function onSearchRequested() { searchSheet.open() }
+        function onItemRequested(id) { shell.openItem(id) }
         function onPlaceRequested(place) {
             shell.page = shell.places[place] ?? shell.page
             if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
