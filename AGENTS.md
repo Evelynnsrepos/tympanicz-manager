@@ -33,6 +33,18 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
    user intent; C++ owns state, network, storage and playback.
 6. **Themes are data.** Colors, radii, blur, fonts and spacing come from the
    theme engine. Never hardcode a color or size in QML.
+7. **Motion goes through `Motion`.** Every duration is `Motion.durShort` / `durMedium` / `durLong`
+   or `Motion.ms(n)` (scaled by the theme), curves are `Motion.ease` / `easeIn` / `sweep`, and
+   anything that moves honours `Motion.reduce`. Reusable effects live in `qml/motion/`.
+8. **UI laws.** Screens follow [docs/ui/LAWS.md](docs/ui/LAWS.md); `scripts/check-rules.sh` checks
+   the ones a grep can.
+
+## QML notes
+
+- **Hover**: use `HoverHandler` for hover state and a plain `MouseArea` (without `hoverEnabled`)
+  or `TapHandler` for clicks. A hover-enabled `MouseArea` under a `HoverHandler` loses hover in Qt 6.
+- A file only sees the QML types in its own folder. Anything from another `qml/` folder (or the
+  `Motion` singleton) needs `import Tympanicz`.
 
 ## Branches
 

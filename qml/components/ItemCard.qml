@@ -29,7 +29,7 @@ Item {
             source: card.cover
             fallbackText: card.title
             scale: mouse.containsMouse ? 1.03 : 1
-            Behavior on scale { NumberAnimation { duration: 120 } }
+            Behavior on scale { NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
 
             // Progress: a pill inset from the rounded corners so it never spills past them.
             Rectangle {

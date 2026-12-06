@@ -44,6 +44,7 @@ QML:
 
 | Folder | Contents |
 |---|---|
+| `qml/motion/` | Motion primitives with no app state: `Motion` (singleton: durations, curves), `Wipe`, `Grow`, `Roll`, `Swap` |
 | `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel) |
 | `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right), now playing panel, player bar |
 | `qml/mobile/` | Mobile shell: tall top navigation, full-screen player, swipe gestures |
@@ -98,8 +99,17 @@ effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow
          waves, discCover, wavyProgress, glow (0..1),
 shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
-font: family, display (titles and taskbar; defaults to family), size
+font: family, display (titles and taskbar; defaults to family), size,
+motion: scale (0.25..2), reduce (bool), short (120), medium (240), long (420)   // ms, before scale
+decor: waveZone (header|bar|both|off, default both), stationTitles (bool), peeks (bool),
+type: preset (tall|round)   // tall = bundled League Gothic + Sofia, round = the system face
 ```
+
+QML reads motion through the `Motion` singleton (`qml/motion/Motion.qml`): `durShort`, `durMedium`,
+`durLong` (each `Theme.ms()` of the token), the curves `ease`, `easeIn`, `sweep`, and `reduce`.
+`Theme.reduceMotion` is the app setting `ui/reduceMotion` (system|on|off) when it is not "system",
+else the theme's `motion.reduce` or the platform setting (GNOME `enable-animations`, Windows client-area
+animation; macOS and Android are not read yet).
 
 Bundled fonts (SIL OFL, `fonts/`): Sofia Sans Extra Condensed and League Gothic Condensed, registered in `main.cpp` so every
 platform has them. App preference outside themes: `ui/taskbarRight` (QSettings, `App.taskbarRight`).

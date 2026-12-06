@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Enforces AGENTS.md rules: source files (C++, QML, JS, Python, ...) <= 660 lines (600 +10%) and a header comment on line 1.
+# Enforces AGENTS.md rules: source files (C++, QML, JS, Python, ...) <= 660 lines (600 +10%) and a header comment on line 1,
+# plus the UI laws that a grep can check (docs/ui/LAWS.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
@@ -13,4 +14,6 @@ while IFS= read -r f; do
     *) echo "MISSING HEADER: $f"; fail=1 ;;
   esac
 done < <(git ls-files -co --exclude-standard -- '*.cpp' '*.h' '*.qml' '*.js' '*.sh' 'CMakeLists.txt' '*.cmake' '*.yml' '*.py' 'Dockerfile' | grep -v '^\.github/')
+# Law M1: every QML duration goes through Theme.ms() / Motion (no bare numbers).
+if grep -rnE "duration: *[0-9]" qml; then echo "BARE DURATION in QML (use Motion.durShort/durMedium/durLong or Motion.ms())"; fail=1; fi
 exit $fail

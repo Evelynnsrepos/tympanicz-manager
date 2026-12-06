@@ -1,7 +1,7 @@
 // ThemeEngine: loads a theme JSON file and exposes its tokens (colors, effects, background
-// image, shape, spacing, font) to QML. Supports live editing (setToken), colors generated
-// from the background image, accent from cover art, following the system Qt/GTK palette,
-// and saving/importing/exporting theme files.
+// image, shape, spacing, font, motion, decor, type) to QML. Supports live editing (setToken),
+// colors generated from the background image, accent from cover art, following the system
+// Qt/GTK palette and reduced-motion setting, and saving/importing/exporting theme files.
 #pragma once
 
 #include <QColor>
@@ -55,6 +55,20 @@ class ThemeEngine : public QObject
     Q_PROPERTY(QString displayFamily READ displayFamily NOTIFY changed)   // headings, taskbar; falls back to fontFamily
     Q_PROPERTY(int fontSize READ fontSize NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)   // last image/save message
+    // Motion (docs/UI-PLAN.md §7): durations in ms before scaling; QML goes through ms() / Motion.qml.
+    Q_PROPERTY(qreal motionScale READ motionScale NOTIFY changed)   // 0.25..2
+    Q_PROPERTY(int motionShort READ motionShort NOTIFY changed)
+    Q_PROPERTY(int motionMedium READ motionMedium NOTIFY changed)
+    Q_PROPERTY(int motionLong READ motionLong NOTIFY changed)
+    // Effective reduced motion: the app setting if set, else the theme token or the OS setting.
+    Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY changed)
+    // App setting (QSettings ui/reduceMotion, not part of the theme): "system", "on" or "off".
+    Q_PROPERTY(QString reduceMotionSetting READ reduceMotionSetting WRITE setReduceMotionSetting NOTIFY changed)
+    // Decoration: where waves draw (header|bar|both|off), station titles, taskbar peeks.
+    Q_PROPERTY(QString waveZone READ waveZone NOTIFY changed)
+    Q_PROPERTY(bool stationTitles READ stationTitles NOTIFY changed)
+    Q_PROPERTY(bool peeks READ peeks NOTIFY changed)
+    Q_PROPERTY(QString typePreset READ typePreset NOTIFY changed)   // tall | round
 
 public:
     explicit ThemeEngine(QObject *parent = nullptr);
@@ -68,6 +82,10 @@ public:
     Q_INVOKABLE bool saveAs(const QString &name);
     Q_INVOKABLE bool importTheme(const QString &fileUrl);
     Q_INVOKABLE bool exportTheme(const QString &fileUrl) const;
+    // A duration scaled by motion.scale. Every QML duration goes through this (law M1).
+    Q_INVOKABLE int ms(int v) const { return qRound(v * motionScale()); }
+    // Quick look type preset: "tall" (League Gothic + Sofia, bundled) or "round" (the system face).
+    Q_INVOKABLE void setTypePreset(const QString &preset);
     // Accent taken from the current cover art when the theme enables "accentFromCover".
     void setCoverImage(const QString &coverUrl);
 
@@ -109,6 +127,19 @@ public:
     QString displayFamily() const;
     int fontSize() const;
     QString status() const { return m_status; }
+    qreal motionScale() const;
+    int motionShort() const;
+    int motionMedium() const;
+    int motionLong() const;
+    bool reduceMotion() const;
+    QString reduceMotionSetting() const;
+    void setReduceMotionSetting(const QString &value);
+    QString waveZone() const;
+    bool stationTitles() const;
+    bool peeks() const;
+    QString typePreset() const;
+    // Platform "reduce motion / no animations" where it is cheap to read. Pure lookup, cached.
+    static bool systemReducedMotion();
 
 signals:
     void changed();

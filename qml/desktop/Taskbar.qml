@@ -37,7 +37,7 @@ Rectangle {
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 2
                 font.pixelSize: Theme.fontSize * 0.95
-                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on color { ColorAnimation { duration: Motion.durShort } }
             }
         }
         background: Rectangle {
@@ -45,7 +45,7 @@ Rectangle {
             radius: Theme.radiusSmall
             color: entry.selected ? Theme.accent : Theme.surfaceAlt
             opacity: entry.selected ? 0.1 : entry.hovered ? 0.8 : 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: Motion.durShort } }
         }
     }
 
@@ -142,8 +142,8 @@ Rectangle {
         color: Theme.accent
         layer.enabled: Theme.glow > 0
         layer.effect: GlowEffect {}
-        Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
+        Behavior on height { NumberAnimation { duration: Motion.durMedium; easing.type: Motion.ease } }
     }
 
     TapHandler {
