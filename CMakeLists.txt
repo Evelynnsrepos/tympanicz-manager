@@ -69,6 +69,10 @@ qt_add_qml_module(tympanicz
         qml/components/Chip.qml
         qml/components/PageScaffold.qml
         qml/components/TaskSheet.qml
+        qml/components/Level.qml
+        qml/components/StationTitle.qml
+        qml/components/SpeedControl.qml
+        qml/components/SleepControl.qml
         qml/pages/LoginPage.qml
         qml/pages/SetupPage.qml
         qml/pages/HomePage.qml
@@ -90,10 +94,14 @@ qt_add_qml_module(tympanicz
         qml/components/LineTabs.qml
         qml/desktop/PlayerBar.qml
         qml/desktop/NowPlaying.qml
+        qml/desktop/NowPlayingPanel.qml
+        qml/desktop/LyricsView.qml
         qml/desktop/ItemDialog.qml
         qml/desktop/TrimEditor.qml
         qml/mobile/MobileShell.qml
         qml/mobile/MiniPlayer.qml
+        qml/mobile/NowPlayingSheet.qml
+        qml/mobile/ListsSheet.qml
     RESOURCES
         themes/default-dark.json
         themes/default-light.json

@@ -10,6 +10,7 @@ Item {
     objectName: "shell"
     property int page: 0   // index into the page stack below
     function openItem(itemId) { itemDialog.open(itemId) }
+    function openNowPlaying() { nowPlaying.open() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -52,5 +53,5 @@ Item {
 
     ItemDialog { id: itemDialog }
     ReaderView {}
-    NowPlaying { id: nowPlaying; compact: true }
+    NowPlayingSheet { id: nowPlaying; onOpenDetails: (id) => shell.openItem(id) }
 }
