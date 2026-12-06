@@ -69,6 +69,8 @@ class ThemeEngine : public QObject
     Q_PROPERTY(bool stationTitles READ stationTitles NOTIFY changed)
     Q_PROPERTY(bool peeks READ peeks NOTIFY changed)
     Q_PROPERTY(QString typePreset READ typePreset NOTIFY changed)   // tall | round
+    // Settings › Appearance › Quick look: five accents, each [accent, text on accent].
+    Q_PROPERTY(QVariantList accentPresets READ accentPresets CONSTANT)
 
 public:
     explicit ThemeEngine(QObject *parent = nullptr);
@@ -138,6 +140,7 @@ public:
     bool stationTitles() const;
     bool peeks() const;
     QString typePreset() const;
+    QVariantList accentPresets() const;
     // Platform "reduce motion / no animations" where it is cheap to read. Pure lookup, cached.
     static bool systemReducedMotion();
 

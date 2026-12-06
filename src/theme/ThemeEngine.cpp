@@ -337,6 +337,13 @@ QString ThemeEngine::waveZone() const
 bool ThemeEngine::stationTitles() const { return section("decor").value("stationTitles").toBool(true); }
 bool ThemeEngine::peeks() const { return section("decor").value("peeks").toBool(true); }
 
+QVariantList ThemeEngine::accentPresets() const
+{
+    // Mint, sky, lilac, coral, amber: all light enough for dark text on them.
+    return {QStringList{"#a7f3c9", "#15131b"}, QStringList{"#8fd3ff", "#15131b"}, QStringList{"#c9a7ff", "#15131b"},
+            QStringList{"#ff9a8b", "#15131b"}, QStringList{"#ffd27a", "#15131b"}};
+}
+
 QString ThemeEngine::typePreset() const
 {
     const QString p = section("type").value("preset").toString();

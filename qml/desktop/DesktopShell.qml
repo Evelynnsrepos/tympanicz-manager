@@ -8,15 +8,19 @@ import Tympanicz
 Item {
     id: shell
     objectName: "shell"
-    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 4 playlists, 5 stats, 6 youtube, 7 music
+    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 5 stats, 7 music (4 and 6 are free)
 
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { stage.go("south") }
-    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, playlists: 4, stats: 5, youtube: 6, music: 7 })
+    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, playlists: 1, stats: 5, youtube: 7, music: 7 })
     Connections {
         target: Nav
         function onSearchRequested() { stage.go("north") }
-        function onPlaceRequested(place) { stage.back(); shell.page = shell.places[place] ?? shell.page }
+        function onPlaceRequested(place) {
+            stage.back()
+            shell.page = shell.places[place] ?? shell.page
+            if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
+        }
     }
 
     RowLayout {
@@ -59,10 +63,10 @@ Item {
                     LibraryPage { onOpenItem: (id) => shell.openItem(id) }
                     DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
                     SettingsPage {}
-                    PlaylistsPage { onOpenItem: (id) => shell.openItem(id) }
+                    Item {}   // 4: was Playlists, now in Library
                     StatsPage {}
-                    YouTubePage {}
-                    MusicPage {}
+                    Item {}   // 6: was YouTube, now a Music tab
+                    MusicPage { id: musicPage }
                 }
             }
 
