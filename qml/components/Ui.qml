@@ -16,6 +16,9 @@ QtObject {
     readonly property real gutter: Theme.spacing
     readonly property real margin: Theme.spacing * (windowClass === "compact" ? 1.5 : 2)
     readonly property real touchMin: 44
+    // Signal look (docs/ui/SIGNAL.md): wide expanded type, and active items as solid accent floods.
+    readonly property bool wide: Theme.typePreset === "wide"
+    readonly property bool flood: Theme.motionStyle === "signal"
 
     // Columns for a cover grid of `width`: floor((width + gutter) / (tileMin + gutter)), at least 1.
     function columns(width) { return Math.max(1, Math.floor((width + gutter) / (tileMin + gutter))) }

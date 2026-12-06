@@ -97,18 +97,22 @@ A theme file is JSON. Current tokens (extend here first):
 ```
 name, mode (light|dark), followSystem (bool), generatedFrom (image the colors came from),
 colors: background, surface, surfaceAlt, text, textMuted, accent, accentText, border,
-        accentAlt, tile, waveDeep, waveMid, waveLight (optional, with fallbacks),
+        accentAlt, tile, waveDeep, waveMid, waveLight, alert (optional, with fallbacks),
 gradient: [color, ...] (brand gradient stops, top to bottom),
 background: image (path | file:// | http(s) | imgur page link), fit (cover|tile|center|stretch),
             dim (0..1), paletteFromImage (bool),
 effects: windowOpacity (0..1), surfaceOpacity (0..1), blurRadius (0..64), shadow, accentFromCover,
          waves, discCover, wavyProgress, glow (0..1),
+         progress (wave|line|segments; falls back to wavyProgress), ring, pixelCovers, flood,
 shape: radius, radiusSmall, radiusLarge,
 spacing: unit,
-font: family, display (titles and taskbar; defaults to family), size,
-motion: scale (0.25..2), reduce (bool), short (120), medium (240), long (420)   // ms, before scale
+font: family, display (titles and taskbar; defaults to family), mono (data; defaults to family), size,
+motion: scale (0.25..2), reduce (bool), short (120), medium (240), long (420),  // ms, before scale
+        style (glide|signal)
 decor: waveZone (header|bar|both|off, default both), stationTitles (bool), peeks (bool),
-type: preset (tall|round)   // tall = bundled League Gothic + Sofia, round = the system face
+       band (waves|ticker|off), grid (bool), brackets (bool),
+type: preset (tall|round|wide), underscore (bool)   // tall = League Gothic + Sofia, round = system face,
+                                                   // wide = Archivo Expanded + Space Mono (Signal, docs/ui/SIGNAL.md)
 ```
 
 QML reads motion through the `Motion` singleton (`qml/motion/Motion.qml`): `durShort`, `durMedium`,
@@ -117,7 +121,7 @@ QML reads motion through the `Motion` singleton (`qml/motion/Motion.qml`): `durS
 else the theme's `motion.reduce` or the platform setting (GNOME `enable-animations`, Windows client-area
 animation; macOS and Android are not read yet).
 
-Bundled fonts (SIL OFL, `fonts/`): Sofia Sans Extra Condensed and League Gothic Condensed, registered in `main.cpp` so every
+Bundled fonts (SIL OFL, `fonts/`): Sofia Sans Extra Condensed, League Gothic Condensed, Archivo Expanded and Space Mono, registered in `main.cpp` so every
 platform has them. App preference outside themes: `ui/taskbarRight` (QSettings, `App.taskbarRight`).
 
 What the design tokens mean and how screens use them: [design-language.md](design-language.md).

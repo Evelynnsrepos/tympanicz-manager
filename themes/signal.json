@@ -1,0 +1,47 @@
+{
+  "name": "Signal",
+  "mode": "dark",
+  "followSystem": false,
+  "colors": {
+    "background": "#030305",
+    "surface": "#0a0c15",
+    "surfaceAlt": "#10132a",
+    "text": "#eef0ff",
+    "textMuted": "#8890c0",
+    "accent": "#c8ff1e",
+    "accentText": "#000000",
+    "accentAlt": "#2b3dff",
+    "alert": "#ff2d14",
+    "border": "#1d2350",
+    "tile": "#10132a",
+    "waveDeep": "#10132a",
+    "waveMid": "#2b3dff",
+    "waveLight": "#4dffe6"
+  },
+  "gradient": ["#c8ff1e", "#2b3dff", "#ff2d14", "#030305"],
+  "effects": {
+    "windowOpacity": 1.0,
+    "surfaceOpacity": 1.0,
+    "blurRadius": 0,
+    "shadow": false,
+    "waves": true,
+    "discCover": false,
+    "wavyProgress": false,
+    "progress": "segments",
+    "ring": true,
+    "pixelCovers": true,
+    "flood": true,
+    "glow": 0
+  },
+  "shape": { "radius": 0, "radiusSmall": 0, "radiusLarge": 0 },
+  "spacing": { "unit": 10 },
+  "font": {
+    "family": "Space Mono",
+    "display": "Archivo Expanded",
+    "mono": "Space Mono",
+    "size": 15
+  },
+  "motion": { "style": "signal", "short": 80, "medium": 160, "long": 240 },
+  "decor": { "waveZone": "both", "band": "ticker", "grid": true, "brackets": true, "stationTitles": true, "peeks": true },
+  "type": { "preset": "wide", "underscore": true }
+}

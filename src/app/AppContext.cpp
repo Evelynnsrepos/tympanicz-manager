@@ -77,7 +77,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
     connect(m_readAloud, &ReadAloud::stateChanged, this, [this] { m_mixer->setSpeaking(m_readAloud->speaking()); });
 
-    const QString fallback = ":/qt/qml/Tympanicz/themes/default-dark.json";
+    const QString fallback = ":/qt/qml/Tympanicz/themes/signal.json";   // Signal is the default look (docs/ui/SIGNAL.md)
     if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
         m_theme->load(fallback);
     // Plain QML Text takes the application font, not the window's, so the theme font goes there too.

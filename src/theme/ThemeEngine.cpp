@@ -297,6 +297,9 @@ QString ThemeEngine::fontFamily() const { return section("font").value("family")
 QString ThemeEngine::displayFamily() const
 {
     const QString d = section("font").value("display").toString();
+    // Bundled twin with the space drawn as "_" (fonts/OFL-Archivo.txt) for type.underscore.
+    if (d == "Archivo Expanded" && underscore())
+        return d + " Underscore";
     return d.isEmpty() ? fontFamily() : d;
 }
 int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }
@@ -334,6 +337,41 @@ QString ThemeEngine::waveZone() const
     const QString z = section("decor").value("waveZone").toString("both");
     return QStringList{"header", "bar", "both", "off"}.contains(z) ? z : "both";
 }
+// ---- Signal tokens (docs/ui/SIGNAL.md §3) ----
+
+QString ThemeEngine::progressStyle() const
+{
+    const QString p = section("effects").value("progress").toString();
+    if (p == "wave" || p == "line" || p == "segments")
+        return p;
+    return wavyProgress() ? "wave" : "line";
+}
+bool ThemeEngine::ring() const { return section("effects").value("ring").toBool(false); }
+bool ThemeEngine::pixelCovers() const { return section("effects").value("pixelCovers").toBool(false); }
+bool ThemeEngine::flood() const { return section("effects").value("flood").toBool(false) && flashesSetting() && !reduceMotion(); }
+bool ThemeEngine::flashesSetting() const { return QSettings().value("ui/flashes", true).toBool(); }
+void ThemeEngine::setFlashesSetting(bool on)
+{
+    if (on == flashesSetting())
+        return;
+    QSettings().setValue("ui/flashes", on);
+    emit changed();
+}
+QString ThemeEngine::band() const
+{
+    const QString b = section("decor").value("band").toString("waves");
+    return QStringList{"waves", "ticker", "off"}.contains(b) ? b : "waves";
+}
+bool ThemeEngine::grid() const { return section("decor").value("grid").toBool(false); }
+bool ThemeEngine::brackets() const { return section("decor").value("brackets").toBool(false); }
+QString ThemeEngine::motionStyle() const { return section("motion").value("style").toString() == "signal" ? "signal" : "glide"; }
+QString ThemeEngine::monoFamily() const
+{
+    const QString m = section("font").value("mono").toString();
+    return m.isEmpty() ? fontFamily() : m;
+}
+bool ThemeEngine::underscore() const { return section("type").value("underscore").toBool(false); }
+
 bool ThemeEngine::stationTitles() const { return section("decor").value("stationTitles").toBool(true); }
 bool ThemeEngine::peeks() const { return section("decor").value("peeks").toBool(true); }
 
@@ -347,7 +385,7 @@ QVariantList ThemeEngine::accentPresets() const
 QString ThemeEngine::typePreset() const
 {
     const QString p = section("type").value("preset").toString();
-    if (p == "tall" || p == "round")
+    if (p == "tall" || p == "round" || p == "wide")
         return p;
     return fontFamily().startsWith("Sofia Sans") ? "tall" : "round";
 }
@@ -355,11 +393,14 @@ QString ThemeEngine::typePreset() const
 void ThemeEngine::setTypePreset(const QString &preset)
 {
     // Round has no bundled face yet: it uses the system UI font, which is rounder on most platforms.
-    const bool tall = preset == "tall";
+    // Wide is Signal's: Archivo Expanded titles over Space Mono text, with _ for spaces.
+    const bool tall = preset == "tall", wide = preset == "wide";
     QJsonObject font = section("font"), type = section("type");
-    font.insert("family", tall ? "Sofia Sans Extra Condensed" : "");
-    font.insert("display", tall ? "League Gothic Condensed" : "");
-    type.insert("preset", tall ? "tall" : "round");
+    font.insert("family", tall ? "Sofia Sans Extra Condensed" : wide ? "Space Mono" : "");
+    font.insert("display", tall ? "League Gothic Condensed" : wide ? "Archivo Expanded" : "");
+    font.insert("mono", wide ? "Space Mono" : "");
+    type.insert("preset", tall ? "tall" : wide ? "wide" : "round");
+    type.insert("underscore", wide);
     m_root.insert("font", font);
     m_root.insert("type", type);
     apply();
