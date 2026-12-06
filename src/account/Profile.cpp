@@ -51,7 +51,8 @@ QByteArray Profile::exportJson() const
     QSettings s;
     QJsonObject settings;
     for (const QString &key : s.allKeys())
-        settings.insert(key, QJsonValue::fromVariant(s.value(key)));
+        if (!key.startsWith("secrets/"))   // Android keeps logins here (SecretStore); never export them
+            settings.insert(key, QJsonValue::fromVariant(s.value(key)));
 
     // JSON files the app keeps (progress queue, user themes). Media and caches are left out:
     // they are copies of server content, not data about the user.
