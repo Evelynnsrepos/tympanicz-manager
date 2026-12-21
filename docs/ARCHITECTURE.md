@@ -35,7 +35,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
-| theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images) | step 3 |
+| theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position | step 4 |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
@@ -128,6 +128,11 @@ What the design tokens mean and how screens use them: [design-language.md](desig
 
 `"followSystem": true` takes colors from the system palette (Qt platform theme; on GNOME that is
 the GTK theme via the portal) and re-applies when the desktop theme changes.
+`ShellColors` (`src/theme/ShellColors.*`, QML context `ShellColors`) is an app setting, not a theme token
+(`ui/shellColors`, `ui/shellColorsFile`): it watches a color file the desktop shell rewrites (Noctalia or
+matugen through `packaging/shell-colors/tympanicz.json`, or pywal's `colors.json`) and lays its colors over
+the theme's; the theme's design colors and gradient then fall back to the shell's. Formats and setup:
+[SHELL-COLORS.md](SHELL-COLORS.md).
 Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
 `ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).
 Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over the background image.

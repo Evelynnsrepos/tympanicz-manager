@@ -17,6 +17,9 @@ finish-args:
   - --filesystem=xdg-config/gtk-3.0:ro
   - --filesystem=xdg-config/gtk-4.0:ro
   - --filesystem=xdg-config/kdeglobals:ro
+  # Live colors from the desktop shell (docs/SHELL-COLORS.md): our template's output, pywal's
+  - --filesystem=xdg-config/tympanicz:create
+  - --filesystem=xdg-cache/wal:ro
   # Read-aloud for ebooks through the host speech-dispatcher
   - --filesystem=xdg-run/speech-dispatcher:ro
   # Store logins in the desktop keychain (GNOME Keyring / KWallet; the portal is used when present)

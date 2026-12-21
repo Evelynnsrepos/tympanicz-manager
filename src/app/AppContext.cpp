@@ -10,6 +10,7 @@
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/ProgressSync.h"
+#include "theme/ShellColors.h"
 #include "theme/ThemeEngine.h"
 #include "Tray.h"
 #include "ItemActions.h"
@@ -198,6 +199,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Sync", m_sync);
     ctx->setContextProperty("Theme", m_theme);
     ctx->setContextProperty("Tray", m_tray);
+    ctx->setContextProperty("ShellColors", m_theme->shell());
     ctx->setContextProperty("Lyrics", m_lyrics);
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);

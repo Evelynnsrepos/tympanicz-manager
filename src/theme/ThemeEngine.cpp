@@ -1,10 +1,11 @@
 // ThemeEngine implementation: JSON load/save, defaults for missing tokens, background image
-// resolution (via ImageCache), palette generation, cover accent, system palette following,
+// resolution (via ImageCache), palette generation, cover accent, system palette and shell colors,
 // motion/decor/type tokens and the platform reduced-motion lookup.
 #include "ThemeEngine.h"
 
 #include "ImageCache.h"
 #include "ImagePalette.h"
+#include "ShellColors.h"
 
 #include <QDir>
 #include <QFile>
@@ -37,8 +38,9 @@ QString toLocal(const QString &fileUrl)
 }
 }
 
-ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this))
+ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this)), m_shell(new ShellColors(this))
 {
+    connect(m_shell, &ShellColors::colorsChanged, this, [this] { if (!m_root.isEmpty()) apply(); });
     QDir().mkpath(userThemeDir());
     // Desktop theme switched (e.g. GNOME/KDE light <-> dark): re-apply if we follow it.
     connect(qGuiApp, &QGuiApplication::paletteChanged, this, [this] {
@@ -74,6 +76,7 @@ void ThemeEngine::apply()
     m_colors = section("colors");
     if (m_root.value("followSystem").toBool())
         applySystemPalette();
+    applyShellColors();
     resolveImage();
     emit changed();
 }
@@ -226,6 +229,20 @@ void ThemeEngine::applySystemPalette()
     m_dark = p.color(QPalette::Window).lightness() < 128;
 }
 
+void ThemeEngine::applyShellColors()
+{
+    const QVariantMap shell = m_shell->colors();
+    if (shell.isEmpty())
+        return;
+    // The theme's design colors belong to its own palette; let them fall back to the shell's.
+    for (const char *k : {"accentAlt", "tile", "waveDeep", "waveMid", "waveLight"})
+        m_colors.remove(k);
+    for (auto it = shell.cbegin(); it != shell.cend(); ++it)
+        if (it.key() != "mode")
+            m_colors[it.key()] = it.value().toString();
+    m_dark = shell.value("mode") != "light";
+}
+
 QColor ThemeEngine::color(const QString &key) const
 {
     // Magenta makes a missing token obvious on screen instead of failing silently.
@@ -243,7 +260,8 @@ QVariantList ThemeEngine::gradient() const
 {
     // Brand gradient: explicit "gradient" stops, else accent -> accentAlt -> background.
     QVariantList stops;
-    for (const QJsonValue &v : m_root.value("gradient").toArray())
+    const QJsonArray own = m_shell->colors().isEmpty() ? m_root.value("gradient").toArray() : QJsonArray();
+    for (const QJsonValue &v : own)
         if (QColor(v.toString()).isValid())
             stops.append(v.toString());
     if (stops.size() < 2)

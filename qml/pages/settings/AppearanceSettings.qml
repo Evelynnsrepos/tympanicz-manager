@@ -1,6 +1,6 @@
 // AppearanceSettings: Settings › Appearance. Starts with the Quick look row (theme, five accent
 // swatches, the type preset), then the full theme editor, then the desktop options (taskbar side,
-// keep playing in the tray).
+// keep playing in the tray). Quick look also holds the switch to follow the shell's colors.
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -59,6 +59,21 @@ ColumnLayout {
         text: qsTr("Allow flashes (the play flash and the page tear in Signal)")
         checked: Theme.flashesSetting
         onToggled: Theme.flashesSetting = checked
+    }
+    // Live colors from Noctalia, matugen, pywal and the like (docs/SHELL-COLORS.md).
+    TCheckBox {
+        visible: ShellColors.available
+        text: qsTr("Follow my desktop shell's colors (Noctalia, matugen, pywal)")
+        checked: ShellColors.enabled
+        onToggled: ShellColors.enabled = checked
+    }
+    SettingRow {
+        visible: ShellColors.available && ShellColors.enabled
+        label: qsTr("Color file")
+        TField { width: parent.width; text: ShellColors.file; placeholderText: ShellColors.defaultFile; onAccepted: ShellColors.file = text }
+        Chip { text: qsTr("Tympanicz template"); on: ShellColors.file === ShellColors.defaultFile; onClicked: ShellColors.file = ShellColors.defaultFile }
+        Chip { text: qsTr("pywal / wallust"); on: ShellColors.file === ShellColors.pywalFile; onClicked: ShellColors.file = ShellColors.pywalFile }
+        Text { width: parent.width; text: ShellColors.status; color: Theme.textMuted; wrapMode: Text.Wrap; visible: text.length > 0 }
     }
 
     Heading { level: 2; text: qsTr("Theme editor"); Layout.topMargin: Theme.spacing * 2 }
