@@ -51,6 +51,7 @@ Item {
         ["library", () => Nav.go("library")],
         ["music", () => Nav.go("music")],
         ["youtube tab", () => Nav.go("youtube")],
+        ["spotify tab", () => Nav.go("spotify")],
         ["downloads", () => Nav.go("downloads")],
         ["stats", () => Nav.go("stats")],
         ["settings", () => Nav.go("settings")],
