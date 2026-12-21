@@ -21,6 +21,7 @@
 #include "ebook/AudiobookMaker.h"
 #include "sources/YouTubeSource.h"
 #include "sources/NavidromeSource.h"
+#include "sources/SpotifySource.h"
 #include "sources/FetchClient.h"
 #ifdef TYMPANICZ_MEDIAKEYS
 #include "player/MediaKeys.h"
@@ -68,6 +69,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_youtube = new YouTubeSource(this);
     m_navidrome = new NavidromeSource(this);
     m_fetch = new FetchClient(this);
+    m_spotify = new SpotifySource(this);
     m_readAloud = new ReadAloud(m_reader, this);
     m_maker = new AudiobookMaker(m_reader, m_downloads, this);
     // Reading aloud pauses the audiobook but lets music go on, ducked.
@@ -201,6 +203,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("YouTube", m_youtube);
     ctx->setContextProperty("Navidrome", m_navidrome);
     ctx->setContextProperty("Fetch", m_fetch);
+    ctx->setContextProperty("Spotify", m_spotify);
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Actions", m_actions);

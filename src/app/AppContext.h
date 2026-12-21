@@ -21,6 +21,7 @@ class Lyrics;
 class EbookReader;
 class YouTubeSource;
 class NavidromeSource;
+class SpotifySource;
 class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
@@ -98,6 +99,7 @@ private:
     EbookReader *m_reader;
     YouTubeSource *m_youtube;
     NavidromeSource *m_navidrome;
+    SpotifySource *m_spotify;
     FetchClient *m_fetch;
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;

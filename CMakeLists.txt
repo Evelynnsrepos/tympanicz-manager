@@ -35,6 +35,8 @@ qt_add_executable(tympanicz
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
     src/sources/FetchClient.h src/sources/FetchClient.cpp
+    src/sources/SpotifyAuth.h src/sources/SpotifyAuth.cpp
+    src/sources/SpotifySource.h src/sources/SpotifySource.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -113,11 +115,13 @@ qt_add_qml_module(tympanicz
         qml/pages/settings/NavidromeConnect.qml
         qml/pages/settings/FetchConnect.qml
         qml/pages/settings/YouTubeConnect.qml
+        qml/pages/settings/SpotifyConnect.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
         qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
+        qml/pages/SpotifyPage.qml
         qml/pages/MusicPage.qml
         qml/pages/GetMusicPage.qml
         qml/pages/AudiobookDialog.qml
@@ -266,9 +270,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_cleanup COMMAND test_cleanup)
-    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp)
+    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp
+        src/sources/SpotifyAuth.cpp src/sources/SpotifySource.cpp src/core/SecretStore.cpp)
     target_include_directories(test_sources PRIVATE src)
-    target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
+    target_link_libraries(test_sources PRIVATE Qt6::Gui Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_sources COMMAND test_sources)
     qt_add_executable(test_mixer tests/test_mixer.cpp)
     target_include_directories(test_mixer PRIVATE src)
