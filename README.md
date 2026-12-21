@@ -57,6 +57,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - Translucent panels and window
 - Accent color from the current cover
 - Live theme editor; import and export themes
+- [Make your own theme](docs/THEMES.md) and share it: others install it by pasting the GitHub link
 
 </td>
 </tr>

@@ -18,7 +18,12 @@ public:
     // Calls done(localPath, error) exactly once; localPath is empty on error.
     void resolve(const QString &reference, std::function<void(const QString &, const QString &)> done);
 
+    // Drops the downloaded copy of a link, so the next resolve() fetches it again.
+    void forget(const QString &reference);
+
 private:
+    QString cacheFile(const QString &ref) const;
+
     QNetworkAccessManager m_net;
     QString m_dir;
 };

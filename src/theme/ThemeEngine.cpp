@@ -6,6 +6,7 @@
 #include "ImageCache.h"
 #include "ImagePalette.h"
 #include "ShellColors.h"
+#include "ThemeInstaller.h"
 
 #include <QDir>
 #include <QFile>
@@ -39,8 +40,15 @@ QString toLocal(const QString &fileUrl)
 }
 }
 
-ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this)), m_shell(new ShellColors(this))
+ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this)),
+    m_shell(new ShellColors(this)), m_installer(new ThemeInstaller(this))
 {
+    connect(m_installer, &ThemeInstaller::installed, this, &ThemeEngine::onInstalled);
+    connect(m_installer, &ThemeInstaller::removed, this, [this](const QString &path) {
+        if (path == m_path)
+            load(defaultPath());
+        emit availableChanged();
+    });
     connect(m_shell, &ShellColors::colorsChanged, this, &ThemeEngine::followShell);
     // After the saved theme has loaded: the shell may have switched theme while we were closed.
     QTimer::singleShot(0, this, &ThemeEngine::followShell);
@@ -218,6 +226,24 @@ bool ThemeEngine::importTheme(const QString &fileUrl)
     return true;
 }
 
+QString ThemeEngine::defaultPath()
+{
+    return ":/qt/qml/Tympanicz/themes/signal.json";   // docs/ui/SIGNAL.md
+}
+
+void ThemeEngine::onInstalled(const QString &path, const QString &image, bool isUpdate)
+{
+    m_images->forget(image);   // it may have changed behind the same link
+    if (!isUpdate || path == m_path) {
+        m_imageRef.clear();
+        load(path);
+        if (!isUpdate && m_shell->colors().contains("background"))
+            m_installer->setStatus(tr("%1. Your shell's colors are on top of it; turn off \"Follow my desktop "
+                                      "shell's colors\" to see the theme's own.").arg(m_installer->status()));
+    }
+    emit availableChanged();
+}
+
 void ThemeEngine::applySystemPalette()
 {
     const QPalette p = QGuiApplication::palette();
@@ -327,26 +353,29 @@ QVariantList ThemeEngine::available() const
             if (!file.open(QIODevice::ReadOnly))
                 continue;
             const QString name = QJsonDocument::fromJson(file.readAll()).object().value("name").toString(f);
-            out.append(QVariantMap{{"name", name}, {"path", dir.filePath(f)}});
+            const QString source = ThemeInstaller::sourceOf(dir.filePath(f));
+            out.append(QVariantMap{{"name", name}, {"path", dir.filePath(f)}, {"source", source},
+                                   {"repo", ThemeInstaller::parseLink(source).repo}});
         }
     }
     return out;
 }
 
-qreal ThemeEngine::windowOpacity() const { return qBound(0.0, section("effects").value("windowOpacity").toDouble(1.0), 1.0); }
+// Bounds keep the app usable whatever a theme file from someone else says.
+qreal ThemeEngine::windowOpacity() const { return qBound(0.2, section("effects").value("windowOpacity").toDouble(1.0), 1.0); }
 qreal ThemeEngine::surfaceOpacity() const { return qBound(0.0, section("effects").value("surfaceOpacity").toDouble(1.0), 1.0); }
-int ThemeEngine::blurRadius() const { return section("effects").value("blurRadius").toInt(0); }
+int ThemeEngine::blurRadius() const { return qBound(0, section("effects").value("blurRadius").toInt(0), 64); }
 bool ThemeEngine::shadow() const { return section("effects").value("shadow").toBool(true); }
 QString ThemeEngine::backgroundFit() const { return section("background").value("fit").toString("cover"); }
 qreal ThemeEngine::backgroundDim() const { return qBound(0.0, section("background").value("dim").toDouble(0.35), 1.0); }
-int ThemeEngine::radius() const { return section("shape").value("radius").toInt(12); }
-int ThemeEngine::radiusSmall() const { return section("shape").value("radiusSmall").toInt(6); }
-int ThemeEngine::radiusLarge() const { return section("shape").value("radiusLarge").toInt(radius()); }
+int ThemeEngine::radius() const { return qBound(0, section("shape").value("radius").toInt(12), 64); }
+int ThemeEngine::radiusSmall() const { return qBound(0, section("shape").value("radiusSmall").toInt(6), 64); }
+int ThemeEngine::radiusLarge() const { return qBound(0, section("shape").value("radiusLarge").toInt(radius()), 64); }
 bool ThemeEngine::waves() const { return section("effects").value("waves").toBool(false); }
 bool ThemeEngine::discCover() const { return section("effects").value("discCover").toBool(false); }
 bool ThemeEngine::wavyProgress() const { return section("effects").value("wavyProgress").toBool(false); }
 qreal ThemeEngine::glow() const { return qBound(0.0, section("effects").value("glow").toDouble(0.0), 1.0); }
-int ThemeEngine::spacing() const { return section("spacing").value("unit").toInt(8); }
+int ThemeEngine::spacing() const { return qBound(2, section("spacing").value("unit").toInt(8), 20); }
 QString ThemeEngine::fontFamily() const { return section("font").value("family").toString(); }
 QString ThemeEngine::displayFamily() const
 {
@@ -356,14 +385,14 @@ QString ThemeEngine::displayFamily() const
         return d + " Underscore";
     return d.isEmpty() ? fontFamily() : d;
 }
-int ThemeEngine::fontSize() const { return section("font").value("size").toInt(14); }
+int ThemeEngine::fontSize() const { return qBound(8, section("font").value("size").toInt(14), 32); }
 
 // ---- Motion, decor and type tokens (docs/UI-PLAN.md §7) ----
 
 qreal ThemeEngine::motionScale() const { return qBound(0.25, section("motion").value("scale").toDouble(1.0), 2.0); }
-int ThemeEngine::motionShort() const { return section("motion").value("short").toInt(120); }
-int ThemeEngine::motionMedium() const { return section("motion").value("medium").toInt(240); }
-int ThemeEngine::motionLong() const { return section("motion").value("long").toInt(420); }
+int ThemeEngine::motionShort() const { return qBound(0, section("motion").value("short").toInt(120), 1000); }
+int ThemeEngine::motionMedium() const { return qBound(0, section("motion").value("medium").toInt(240), 1500); }
+int ThemeEngine::motionLong() const { return qBound(0, section("motion").value("long").toInt(420), 2500); }
 
 bool ThemeEngine::reduceMotion() const
 {

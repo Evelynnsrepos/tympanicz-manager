@@ -48,7 +48,8 @@ def alpha(c):
     c = QColor(c); c.setAlphaF(max(0, min(1, sec("effects").get("windowOpacity", 1) and sec("effects").get("surfaceOpacity", 1)))); return c
 accent = col("accent")
 G = {
- "name": T.get("name", ""), "path": a.theme, "available": [{"name": "Signal", "path": "signal"}, {"name": "Forest", "path": "forest"}],
+ "name": T.get("name", ""), "path": a.theme, "available": [{"name": "Signal", "path": "signal"}, {"name": "Forest", "path": "forest"},
+   {"name": "Midnight Over The Extraordinarily Long H", "path": "x", "source": "https://github.com/a/b", "repo": "someone-with-a-long-name/tympanicz-theme-midnight-over-the-harbour"}],
  "tokens": T, "dark": T.get("mode", "dark") == "dark",
  "background": col("background"), "surface": alpha(col("surface")), "surfaceAlt": alpha(col("surfaceAlt")), "text": col("text"),
  "textMuted": col("textMuted"), "accent": accent, "accentText": col("accentText", "#000"), "border": col("border"),
@@ -94,7 +95,7 @@ comp = QQmlComponent(engine, QUrl.fromLocalFile(os.path.join(HERE, "Mocks.qml"))
 mocks = comp.create()
 if not mocks: print(comp.errors()); sys.exit(1)
 ctx = engine.rootContext()
-for n in "App Abs Profile AccountSync Library Mixer Downloads Sync Tray ShellColors Lyrics Reader YouTube Navidrome Spotify Fetch ReadAloud AudiobookMaker Actions Queue".split():
+for n in "App Abs Profile AccountSync Library Mixer Downloads Sync Tray ShellColors ThemeInstaller Lyrics Reader YouTube Navidrome Spotify Fetch ReadAloud AudiobookMaker Actions Queue".split():
     ctx.setContextProperty(n, mocks.property("m_" + n))
 ctx.setContextProperty("Player", mocks.property("speech"))
 ctx.setContextProperty("SpeechQueue", mocks.property("m_Queue")); ctx.setContextProperty("MusicQueue", mocks.property("m_Queue"))

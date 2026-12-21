@@ -35,6 +35,7 @@ ApplicationWindow {
             id: bgImage
             anchors.fill: parent
             source: Theme.backgroundImage
+            cache: false   // a theme update can replace the image behind the same file name
             visible: false
             asynchronous: true
             fillMode: ({ cover: Image.PreserveAspectCrop, tile: Image.Tile, center: Image.Pad,

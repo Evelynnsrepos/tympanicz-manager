@@ -28,6 +28,16 @@ QString ImageCache::normalizeUrl(const QString &input)
     return s;
 }
 
+QString ImageCache::cacheFile(const QString &ref) const
+{
+    return m_dir + '/' + QCryptographicHash::hash(ref.toUtf8(), QCryptographicHash::Sha1).toHex();
+}
+
+void ImageCache::forget(const QString &reference)
+{
+    QFile::remove(cacheFile(normalizeUrl(reference)));
+}
+
 void ImageCache::resolve(const QString &reference, std::function<void(const QString &, const QString &)> done)
 {
     const QString ref = normalizeUrl(reference);
@@ -48,7 +58,7 @@ void ImageCache::resolve(const QString &reference, std::function<void(const QStr
         done({}, tr("Unsupported link: %1").arg(ref));
         return;
     }
-    const QString file = m_dir + '/' + QCryptographicHash::hash(ref.toUtf8(), QCryptographicHash::Sha1).toHex();
+    const QString file = cacheFile(ref);
     if (QFile::exists(file)) {
         done(file, {});
         return;

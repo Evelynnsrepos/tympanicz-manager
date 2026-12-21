@@ -42,6 +42,7 @@ qt_add_executable(tympanicz
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
     src/theme/ShellColors.h src/theme/ShellColors.cpp
+    src/theme/ThemeInstaller.h src/theme/ThemeInstaller.cpp
 )
 
 set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -110,6 +111,7 @@ qt_add_qml_module(tympanicz
         qml/pages/SettingsPage.qml
         qml/pages/settings/SyncSettings.qml
         qml/pages/settings/ThemeEditor.qml
+        qml/pages/settings/ThemeLinks.qml
         qml/pages/settings/AccountSettings.qml
         qml/pages/settings/ConnectionSettings.qml
         qml/pages/settings/PlaybackSettings.qml
@@ -246,7 +248,10 @@ if(TYMPANICZ_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
     qt_add_executable(test_theme tests/test_theme.cpp
-        src/theme/ImagePalette.cpp src/theme/ImageCache.cpp src/theme/ShellColors.cpp)
+        src/theme/ImagePalette.cpp src/theme/ImageCache.cpp src/theme/ShellColors.cpp
+        src/theme/ThemeInstaller.cpp)
+    qt_add_resources(test_theme theme_defaults PREFIX "/qt/qml/Tympanicz"
+        FILES themes/default-dark.json themes/default-light.json)
     target_include_directories(test_theme PRIVATE src)
     target_link_libraries(test_theme PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME test_theme COMMAND test_theme)

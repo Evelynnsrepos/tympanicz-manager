@@ -13,6 +13,7 @@
 
 class ImageCache;
 class ShellColors;
+class ThemeInstaller;
 
 class ThemeEngine : public QObject
 {
@@ -106,10 +107,13 @@ public:
     void setCoverImage(const QString &coverUrl);
     // Live colors from the desktop shell's color file, laid over the theme's colors when on.
     ShellColors *shell() const { return m_shell; }
+    // Themes from GitHub links (docs/THEMES.md).
+    ThemeInstaller *installer() const { return m_installer; }
+    static QString defaultPath();   // the look of a new install, and the fallback
 
     QString name() const { return m_name; }
     QString path() const { return m_path; }
-    QVariantList available() const;   // [{name, path}] built-in + user themes
+    QVariantList available() const;   // [{name, path, source, repo}]; the last two for themes from a link
     QVariantMap tokens() const { return m_root.toVariantMap(); }
     bool dark() const { return m_dark; }
     QColor background() const { return color("background"); }
@@ -187,12 +191,14 @@ private:
     QJsonObject section(const char *name) const { return m_root.value(name).toObject(); }
     void applySystemPalette();
     void applyShellColors();
+    void onInstalled(const QString &path, const QString &image, bool isUpdate);
     void followShell();                                   // shell file changed
     QString themeFile(const QString &nameOrPath) const;   // theme name, file name or path -> file
     void setStatus(const QString &s);
 
     ImageCache *m_images;
     ShellColors *m_shell;
+    ThemeInstaller *m_installer;
     QJsonObject m_root, m_colors;
     QString m_shellTheme, m_name, m_path, m_imageUrl, m_imageRef, m_status, m_coverUrl;
     QColor m_coverAccent;
