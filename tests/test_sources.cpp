@@ -62,5 +62,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(SourcesTest)
+QTEST_GUILESS_MAIN(SourcesTest)
 #include "test_sources.moc"
