@@ -1,8 +1,13 @@
-// Unit tests for theme helpers: palette extraction from images and Imgur link normalisation.
+// Unit tests for theme helpers: palette extraction from images, Imgur link normalisation and
+// shell color files (Noctalia/matugen template, Noctalia palettes, pywal).
 #include <QTest>
 
 #include "theme/ImageCache.h"
 #include "theme/ImagePalette.h"
+#include "theme/ShellColors.h"
+
+// JSON samples are written with single quotes to stay readable.
+static QByteArray json(const char *s) { return QByteArray(s).replace('\'', '"'); }
 
 class ThemeTest : public QObject
 {
@@ -34,6 +39,42 @@ private slots:
         const QVariantMap c = ImagePalette::themeColors(img, false);
         QVERIFY(QColor(c["background"].toString()).lightnessF() > 0.9);
         QVERIFY(QColor(c["text"].toString()).lightnessF() < 0.2);
+    }
+    void shellTemplateFile()
+    {
+        const QVariantMap c = ShellColors::parse(json("{'mode':'light','primary':'#6750a4','on_primary':'#ffffff',"
+            "'surface':'#fef7ff','on_surface':'#1d1b20','outline_variant':'#cac4d0'}"));
+        QCOMPARE(c["accent"].toString(), QString("#6750a4"));
+        QCOMPARE(c["background"].toString(), QString("#fef7ff"));
+        QCOMPARE(c["text"].toString(), QString("#1d1b20"));
+        QCOMPARE(c["border"].toString(), QString("#cac4d0"));
+        QCOMPARE(c["mode"].toString(), QString("light"));
+        QVERIFY(c.contains("surface") && c.contains("surfaceAlt") && c.contains("textMuted"));
+    }
+    void shellNoctaliaPalettes()
+    {
+        const QVariantMap v1 = ShellColors::parse(json("{'mPrimary':'#a6e22e','mOnPrimary':'#272822','mSurface':'#272822',"
+            "'mOnSurface':'#f8f8f2','mOnSurfaceVariant':'#bbbbbb'}"));
+        QCOMPARE(v1["accent"].toString(), QString("#a6e22e"));
+        QCOMPARE(v1["textMuted"].toString(), QString("#bbbbbb"));
+        QCOMPARE(v1["mode"].toString(), QString("dark"));
+        const QVariantMap v2 = ShellColors::parse(json("{'version':2,'dark':{'primary':'#a6e22e','surface':'#272822',"
+            "'on_surface':'#f8f8f2'},'light':{'primary':'#4f7a00','surface':'#fafaf5','on_surface':'#272822'}}"));
+        QCOMPARE(v2["accent"].toString(), QString("#a6e22e"));
+        QCOMPARE(v2["mode"].toString(), QString("dark"));
+    }
+    void shellPywal()
+    {
+        const QVariantMap c = ShellColors::parse(json("{'special':{'background':'#0b0d10','foreground':'#e0e0e0'},"
+            "'colors':{'color4':'#5a8fd0','color5':'#c06090','color8':'#707070'}}"));
+        QCOMPARE(c["background"].toString(), QString("#0b0d10"));
+        QCOMPARE(c["accent"].toString(), QString("#5a8fd0"));
+        QCOMPARE(c["accentText"].toString(), QString("#ffffff"));
+    }
+    void shellRejectsJunk()
+    {
+        QVERIFY(ShellColors::parse("not json").isEmpty());
+        QVERIFY(ShellColors::parse(json("{'primary':'#ff0000'}")).isEmpty());   // no background: nothing to follow
     }
     void imgurLinks()
     {

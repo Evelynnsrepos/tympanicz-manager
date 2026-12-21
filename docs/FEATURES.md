@@ -30,6 +30,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 
 ## Step 3: Themes and mobile
 - [x] Follow system Qt/GTK theme (live), or use a custom theme
+- [x] Follow the desktop shell's colors live (Noctalia, matugen, pywal color file; docs/SHELL-COLORS.md)
 - [x] Theme files: colors, transparency, blur, fonts, radius, spacing
 - [x] Background image from a file or link (Imgur page links work), with fit, blur and dimming
 - [x] Generate the whole color scheme from the background image

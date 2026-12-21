@@ -40,6 +40,7 @@ qt_add_executable(tympanicz
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
+    src/theme/ShellColors.h src/theme/ShellColors.cpp
 )
 
 set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -244,7 +245,7 @@ if(TYMPANICZ_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
     qt_add_executable(test_theme tests/test_theme.cpp
-        src/theme/ImagePalette.cpp src/theme/ImageCache.cpp)
+        src/theme/ImagePalette.cpp src/theme/ImageCache.cpp src/theme/ShellColors.cpp)
     target_include_directories(test_theme PRIVATE src)
     target_link_libraries(test_theme PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME test_theme COMMAND test_theme)

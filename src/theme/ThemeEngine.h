@@ -1,7 +1,7 @@
 // ThemeEngine: loads a theme JSON file and exposes its tokens (colors, effects, background
 // image, shape, spacing, font, motion, decor, type) to QML. Supports live editing (setToken),
 // colors generated from the background image, accent from cover art, following the system
-// Qt/GTK palette and reduced-motion setting, and saving/importing/exporting theme files.
+// Qt/GTK palette or the shell's color file (ShellColors), reduced motion, and theme files.
 #pragma once
 
 #include <QColor>
@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 class ImageCache;
+class ShellColors;
 
 class ThemeEngine : public QObject
 {
@@ -103,6 +104,8 @@ public:
     Q_INVOKABLE void setTypePreset(const QString &preset);
     // Accent taken from the current cover art when the theme enables "accentFromCover".
     void setCoverImage(const QString &coverUrl);
+    // Live colors from the desktop shell's color file, laid over the theme's colors when on.
+    ShellColors *shell() const { return m_shell; }
 
     QString name() const { return m_name; }
     QString path() const { return m_path; }
@@ -183,9 +186,11 @@ private:
     QColor withAlpha(QColor c) const;
     QJsonObject section(const char *name) const { return m_root.value(name).toObject(); }
     void applySystemPalette();
+    void applyShellColors();
     void setStatus(const QString &s);
 
     ImageCache *m_images;
+    ShellColors *m_shell;
     QJsonObject m_root, m_colors;
     QString m_name, m_path, m_imageUrl, m_imageRef, m_status, m_coverUrl;
     QColor m_coverAccent;
