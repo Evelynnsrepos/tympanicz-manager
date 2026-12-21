@@ -19,6 +19,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
 #include <QtGlobal>
 #ifdef Q_OS_WIN
@@ -40,7 +41,9 @@ QString toLocal(const QString &fileUrl)
 
 ThemeEngine::ThemeEngine(QObject *parent) : QObject(parent), m_images(new ImageCache(this)), m_shell(new ShellColors(this))
 {
-    connect(m_shell, &ShellColors::colorsChanged, this, [this] { if (!m_root.isEmpty()) apply(); });
+    connect(m_shell, &ShellColors::colorsChanged, this, &ThemeEngine::followShell);
+    // After the saved theme has loaded: the shell may have switched theme while we were closed.
+    QTimer::singleShot(0, this, &ThemeEngine::followShell);
     QDir().mkpath(userThemeDir());
     // Desktop theme switched (e.g. GNOME/KDE light <-> dark): re-apply if we follow it.
     connect(qGuiApp, &QGuiApplication::paletteChanged, this, [this] {
@@ -229,16 +232,49 @@ void ThemeEngine::applySystemPalette()
     m_dark = p.color(QPalette::Window).lightness() < 128;
 }
 
+void ThemeEngine::followShell()
+{
+    // Switch theme only when the shell's pick changes, so a theme picked by hand stays until then.
+    const QString pick = m_shell->colors().value("theme").toString();
+    if (pick != m_shellTheme) {
+        m_shellTheme = pick;
+        const QString p = themeFile(pick);
+        if (!p.isEmpty() && p != m_path && load(p))
+            return;
+    }
+    if (!m_root.isEmpty())
+        apply();
+}
+
+QString ThemeEngine::themeFile(const QString &nameOrPath) const
+{
+    if (nameOrPath.isEmpty())
+        return {};
+    QString file = nameOrPath;
+    if (file.startsWith("~/"))
+        file = QDir::homePath() + file.mid(1);
+    if (QFileInfo(file).isAbsolute() && QFileInfo::exists(file))
+        return file;
+    for (const QVariant &v : available()) {
+        const QVariantMap t = v.toMap();
+        const QString path = t.value("path").toString();
+        if (t.value("name").toString().compare(nameOrPath, Qt::CaseInsensitive) == 0
+            || QFileInfo(path).completeBaseName().compare(nameOrPath, Qt::CaseInsensitive) == 0)
+            return path;
+    }
+    return {};
+}
+
 void ThemeEngine::applyShellColors()
 {
     const QVariantMap shell = m_shell->colors();
-    if (shell.isEmpty())
+    if (!shell.contains("background"))
         return;
     // The theme's design colors belong to its own palette; let them fall back to the shell's.
     for (const char *k : {"accentAlt", "tile", "waveDeep", "waveMid", "waveLight"})
         m_colors.remove(k);
     for (auto it = shell.cbegin(); it != shell.cend(); ++it)
-        if (it.key() != "mode")
+        if (it.key() != "mode" && it.key() != "theme")
             m_colors[it.key()] = it.value().toString();
     m_dark = shell.value("mode") != "light";
 }
@@ -260,7 +296,7 @@ QVariantList ThemeEngine::gradient() const
 {
     // Brand gradient: explicit "gradient" stops, else accent -> accentAlt -> background.
     QVariantList stops;
-    const QJsonArray own = m_shell->colors().isEmpty() ? m_root.value("gradient").toArray() : QJsonArray();
+    const QJsonArray own = !m_shell->colors().contains("background") ? m_root.value("gradient").toArray() : QJsonArray();
     for (const QJsonValue &v : own)
         if (QColor(v.toString()).isValid())
             stops.append(v.toString());

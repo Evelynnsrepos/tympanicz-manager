@@ -26,7 +26,8 @@ public:
     // Theme color tokens (background, surface, accent, ...) plus "mode" (dark|light), from any
     // supported format: our own keys, Material roles (snake_case or Noctalia's mPrimary style,
     // flat or under "dark"/"light"/"colors"), or pywal ({special, colors: color0..15}).
-    // Empty when nothing usable is in the file.
+    // "theme" (a theme's name, file name or path) picks the whole Tympanicz theme; a file with
+    // only "theme" switches theme and keeps its colors. Empty when nothing usable is in the file.
     static QVariantMap parse(const QByteArray &json);
 
     bool available() const;
@@ -37,7 +38,7 @@ public:
     QString defaultFile() const;
     QString pywalFile() const;
     QString status() const { return m_status; }
-    // Tokens to lay over the theme's colors; empty when off or the file is missing/invalid.
+    // Tokens to lay over the theme's colors (+ "theme", "mode"); empty when off or nothing usable.
     QVariantMap colors() const { return m_enabled ? m_colors : QVariantMap(); }
 
 signals:

@@ -9,6 +9,19 @@ Turn it on in **Settings › Appearance › Follow my desktop shell's colors** (
 Your theme keeps its fonts, shapes, effects and background; only the colors come from the shell.
 Turn the switch off to get the theme's own colors back.
 
+## Picking the whole theme
+
+The file can also choose the whole Tympanicz look, not only the colors, with a `"theme"` key: a
+theme's name (`"Signal"`, `"Forest"`, a theme you saved), its file name (`"signal"`) or a path to a
+theme file. That way each shell can bring its own look and switching shells switches the app live:
+
+- `{"theme": "signal"}` on its own switches to Signal and keeps Signal's own colors.
+- `{"theme": "forest", "primary": "#...", "surface": "#...", ...}` switches to Forest and recolors
+  it with the shell's colors.
+
+Tympanicz switches theme only when the file's `"theme"` changes, so a theme you pick by hand stays
+until the shell picks a different one. At start-up it applies whatever the file says.
+
 ## Noctalia
 
 1. Copy [`packaging/shell-colors/tympanicz.json`](../packaging/shell-colors/tympanicz.json) to
