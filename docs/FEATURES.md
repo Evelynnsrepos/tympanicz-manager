@@ -54,7 +54,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] PDF and other ebook formats open in the system viewer
 - [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, ducks music)
 - [x] Music alongside an audiobook, podcast or read-aloud: two channels, own volume each, music ducks under speech
-- [x] Turn any EPUB into an offline audiobook (system voice or local Piper neural voice, AAC with chapters, appears in Downloads)
+- [x] Turn any EPUB into an offline audiobook (system voice, local Piper neural voice or Read4U studio voice, AAC with chapters, appears in Downloads)
+- [x] Turn a PDF ebook into an offline audiobook with Read4U (chapters from the PDF outline; "Make audiobook…" in the item dialog)
 - [ ] Live read-aloud with Piper voices; Piper bundled in the Flatpak
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
