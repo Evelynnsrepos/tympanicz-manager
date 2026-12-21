@@ -187,12 +187,14 @@ private:
     QJsonObject section(const char *name) const { return m_root.value(name).toObject(); }
     void applySystemPalette();
     void applyShellColors();
+    void followShell();                                   // shell file changed
+    QString themeFile(const QString &nameOrPath) const;   // theme name, file name or path -> file
     void setStatus(const QString &s);
 
     ImageCache *m_images;
     ShellColors *m_shell;
     QJsonObject m_root, m_colors;
-    QString m_name, m_path, m_imageUrl, m_imageRef, m_status, m_coverUrl;
+    QString m_shellTheme, m_name, m_path, m_imageUrl, m_imageRef, m_status, m_coverUrl;
     QColor m_coverAccent;
     bool m_dark = true;
 };

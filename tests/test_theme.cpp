@@ -71,6 +71,15 @@ private slots:
         QCOMPARE(c["accent"].toString(), QString("#5a8fd0"));
         QCOMPARE(c["accentText"].toString(), QString("#ffffff"));
     }
+    void shellPicksTheme()
+    {
+        const QVariantMap only = ShellColors::parse(json("{'theme':'Signal'}"));
+        QCOMPARE(only.value("theme").toString(), QString("Signal"));
+        QVERIFY(!only.contains("background"));   // keeps the theme's own colors
+        const QVariantMap both = ShellColors::parse(json("{'theme':'forest','surface':'#101814','primary':'#88cc99'}"));
+        QCOMPARE(both.value("theme").toString(), QString("forest"));
+        QCOMPARE(both.value("accent").toString(), QString("#88cc99"));
+    }
     void shellRejectsJunk()
     {
         QVERIFY(ShellColors::parse("not json").isEmpty());

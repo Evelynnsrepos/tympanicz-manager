@@ -131,7 +131,8 @@ the GTK theme via the portal) and re-applies when the desktop theme changes.
 `ShellColors` (`src/theme/ShellColors.*`, QML context `ShellColors`) is an app setting, not a theme token
 (`ui/shellColors`, `ui/shellColorsFile`): it watches a color file the desktop shell rewrites (Noctalia or
 matugen through `packaging/shell-colors/tympanicz.json`, or pywal's `colors.json`) and lays its colors over
-the theme's; the theme's design colors and gradient then fall back to the shell's. Formats and setup:
+the theme's; the theme's design colors and gradient then fall back to the shell's. Its `"theme"` key switches
+the whole theme when it changes (so each shell can bring its own look). Formats and setup:
 [SHELL-COLORS.md](SHELL-COLORS.md).
 Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
 `ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).

@@ -1,5 +1,5 @@
 // ShellColors implementation: color file parsing (own keys, Material roles, pywal), filling the
-// tokens a shell file leaves out so text stays readable, and the debounced file watcher that
+// tokens a shell file leaves out so text stays readable, the optional "theme" pick, and the debounced file watcher that
 // survives shells replacing the file atomically (write temp file, rename over).
 #include "ShellColors.h"
 
@@ -65,6 +65,7 @@ QVariantMap ShellColors::parse(const QByteArray &json)
 {
     QJsonObject o = QJsonDocument::fromJson(json).object();
     QString mode = o.value("mode").toString();
+    const QString theme = o.value("theme").toString().trimmed();   // whole Tympanicz theme to use
     QHash<QString, QColor> c;
     const auto put = [&c](const QString &token, const QColor &col) {
         if (col.isValid() && !c.contains(token))
@@ -95,8 +96,8 @@ QVariantMap ShellColors::parse(const QByteArray &json)
                 put(token, colorOf(roles.value(role), mode));
     }
     const QColor bg = c.value("background");
-    if (!bg.isValid())
-        return {};
+    if (!bg.isValid())   // a file may pick only the theme and keep that theme's own colors
+        return theme.isEmpty() ? QVariantMap() : QVariantMap{{"theme", theme}};
     // Fill what the file left out from what it gave, so the theme's own values never mix in.
     put("text", textOn(bg));
     const QColor fg = c.value("text");
@@ -110,6 +111,8 @@ QVariantMap ShellColors::parse(const QByteArray &json)
     QVariantMap out;
     for (auto it = c.cbegin(); it != c.cend(); ++it)
         out.insert(it.key(), it.value().name());
+    if (!theme.isEmpty())
+        out.insert("theme", theme);
     out.insert("mode", mode == "light" || mode == "dark" ? mode : (bg.lightnessF() < 0.5 ? "dark" : "light"));
     return out;
 }
