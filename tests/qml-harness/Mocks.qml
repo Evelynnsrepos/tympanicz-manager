@@ -107,8 +107,8 @@ QtObject {
         function retry() {} function skip() {} function subscribe() {} function unsubscribe() {} }
     property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
-    property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: ""; property string piperModel: ""; property string piperPath: ""
-        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} }
+    property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: ""; property string piperModel: ""; property string piperPath: ""; property string r4uPath: "r4u"
+        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
     property QtObject m_Queue: QtObject { property string repeat: "off"; property bool shuffle: false; function cycleRepeat() {} }
 }

@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QNetworkReply>
 #include <QRegularExpression>
 #include <QSettings>
@@ -88,38 +89,46 @@ void EbookReader::openItem(const QString &itemId, const QString &title, const QS
     m_itemId = itemId;
     m_title = title;
     const QString ext = format.isEmpty() ? QString("epub") : format.toLower();
-    m_file = cacheRoot() + '/' + itemId + '.' + ext;
-    auto ready = [this, ext] {
+    fetch(itemId, ext, [this, itemId, ext](const QString &file) {
+        if (file.isEmpty() || m_itemId != itemId)
+            return;
+        m_file = file;
         if (ext != "epub") {   // PDF, MOBI, CBZ...: hand to the system's viewer
             QDesktopServices::openUrl(QUrl::fromLocalFile(m_file));
             return;
         }
         if (!loadEpub(m_file))
             return;
-        const QString id = m_itemId;
-        m_abs->fetchProgress(id, {}, [this, id] { if (m_itemId == id && isOpen()) resumePosition(); });
-    };
-    if (QFile::exists(m_file)) {
-        ready();
+        m_abs->fetchProgress(itemId, {}, [this, itemId] { if (m_itemId == itemId && isOpen()) resumePosition(); });
+    });
+}
+
+void EbookReader::fetch(const QString &itemId, const QString &ext, const std::function<void(const QString &)> &done)
+{
+    const QString file = cacheRoot() + '/' + itemId + '.' + ext;
+    if (QFile::exists(file)) {
+        done(file);
         return;
     }
     setBusy(true);
     QNetworkReply *reply = m_net.get(QNetworkRequest(QUrl(m_abs->mediaUrl("/api/items/" + itemId + "/ebook"))));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, ready] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, file, done] {
         reply->deleteLater();
         setBusy(false);
         if (reply->error() != QNetworkReply::NoError) {
             setError(tr("Could not download the ebook: %1").arg(reply->errorString()));
+            done({});
             return;
         }
-        QFile f(m_file);
+        QFile f(file);
         if (!f.open(QIODevice::WriteOnly)) {
             setError(tr("Cannot save the ebook"));
+            done({});
             return;
         }
         f.write(reply->readAll());
         f.close();
-        ready();
+        done(file);
     });
 }
 
@@ -141,6 +150,13 @@ QStringList EbookReader::spineFromOpf(const QByteArray &opf, const QString &opfD
         if (manifest.contains(id))
             spine.append(QDir::cleanPath(opfDir + '/' + QUrl::fromPercentEncoding(manifest[id].toUtf8())));
     return spine;
+}
+
+QString EbookReader::languageFromOpf(const QByteArray &opf)
+{
+    static const QRegularExpression tag(R"(<dc:language[^>]*>\s*([A-Za-z]+))");
+    const QString code = tag.match(QString::fromUtf8(opf)).captured(1);   // "de-AT", "ger" and "deu" are all "de"
+    return QLocale::languageToCode(QLocale::codeToLanguage(code), QLocale::ISO639Part1);
 }
 
 QString EbookReader::simplifyChapter(const QString &xhtml, const QString &chapterDir, const QString &imageRoot)
@@ -191,7 +207,9 @@ bool EbookReader::loadEpub(const QString &file)
         }
         QFile(m_extractDir + "/.done").open(QIODevice::WriteOnly);
     }
-    m_spine = spineFromOpf(zip.fileData(opfPath), QFileInfo(opfPath).path());
+    const QByteArray opf = zip.fileData(opfPath);
+    m_spine = spineFromOpf(opf, QFileInfo(opfPath).path());
+    m_language = languageFromOpf(opf);
     m_titles.clear();
     static const QRegularExpression heading(R"(<(?:h1|h2|title)[^>]*>([\s\S]*?)</)", QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression tags("<[^>]+>");

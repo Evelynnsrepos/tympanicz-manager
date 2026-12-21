@@ -105,6 +105,13 @@ Popup {
                     onClicked: { Reader.openItem(dlg.itemId, dlg.meta.title || "", ebook.ebookFormat || "epub"); dlg.close() }
                 }
                 TButton {
+                    // EPUBs make audiobooks from the reader; PDFs through Read4U, from here.
+                    Layout.fillWidth: true
+                    visible: !!dlg.item && !!dlg.item.media.ebookFile && dlg.item.media.ebookFile.ebookFormat === "pdf"
+                    text: qsTr("Make audiobook…")
+                    onClicked: { audiobookDialog.book = { itemId: dlg.itemId, title: dlg.meta.title || "", format: "pdf" }; audiobookDialog.open() }
+                }
+                TButton {
                     Layout.fillWidth: true
                     primary: true
                     visible: !dlg.isPodcast && (dlg.item ? (dlg.item.media.tracks || []).length > 0 || dlg.item.media.numTracks > 0 : true)
@@ -204,4 +211,5 @@ Popup {
             }
         }
     }
+    AudiobookDialog { id: audiobookDialog }
 }
