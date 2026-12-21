@@ -44,6 +44,7 @@ public:
 
     // Plain-text sentences from chapter HTML; public for tests.
     static QStringList sentencesFromHtml(const QString &html);
+    static QStringList sentencesFromText(const QString &text);
 
 signals:
     void stateChanged();

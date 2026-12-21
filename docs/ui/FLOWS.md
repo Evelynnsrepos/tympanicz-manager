@@ -206,6 +206,7 @@ Library filter "Ebooks"; Downloads.
    `QTextToSpeech::sayingWord` (Qt 6.6+); voices that do not report positions just skip this.
 5. **Make audiobook…** opens the L3 dialog (voice engine, model, Start). After Start the dialog
    can close; progress shows in Downloads › Making, and a toast says when it is done.
+   For a PDF or text file on this device: Downloads › Make an audiobook from a file….
 6. PDF and other formats open in the system viewer, with a toast "Opened in your PDF viewer".
 
 ## F11. My music

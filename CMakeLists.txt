@@ -31,6 +31,7 @@ qt_add_executable(tympanicz
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/ebook/ZipFile.h src/ebook/ZipFile.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
+    src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
@@ -258,7 +259,7 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
@@ -276,6 +277,12 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Gui Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_sources COMMAND test_sources)
+    qt_add_executable(test_player tests/test_player.cpp src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+        src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_player PRIVATE src)
+    target_link_libraries(test_player PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Test)
+    add_test(NAME test_player COMMAND test_player)
+    set_tests_properties(test_player PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_mixer tests/test_mixer.cpp)
     target_include_directories(test_mixer PRIVATE src)
     target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)

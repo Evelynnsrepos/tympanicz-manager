@@ -1,11 +1,16 @@
-// Unit tests for EPUB helpers: spine order and language from OPF, chapter HTML clean-up, and the mapping
-// between reading position and the whole-book progress Audiobookshelf stores.
+// Unit tests for EPUB helpers: spine order and language from OPF, chapter HTML clean-up, text files to chapters
+// (TextBook), the mapping between reading position and the whole-book progress Audiobookshelf stores, and
+// keeping the place in audiobooks made on this device.
 #include <QTest>
 
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
+#include "ebook/TextBook.h"
 #include "ebook/ZipFile.h"
+#include "abs/AbsClient.h"
+#include "sync/ProgressSync.h"
 
+#include <QStandardPaths>
 #include <QTemporaryDir>
 
 class EbookTest : public QObject
@@ -56,6 +61,43 @@ private slots:
         const QStringList s = ReadAloud::sentencesFromHtml(
             "<h1>Chapter 1</h1><p>Hello there. \"Who are you?\" she asked! Wait...</p><p>Next para</p>");
         QCOMPARE(s, QStringList({"Chapter 1", "Hello there.", "\"Who are you?\"", "she asked!", "Wait...", "Next para"}));
+    }
+    void textChapters()
+    {
+        const auto c = TextBook::chapters(
+            "My Book\r\n\r\nChapter 1. Down\r\nChapter 2. Up\r\n\r\nCHAPTER I.\r\nDown the Hole\r\n\r\nIt was dark. The first\r\n"
+            "Part 2 lines wrap.\r\n\r\nPart one of the plan failed.\r\n\r\nKapitel 2: Der Weg\r\n\r\nHallo.\r\n\r\nEpilogue\r\n\r\nBye.\r\n");
+        QStringList titles;
+        for (const auto &ch : c)
+            titles += ch.title;
+        QCOMPARE(titles, QStringList({"Start", "CHAPTER I. Down the Hole", "Kapitel 2: Der Weg", "Epilogue"}));
+        QCOMPARE(c[1].sentences, QStringList({"CHAPTER I. Down the Hole", "It was dark.", "The first Part 2 lines wrap.",
+                                              "Part one of the plan failed."}));
+        QVERIFY(TextBook::chapters(" \n\n").isEmpty());
+        QCOMPARE(TextBook::chapters("Just a note.").value(0).sentences, QStringList({"Just a note."}));
+        // No headings: parts of 3000 words, nothing lost.
+        const auto parts = TextBook::chapters(QString("One two three four five. ").repeated(1300));
+        QCOMPARE(parts.size(), 3);
+        QCOMPARE(parts[0].sentences.size() + parts[1].sentences.size() + parts[2].sentences.size(), 1300);
+    }
+    void textEncoding()
+    {
+        QCOMPARE(TextBook::decode("\xEF\xBB\xBFgr\xC3\xBC\xC3\x9F"), QString::fromUtf8("grüß"));
+        QCOMPARE(TextBook::decode("gr\xFC\xDF"), QString::fromUtf8("grüß"));
+        QCOMPARE(TextBook::decode(QByteArray("\xFF\xFEh\0i\0", 6)), QString("hi"));
+    }
+    void madeAudiobookKeepsPlace()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+        AbsClient abs;
+        {
+            ProgressSync sync(&abs);
+            const int before = sync.pendingCount();
+            sync.record({{"itemId", "tts_file_1"}, {"duration", 100.0}}, 42.5, 10, false);
+            QCOMPARE(sync.pendingCount(), before);   // never sent to the server
+        }
+        QCOMPARE(ProgressSync(&abs).resumeTime("tts_file_1", {}), 42.5);   // after a restart
     }
     void unzip()
     {

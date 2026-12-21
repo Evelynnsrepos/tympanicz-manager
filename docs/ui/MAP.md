@@ -127,7 +127,8 @@ SEARCH (station)
 DOWNLOADS (L0)
 ├─ Storage bar: used / limit, "Change limit" → Settings › Downloads ◆
 ├─ Active: queue with progress, cancel                              ●
-├─ Generated audiobooks in progress (from the reader)              ◆ (today only in the reader dialog)
+├─ Make an audiobook from a file… (PDF, text) → L3 dialog           ●
+├─ Generated audiobooks in progress, cancel                         ●
 ├─ On this device, grouped: Audiobooks · Podcasts · Music · Made from ebooks   ●
 │   └─ Row: play, remove, open detail (L2)
 └─ Empty state                                                      ●

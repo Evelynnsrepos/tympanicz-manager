@@ -121,7 +121,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
             m_sync->record(info, t, listened, finished);
             if (finished)
                 m_navidrome->scrobble(info.value("itemId").toString());
-            if (finished && m_downloads->autoDeleteFinished())
+            // Made audiobooks stay: they can't be downloaded again.
+            if (finished && m_downloads->autoDeleteFinished() && !info.value("itemId").toString().startsWith("tts_"))
                 m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
         });
         connect(e, &PlayerEngine::trimsChanged, this, [e] {
@@ -257,8 +258,7 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
         });
         return;
     }
-    // Fresh server progress first, so a book continued on another device resumes from there.
-    m_abs->fetchProgress(itemId, episodeId, [this, itemId, episodeId] {
+    const auto start = [this, itemId, episodeId] {
         QVariantMap local = m_downloads->localInfo(itemId, episodeId);
         if (!local.isEmpty()) {
             local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
@@ -266,7 +266,11 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
             return;
         }
         m_abs->startPlayback(itemId, episodeId);
-    });
+    };
+    if (itemId.startsWith("tts_"))
+        start();   // made on this device, the server has no progress for it
+    else   // fresh server progress first, so a book continued on another device resumes from there
+        m_abs->fetchProgress(itemId, episodeId, start);
 }
 
 void AppContext::playFromSession(const QVariantMap &session)

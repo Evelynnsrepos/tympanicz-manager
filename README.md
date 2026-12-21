@@ -77,7 +77,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - Themed EPUB reader with chapters and font size
 - Reading progress sent to your server
 - Read any EPUB aloud with offline system voices
-- Turn an EPUB or PDF into an offline audiobook (system, Piper or [Read4U](https://github.com/Evelynnsrepos/Reed4U) voices; PDFs need Read4U)
+- Turn an EPUB, or any PDF or text file on your device, into an offline audiobook with chapters that remembers your place (system, Piper or [Read4U](https://github.com/Evelynnsrepos/Reed4U) voices; PDFs need Read4U)
 - Listening stats: streaks, totals, top items
 - Multiple servers and users
 
@@ -117,6 +117,13 @@ flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
 ```
 
 Every push to `main` publishes a new build, so `flatpak update` keeps you current.
+
+Read4U and Piper run outside the Flatpak. To let Tympanicz start them, allow it once, then restart the app.
+This lets the app run any program on your computer, so it is off unless you turn it on:
+
+```sh
+flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz
+```
 
 ### Windows, macOS, Android
 

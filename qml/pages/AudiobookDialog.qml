@@ -1,5 +1,5 @@
-// AudiobookDialog: turn the open ebook, or a server ebook given as `book` (PDFs, via Read4U), into an
-// offline audiobook: pick the voice engine (system, a local Piper model or Read4U), start/cancel, and
+// AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDFs via
+// Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local Piper model or Read4U), start/cancel, and
 // follow progress. The result appears under Downloads.
 import QtQuick
 import QtQuick.Controls
@@ -15,9 +15,10 @@ Popup {
     modal: true
     padding: Theme.spacing * 2
     background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
-    // { itemId, title, format } of a book that is not open in the reader; null = the open EPUB.
+    // { itemId, title, format } of a server book that is not open in the reader, or { file, title } on
+    // this device; null = the open EPUB.
     property var book: null
-    readonly property bool needsRead4U: book !== null
+    readonly property bool needsRead4U: book !== null && (book.format === "pdf" || /\.pdf$/i.test(book.file || ""))
     onOpened: if (needsRead4U) AudiobookMaker.engine = "read4u"
 
     ColumnLayout {
@@ -91,7 +92,11 @@ Popup {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             TButton { text: AudiobookMaker.busy ? qsTr("Cancel") : qsTr("Close"); onClicked: AudiobookMaker.busy ? AudiobookMaker.cancel() : dlg.close() }
-            TButton { text: qsTr("Start"); primary: true; enabled: !AudiobookMaker.busy; onClicked: dlg.book ? AudiobookMaker.makeFromItem(dlg.book.itemId, dlg.book.title, dlg.book.format) : AudiobookMaker.make() }
+            TButton { text: qsTr("Start"); primary: true; enabled: !AudiobookMaker.busy; onClicked: {
+                if (!dlg.book) AudiobookMaker.make()
+                else if (dlg.book.file) AudiobookMaker.makeFromFile(dlg.book.file)
+                else AudiobookMaker.makeFromItem(dlg.book.itemId, dlg.book.title, dlg.book.format)
+            } }
         }
     }
 

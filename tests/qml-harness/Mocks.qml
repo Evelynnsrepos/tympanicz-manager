@@ -79,10 +79,11 @@ QtObject {
         signal crossStart(string started, string other, bool otherPaused, real otherPosition)
         function playAll() {} function swapFocus() {} function toggleAll() {} function unloadAll() {} function holding() { return null } }
     property QtObject m_Downloads: QtObject { property real activeProgress: 0; property bool autoDeleteFinished: false; property real bytesUsed: 4.2e9
-        property var downloads: []; property string error: ""; property var queue: []; property int storageLimitMb: 0
+        property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "Read aloud", size: 3.1e8, duration: 41000, cover: "" }]
+        property string error: ""; property var queue: []; property int storageLimitMb: 0
 
         function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {} }
-    property QtObject m_Sync: QtObject { property int pendingCount: 0 }
+    property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 } }
     property QtObject m_Tray: QtObject { property bool available: false; property bool closeToTray: false }
     property QtObject m_ShellColors: QtObject { property bool available: true; property bool enabled: true; property string file: "/home/someone-with-a-long-name/.config/tympanicz/colors.json"; property string defaultFile: file; property string pywalFile: "/home/someone-with-a-long-name/.cache/wal/colors.json"; property string status: "Following /home/someone-with-a-long-name/.config/tympanicz/colors.json" }
     property QtObject m_Lyrics: QtObject { property var lines: []; property string status: ""; property bool synced: false; function fetch() {} function lineAt() { return -1 } }
@@ -108,7 +109,7 @@ QtObject {
     property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: ""; property string piperModel: ""; property string piperPath: ""; property string r4uPath: "r4u"
-        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} }
+        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
     property QtObject m_Queue: QtObject { property string repeat: "off"; property bool shuffle: false; function cycleRepeat() {} }
 }
