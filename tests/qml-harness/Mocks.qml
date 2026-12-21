@@ -86,6 +86,9 @@ QtObject {
     property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 } }
     property QtObject m_Tray: QtObject { property bool available: false; property bool closeToTray: false }
     property QtObject m_ShellColors: QtObject { property bool available: true; property bool enabled: true; property string file: "/home/someone-with-a-long-name/.config/tympanicz/colors.json"; property string defaultFile: file; property string pywalFile: "/home/someone-with-a-long-name/.cache/wal/colors.json"; property string status: "Following /home/someone-with-a-long-name/.config/tympanicz/colors.json" }
+    property QtObject m_ThemeInstaller: QtObject { property bool busy: false
+        property string status: "Installed \"Midnight Over The Extraordinarily Long H\". Your shell's colors are on top of it."
+        function install() {} function update() {} function remove() {} }
     property QtObject m_Lyrics: QtObject { property var lines: []; property string status: ""; property bool synced: false; function fetch() {} function lineAt() { return -1 } }
     property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: []; property string error: ""
         property string html: ""; property bool open: false; property real startFraction: 0; property string title: ""

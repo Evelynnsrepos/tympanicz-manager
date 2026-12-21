@@ -34,7 +34,8 @@ deleting its settings and data folders) removes everything else.
 | Your Navidrome server | if you add one | login, what you play |
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
 | The Invidious instance you entered | when you use YouTube search | search terms, video ids; your IP address |
-| Any image link you set as a theme background | once, when set | a normal download request; your IP address |
+| Any image link you set as a theme background, or that a theme you installed uses | once, when set | a normal download request; your IP address |
+| GitHub (raw.githubusercontent.com, gist.githubusercontent.com) | when you install or update a theme from a link | a normal download request for that theme and its image; your IP address |
 | Your own sync server | only if you link one | see "Tympanicz accounts" below |
 
 The operators of these services decide what they log. Their own privacy policies apply. The

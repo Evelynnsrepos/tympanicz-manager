@@ -12,6 +12,7 @@
 #include "sync/ProgressSync.h"
 #include "theme/ShellColors.h"
 #include "theme/ThemeEngine.h"
+#include "theme/ThemeInstaller.h"
 #include "Tray.h"
 #include "ItemActions.h"
 #include "DeepLink.h"
@@ -80,9 +81,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
     connect(m_readAloud, &ReadAloud::stateChanged, this, [this] { m_mixer->setSpeaking(m_readAloud->speaking()); });
 
-    const QString fallback = ":/qt/qml/Tympanicz/themes/signal.json";   // Signal is the default look (docs/ui/SIGNAL.md)
-    if (!m_theme->load(QSettings().value("theme/path", fallback).toString()))
-        m_theme->load(fallback);
+    if (!m_theme->load(QSettings().value("theme/path", ThemeEngine::defaultPath()).toString()))
+        m_theme->load(ThemeEngine::defaultPath());
     // Plain QML Text takes the application font, not the window's, so the theme font goes there too.
     const auto applyFont = [this] {
         QFont f = QGuiApplication::font();
@@ -201,6 +201,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Theme", m_theme);
     ctx->setContextProperty("Tray", m_tray);
     ctx->setContextProperty("ShellColors", m_theme->shell());
+    ctx->setContextProperty("ThemeInstaller", m_theme->installer());
     ctx->setContextProperty("Lyrics", m_lyrics);
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);

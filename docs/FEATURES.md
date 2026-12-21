@@ -36,6 +36,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Generate the whole color scheme from the background image
 - [x] Translucent panels over the image; translucent window
 - [x] In-app theme editor with live preview; save, import and export themes
+- [x] Install, update and remove themes by pasting a GitHub link ([THEMES.md](THEMES.md))
 - [x] Design language ([design-language.md](design-language.md)): Forest theme, wave backdrop, spinning disc mini player, wavy progress
 - [ ] Mobile layout from the design sketch: top-bar navigation, 3-column tile grid, splash screen
 - [x] Accent color from current cover art

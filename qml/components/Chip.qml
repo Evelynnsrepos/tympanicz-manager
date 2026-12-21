@@ -10,7 +10,8 @@ AbstractButton {
     property string iconName: ""
     hoverEnabled: true
     implicitHeight: Math.max(Ui.touchMin * 0.8, row.implicitHeight + Theme.spacing)
-    implicitWidth: row.implicitWidth + Theme.spacing * 2.4
+    readonly property real sides: Theme.spacing * 2.4 + (icon.visible ? icon.width + row.spacing : 0)
+    implicitWidth: label.implicitWidth + sides   // give it a smaller width and the text elides
     Accessible.name: text
     contentItem: Item {
         Row {
@@ -18,6 +19,7 @@ AbstractButton {
             anchors.centerIn: parent
             spacing: Theme.spacing * 0.5
             Icon {
+                id: icon
                 visible: chip.iconName.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 name: chip.iconName
@@ -27,6 +29,8 @@ AbstractButton {
             Text {
                 id: label
                 text: chip.text
+                width: Math.min(implicitWidth, chip.width - chip.sides)
+                elide: Text.ElideRight
                 color: chip.on ? Theme.accentText : chip.hovered ? Theme.text : Theme.textMuted
                 font.pixelSize: Theme.fontSize * 0.95
                 Behavior on color { ColorAnimation { duration: Motion.durShort } }

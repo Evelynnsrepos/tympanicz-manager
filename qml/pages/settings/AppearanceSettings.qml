@@ -1,6 +1,6 @@
 // AppearanceSettings: Settings › Appearance. Starts with the Quick look row (theme, five accent
 // swatches, the type preset), then the full theme editor, then the desktop options (taskbar side,
-// keep playing in the tray). Quick look also holds the switch to follow the shell's colors.
+// keep playing in the tray). Quick look also installs themes from a link (ThemeLinks) and holds the switch to follow the shell's colors.
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -14,9 +14,10 @@ ColumnLayout {
         label: qsTr("Theme")
         Repeater {
             model: Theme.available
-            Chip { required property var modelData; text: modelData.name; on: Theme.path === modelData.path; onClicked: Theme.load(modelData.path) }
+            Chip { required property var modelData; width: Math.min(implicitWidth, parent.width); text: modelData.name; on: Theme.path === modelData.path; onClicked: Theme.load(modelData.path) }
         }
     }
+    ThemeLinks { Layout.fillWidth: true }
     SettingRow {
         label: qsTr("Accent")
         Row {

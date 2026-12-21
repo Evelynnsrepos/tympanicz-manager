@@ -298,6 +298,8 @@ Library filter "Ebooks"; Downloads.
 4. Background image: paste a link (Imgur pages work) or Browse. "Generate colors from image"
    is on by default for a new image.
 5. Save as (name), Export, Import.
+6. Install a theme: paste a GitHub link in Quick look. It applies at once; installed themes get
+   Update and Remove there ([THEMES.md](../THEMES.md)).
 
 - **Guardrails:** contrast warning inline (V6); a broken image link shows the error under the
   field and keeps the old image.
