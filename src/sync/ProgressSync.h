@@ -23,7 +23,7 @@ public:
     // Called with PlayerEngine::progress. info carries itemId/episodeId/sessionId/duration.
     void record(const QVariantMap &info, double currentTime, double timeListened, bool finished);
     // Best resume position in seconds: newest of local record and server progress.
-    double resumeTime(const QString &itemId, const QString &episodeId) const;
+    Q_INVOKABLE double resumeTime(const QString &itemId, const QString &episodeId) const;
     Q_INVOKABLE void flush();
 
 signals:

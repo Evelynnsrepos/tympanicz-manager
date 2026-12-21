@@ -42,7 +42,11 @@ ReadAloud::ReadAloud(EbookReader *reader, QObject *parent) : QObject(parent), m_
 
 QStringList ReadAloud::sentencesFromHtml(const QString &html)
 {
-    const QString text = QTextDocumentFragment::fromHtml(html).toPlainText();
+    return sentencesFromText(QTextDocumentFragment::fromHtml(html).toPlainText());
+}
+
+QStringList ReadAloud::sentencesFromText(const QString &text)
+{
     // A sentence: text up to . ! ? … (ellipsis too) plus closing quotes/brackets; line breaks end one too.
     static const QRegularExpression sentence(R"re([^.!?\x{2026}\n]+(?:[.!?\x{2026}]+["'\x{201D}\x{2019})\]]*)?)re");
     QStringList out;

@@ -35,14 +35,19 @@ QString ProgressSync::key(const QString &itemId, const QString &episodeId)
 void ProgressSync::record(const QVariantMap &info, double currentTime, double timeListened, bool finished)
 {
     const QString itemId = info.value("itemId").toString(), episodeId = info.value("episodeId").toString();
-    if (itemId.isEmpty() || itemId.startsWith("yt:") || itemId.startsWith("nd:") || itemId.startsWith("tts_"))
-        return;   // YouTube items and generated audiobooks aren't on the server
+    if (itemId.isEmpty() || itemId.startsWith("yt:") || itemId.startsWith("nd:"))
+        return;   // music has no place to keep
     const double duration = info.value("duration").toDouble();
     const QVariantMap rec{{"itemId", itemId}, {"episodeId", episodeId}, {"currentTime", currentTime},
                           {"duration", duration}, {"progress", duration > 0 ? currentTime / duration : 0.0},
                           {"isFinished", finished}, {"lastUpdate", QDateTime::currentMSecsSinceEpoch()}};
     const QString k = key(itemId, episodeId);
     m_local.insert(k, rec);
+    if (itemId.startsWith("tts_")) {   // made on this device: the server doesn't know it
+        save();
+        emit pendingChanged();
+        return;
+    }
     m_pending.insert(k, rec);
     save();
     emit pendingChanged();

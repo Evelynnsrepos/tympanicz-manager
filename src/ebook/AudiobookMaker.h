@@ -1,8 +1,9 @@
-// AudiobookMaker: turns the open EPUB, or any PDF ebook via Read4U, into an offline audiobook. Each
+// AudiobookMaker: turns the open EPUB, a text file, or any PDF via Read4U into an offline audiobook. Each
 // chapter is spoken by the system voice (QTextToSpeech::synthesize), a local Piper neural voice (piper
 // process) or Read4U's studio voice (`r4u synth`, which also splits PDFs: `r4u extract`), encoded to AAC
 // (.m4a) through QMediaRecorder, and saved in the downloads folder with chapters, so it shows up under
-// Downloads and plays like any other book. Ids look like "tts_<itemId>".
+// Downloads and plays like any other book. Ids look like "tts_<itemId>",
+// or "tts_file_<hash of the content>" for files from this device.
 #pragma once
 
 #include <QAudioFormat>
@@ -13,10 +14,12 @@
 class EbookReader;
 class DownloadManager;
 class QAudioBufferInput;
+class QJsonObject;
 class QMediaCaptureSession;
 class QMediaRecorder;
 class QProcess;
 class QTextToSpeech;
+class QUrl;
 
 class AudiobookMaker : public QObject
 {
@@ -38,6 +41,8 @@ public:
     Q_INVOKABLE void make();
     // A PDF on the server, without opening it: downloads it and lets Read4U find the chapters.
     Q_INVOKABLE void makeFromItem(const QString &itemId, const QString &title, const QString &format);
+    // A PDF (chapters through Read4U) or text file (TextBook, any voice) on this device.
+    Q_INVOKABLE void makeFromFile(const QUrl &file);
     Q_INVOKABLE void cancel();
 
     bool busy() const { return m_busy; }
@@ -59,8 +64,12 @@ signals:
 
 private:
     bool engineReady();
-    void start(const QString &itemId, const QString &title);
-    void extracted(QProcess *p, const QString &itemId, const QString &title);
+    void prepare(const QString &itemId, const QString &title);   // busy from here on; start() once the text is in
+    void extract(const QString &pdf);
+    void extracted(const QJsonObject &book);
+    void start();
+    void run(const QString &program, const QStringList &args);   // starts m_proc
+    QString processError() const;                                // what m_proc said when it stopped
     void nextChapter();
     void synthesizeSystem();
     void synthesizeProcess();   // piper or r4u: sentences on stdin, 16-bit mono PCM on stdout
@@ -88,6 +97,7 @@ private:
     QByteArray m_pcm;
     qsizetype m_fed = 0;
     int m_chapter = 0, m_sentence = 0;
+    int m_run = 0;   // counts books, so a late download of a cancelled one is ignored
     double m_total = 0;
     bool m_busy = false;
 };
