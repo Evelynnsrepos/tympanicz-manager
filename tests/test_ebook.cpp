@@ -1,4 +1,4 @@
-// Unit tests for EPUB helpers: spine order from OPF, chapter HTML clean-up, and the mapping
+// Unit tests for EPUB helpers: spine order and language from OPF, chapter HTML clean-up, and the mapping
 // between reading position and the whole-book progress Audiobookshelf stores.
 #include <QTest>
 
@@ -19,6 +19,15 @@ private slots:
             </manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>)";
         QCOMPARE(EbookReader::spineFromOpf(opf, "OEBPS"),
                  QStringList({"OEBPS/text/ch1.xhtml", "OEBPS/text/ch 2.xhtml"}));
+    }
+    void language()
+    {
+        const auto lang = [](const char *tag) { return EbookReader::languageFromOpf(QByteArray("<metadata>") + tag + "</metadata>"); };
+        QCOMPARE(lang("<dc:language>de-AT</dc:language>"), QString("de"));
+        QCOMPARE(lang("<dc:language id=\"l\"> ger</dc:language>"), QString("de"));
+        QCOMPARE(lang("<dc:language>en</dc:language>"), QString("en"));
+        QCOMPARE(lang("<dc:language>und</dc:language>"), QString());
+        QCOMPARE(lang(""), QString());
     }
     void simplify()
     {
