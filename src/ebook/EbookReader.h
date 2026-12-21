@@ -11,6 +11,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
 class AbsClient;
 
 class EbookReader : public QObject
@@ -37,6 +39,9 @@ public:
     bool isOpen() const { return !m_spine.isEmpty(); }
     QString itemId() const { return m_itemId; }
     QString chapterHtml(int index) const;   // simplified HTML of any chapter
+    QString language() const { return m_language; }   // of the open EPUB: "en", "de", ...; empty if it doesn't say
+    // Local copy of an item's ebook, downloaded into the cache first if needed (empty path on failure, reason in error()).
+    void fetch(const QString &itemId, const QString &ext, const std::function<void(const QString &file)> &done);
     bool busy() const { return m_busy; }
     QString title() const { return m_title; }
     QStringList chapters() const { return m_titles; }
@@ -47,6 +52,7 @@ public:
 
     // EPUB helpers, public for tests: spine (chapter file paths in reading order) from OPF xml.
     static QStringList spineFromOpf(const QByteArray &opf, const QString &opfDir);
+    static QString languageFromOpf(const QByteArray &opf);   // two-letter code from dc:language, or empty
     static QString simplifyChapter(const QString &xhtml, const QString &chapterDir, const QString &imageRoot);
     // Whole-book progress (0..1, what Audiobookshelf stores) <-> chapter + fraction of chapter.
     static double bookProgress(int chapter, double fraction, int chapters);
@@ -67,7 +73,7 @@ private:
 
     AbsClient *m_abs;
     QNetworkAccessManager m_net;
-    QString m_itemId, m_title, m_file, m_extractDir, m_html, m_error;
+    QString m_itemId, m_title, m_file, m_extractDir, m_html, m_error, m_language;
     QStringList m_spine, m_titles;
     int m_chapter = -1;
     double m_startFraction = 0, m_fraction = 0;
