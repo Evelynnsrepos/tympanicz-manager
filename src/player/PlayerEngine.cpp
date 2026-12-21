@@ -144,6 +144,10 @@ int PlayerEngine::trackAt(double seconds) const
 void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
 {
     m_track = index;
+    // Stop first: ending the old file reports "loaded" once more, which must not use up the seek meant for the
+    // new one (it restarted the old file mid-switch and playback hung at the start of the next chapter).
+    m_pendingSeekMs = -1;
+    deck().stop();
     m_pendingSeekMs = qMax<qint64>(0, qint64(offsetInTrack * 1000));
     m_pendingPlay = autoplay;
     deck().setSource(m_tracks[index].url);
