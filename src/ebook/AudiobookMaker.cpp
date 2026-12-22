@@ -303,8 +303,13 @@ void AudiobookMaker::synthesizeProcess()
             rate = QJsonDocument::fromJson(cfg.readAll()).object().value("audio").toObject().value("sample_rate").toInt(22050);
         m_format.setSampleRate(rate);
         args = {"--model", m_piperModel, "--output-raw"};
-    } else if (!m_lang.isEmpty()) {
-        args << "--lang" << m_lang;
+    } else {
+        if (!m_lang.isEmpty())
+            args << "--lang" << m_lang;
+        // Read like a narrator: lead-in, the chapter title, a breath, the text, a tail (Read4U skips a
+        // first line that repeats the title).
+        if (!m_titles.value(m_chapter).isEmpty())
+            args << "--title" << m_titles.value(m_chapter);
     }
 
     run(piper ? m_piperPath : m_r4uPath, args);
