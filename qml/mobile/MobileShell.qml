@@ -34,7 +34,7 @@ Item {
     readonly property var moreEntries: [[3, qsTr("Downloads"), "hard-drive-download"], [5, qsTr("Stats"), "chart-column"],
                                         [4, qsTr("Settings"), "settings"]]
 
-    readonly property var places: ({ home: 0, library: 1, playlists: 1, downloads: 3, settings: 4, stats: 5, youtube: 7, spotify: 7, music: 7 })
+    readonly property var places: ({ home: 0, library: 1, playlists: 1, downloads: 3, settings: 4, stats: 5, youtube: 7, music: 7 })
     Connections {
         target: Nav
         function onSearchRequested() { searchSheet.open() }
@@ -46,7 +46,7 @@ Item {
         }
         function onPlaceRequested(place) {
             shell.page = shell.places[place] ?? shell.page
-            if (place === "youtube" || place === "spotify" || place === "music") musicPage.openTab(place === "music" ? "mine" : place)
+            if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
         }
     }
     Shortcut {

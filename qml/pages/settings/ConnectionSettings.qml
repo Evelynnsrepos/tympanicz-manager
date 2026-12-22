@@ -1,6 +1,6 @@
 // ConnectionSettings: Settings › Connections: every server Tympanicz talks to, all logins in one
 // place (MAP.md): Audiobookshelf accounts (switch, sign out, add), the music server, the Get music
-// service, the YouTube instance and Spotify. Logins are kept across restarts (SecretStore).
+// service and the YouTube instance. Logins are kept across restarts (SecretStore).
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -28,5 +28,4 @@ ColumnLayout {
     NavidromeConnect { Layout.fillWidth: true }
     FetchConnect { Layout.fillWidth: true }
     YouTubeConnect { Layout.fillWidth: true }
-    SpotifyConnect { Layout.fillWidth: true }
 }

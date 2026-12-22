@@ -100,7 +100,7 @@ comp = QQmlComponent(engine, QUrl.fromLocalFile(os.path.join(HERE, "Mocks.qml"))
 mocks = comp.create()
 if not mocks: print(comp.errors()); sys.exit(1)
 ctx = engine.rootContext()
-for n in "App Abs Profile AccountSync Library Mixer Downloads Sync Tray ShellColors ThemeInstaller Lyrics Reader YouTube Navidrome Spotify Fetch ReadAloud AudiobookMaker Read4U Actions Queue".split():
+for n in "App Abs Profile AccountSync Library Mixer Downloads Sync Tray ShellColors ThemeInstaller Lyrics Reader YouTube Navidrome Fetch ReadAloud AudiobookMaker Read4U Actions Queue".split():
     ctx.setContextProperty(n, mocks.property("m_" + n))
 ctx.setContextProperty("Player", mocks.property("speech"))
 ctx.setContextProperty("SpeechQueue", mocks.property("m_Queue")); ctx.setContextProperty("MusicQueue", mocks.property("m_Queue"))
