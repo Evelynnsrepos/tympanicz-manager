@@ -9,7 +9,7 @@ import Tympanicz
 Item {
     id: shell
     objectName: "shell"
-    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 5 stats, 7 music (4 and 6 are free)
+    property int page: 0   // 0 home, 1 library, 2 downloads, 3 settings, 4 create, 5 stats, 7 music (6 is free)
     // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
     Settings { id: navState; category: "nav-desktop"; property int page: 0 }
     Component.onCompleted: if (Qt.application.arguments.indexOf("--ui-test") < 0) page = navState.page
@@ -17,7 +17,7 @@ Item {
 
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { stage.go("south") }
-    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, playlists: 1, stats: 5, mixes: 7, youtube: 7, music: 7 })
+    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, make: 4, playlists: 1, stats: 5, mixes: 7, youtube: 7, music: 7 })
     Connections {
         target: Nav
         function onSearchRequested() { stage.go("north") }
@@ -86,7 +86,7 @@ Item {
                         LibraryPage { onOpenItem: (id) => shell.openItem(id) }
                         DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
                         SettingsPage {}
-                        Item {}   // 4: was Playlists, now in Library
+                        MakePage {}
                         StatsPage {}
                         Item {}   // 6: was YouTube, now a Music tab
                         MusicPage { id: musicPage }

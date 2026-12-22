@@ -12,8 +12,8 @@ import Tympanicz
 Item {
     id: shell
     objectName: "shell"
-    // index into the page stack below: 0 home, 1 library, 3 downloads, 4 settings, 5 stats,
-    // 7 music (2 and 6 are free)
+    // index into the page stack below: 0 home, 1 library, 2 create, 3 downloads, 4 settings,
+    // 5 stats, 7 music (6 is free)
     property int page: 0
     // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
     Settings { id: navState; category: "nav-mobile"; property int page: 0 }
@@ -31,10 +31,10 @@ Item {
     readonly property var dockEntries: [[0, qsTr("Home"), "house"], [1, qsTr("Library"), "library-big"],
                                         [7, qsTr("Music"), "music"], ["search", qsTr("Search"), "search"],
                                         ["more", qsTr("More"), "ellipsis"]]
-    readonly property var moreEntries: [[3, qsTr("Downloads"), "hard-drive-download"], [5, qsTr("Stats"), "chart-column"],
+    readonly property var moreEntries: [[2, qsTr("Create audiobook"), "book-headphones"], [3, qsTr("Downloads"), "hard-drive-download"], [5, qsTr("Stats"), "chart-column"],
                                         [4, qsTr("Settings"), "settings"]]
 
-    readonly property var places: ({ home: 0, library: 1, playlists: 1, downloads: 3, settings: 4, stats: 5, mixes: 7, youtube: 7, music: 7 })
+    readonly property var places: ({ home: 0, library: 1, playlists: 1, make: 2, downloads: 3, settings: 4, stats: 5, mixes: 7, youtube: 7, music: 7 })
     Connections {
         target: Nav
         function onSearchRequested() { searchSheet.open() }
@@ -62,8 +62,8 @@ Item {
         SlimTaskbar {
             visible: !shell.compact
             Layout.fillHeight: true
-            entries: shell.dockEntries.slice(0, 4).concat(shell.moreEntries.slice(0, 2))
-            bottomEntries: [shell.moreEntries[2]]
+            entries: shell.dockEntries.slice(0, 4).concat(shell.moreEntries.slice(0, 3))
+            bottomEntries: [shell.moreEntries[3]]
             current: shell.page
             onActivated: (key) => shell.go(key)
         }
@@ -82,7 +82,7 @@ Item {
                     currentIndex: shell.page
                     HomePage { onOpenItem: (id) => shell.openItem(id) }
                     LibraryPage { onOpenItem: (id) => shell.openItem(id) }
-                    Item {}   // 2: was Playlists, now in Library
+                    MakePage {}
                     DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
                     SettingsPage {}
                     StatsPage {}

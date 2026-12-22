@@ -77,6 +77,7 @@ qt_add_qml_module(tympanicz
         qml/components/Cover.qml
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
+        qml/components/DownloadRow.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
         qml/components/Segments.qml
@@ -111,6 +112,7 @@ qt_add_qml_module(tympanicz
         qml/pages/HomePage.qml
         qml/pages/LibraryPage.qml
         qml/pages/DownloadsPage.qml
+        qml/pages/MakePage.qml
         qml/pages/SettingsPage.qml
         qml/pages/settings/SyncSettings.qml
         qml/pages/settings/ThemeEditor.qml
