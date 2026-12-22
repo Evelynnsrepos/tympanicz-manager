@@ -33,6 +33,7 @@ qt_add_executable(tympanicz
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
+    src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
     src/sources/FetchClient.h src/sources/FetchClient.cpp
@@ -120,6 +121,7 @@ qt_add_qml_module(tympanicz
         qml/pages/settings/FetchConnect.qml
         qml/pages/settings/YouTubeConnect.qml
         qml/pages/settings/SpotifyConnect.qml
+        qml/pages/settings/Read4USettings.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
         qml/pages/ReaderView.qml
@@ -268,6 +270,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
+    qt_add_executable(test_read4u tests/test_read4u.cpp src/ebook/Read4USetup.cpp)
+    target_include_directories(test_read4u PRIVATE src)
+    target_link_libraries(test_read4u PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME test_read4u COMMAND test_read4u)
     qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp src/account/LocalDocs.cpp
         src/account/SyncClient.cpp src/core/SecretStore.cpp)
     target_include_directories(test_profile PRIVATE src)

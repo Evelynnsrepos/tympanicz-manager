@@ -1,7 +1,7 @@
 // SettingsPage: the Settings destination (MAP.md): a list of sections on the left (with the
 // taskbar's accent line) and the open section on the right. Phones show the list, then the section
 // full-screen with a back arrow. Sections live in qml/pages/settings/: Account & data,
-// Connections, Playback (with two channels and downloads), Appearance, plus About here.
+// Connections, Playback (with two channels and downloads), Read4U (computers only), Appearance, plus About here.
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -13,9 +13,9 @@ PageScaffold {
     function open(s) { section = s }
 
     readonly property var sections: [["account", qsTr("Account & data"), "user-round"], ["connections", qsTr("Connections"), "link"],
-                                     ["playback", qsTr("Playback"), "audio-lines"], ["appearance", qsTr("Appearance"), "sliders-horizontal"],
-                                     ["about", qsTr("About"), "info"]]
-    readonly property var components: ({ account: accountC, connections: connectionsC, playback: playbackC,
+                                     ["playback", qsTr("Playback"), "audio-lines"], ["read4u", "Read4U", "mic"], ["appearance", qsTr("Appearance"), "sliders-horizontal"],
+                                     ["about", qsTr("About"), "info"]].filter(s => s[0] !== "read4u" || (Qt.platform.os !== "android" && Qt.platform.os !== "ios"))
+    readonly property var components: ({ account: accountC, connections: connectionsC, playback: playbackC, read4u: read4uC,
                                          appearance: appearanceC, about: aboutC })
     title: qsTr("Settings")
     subtitle: compact && section.length ? sections.find(s => s[0] === section)[1] : ""
@@ -23,6 +23,7 @@ PageScaffold {
     Component { id: accountC; AccountSettings {} }
     Component { id: connectionsC; ConnectionSettings {} }
     Component { id: playbackC; PlaybackSettings {} }
+    Component { id: read4uC; Read4USettings {} }
     Component { id: appearanceC; AppearanceSettings {} }
     Component {
         id: aboutC

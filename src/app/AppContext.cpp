@@ -21,6 +21,7 @@
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/Read4USetup.h"
 #include "sources/YouTubeSource.h"
 #include "sources/NavidromeSource.h"
 #include "sources/SpotifySource.h"
@@ -73,7 +74,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_fetch = new FetchClient(this);
     m_spotify = new SpotifySource(this);
     m_readAloud = new ReadAloud(m_reader, this);
-    m_maker = new AudiobookMaker(m_reader, m_downloads, this);
+    m_r4u = new Read4USetup(this);
+    m_maker = new AudiobookMaker(m_reader, m_downloads, m_r4u, this);
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -210,6 +212,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Spotify", m_spotify);
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
+    ctx->setContextProperty("Read4U", m_r4u);
     ctx->setContextProperty("Actions", m_actions);
 }
 

@@ -153,6 +153,7 @@ SETTINGS (L0)  — left list (L1), section on the right; phone: list, then secti
 │   ├─ Audio cleanup: keep pitch, clearer voice, leveler, hum/hiss, speed through silences   ●
 │   └─ ○ Equalizer
 ├─ Downloads: storage limit, delete when finished                    ●
+├─ Read4U (computers; also in the audiobook dialog): my settings or just for Tympanicz, program, voice, runs on, cloning   ●
 ├─ Appearance
 │   ├─ Quick look: mode, 5 accents, type preset                      ◆
 │   ├─ Themes: built-in and saved, import, export                    ●

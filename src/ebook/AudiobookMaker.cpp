@@ -1,9 +1,11 @@
-// AudiobookMaker implementation: chapter loop, PDF chapters through Read4U, running Piper and Read4U (on the
-// host from inside the Flatpak), the three speech engines, PCM -> AAC encoding with
-// QAudioBufferInput + QMediaRecorder, and the meta.json that makes the result a downloaded item.
+// AudiobookMaker implementation: chapter loop, PDF chapters through Read4U, the three speech engines,
+// PCM -> AAC encoding with QAudioBufferInput + QMediaRecorder, and the meta.json that makes the result a
+// downloaded item.
 #include "AudiobookMaker.h"
 
 #include "EbookReader.h"
+#include "HostProgram.h"
+#include "Read4USetup.h"
 #include "ReadAloud.h"
 #include "TextBook.h"
 #include "downloads/DownloadManager.h"
@@ -23,7 +25,6 @@
 #include <QMediaRecorder>
 #include <QProcess>
 #include <QSettings>
-#include <QStandardPaths>
 #include <QUrl>
 #include <QtEndian>
 
@@ -31,8 +32,8 @@
 #include <QTextToSpeech>
 #endif
 
-AudiobookMaker::AudiobookMaker(EbookReader *reader, DownloadManager *downloads, QObject *parent)
-    : QObject(parent), m_reader(reader), m_downloads(downloads)
+AudiobookMaker::AudiobookMaker(EbookReader *reader, DownloadManager *downloads, Read4USetup *r4u, QObject *parent)
+    : QObject(parent), m_reader(reader), m_downloads(downloads), m_r4u(r4u)
 {
     // Books are built here and moved into place when complete, so a failed run never costs the previous one.
     m_dir = m_downloads->rootPath() + "/.making";
@@ -40,7 +41,6 @@ AudiobookMaker::AudiobookMaker(EbookReader *reader, DownloadManager *downloads, 
     m_engine = s.value("audiobookMaker/engine", "system").toString();
     m_piperPath = s.value("audiobookMaker/piperPath", "piper").toString();
     m_piperModel = s.value("audiobookMaker/piperModel").toString();
-    m_r4uPath = s.value("audiobookMaker/r4uPath", "r4u").toString();
 }
 
 bool AudiobookMaker::systemVoiceCanSave() const
@@ -55,7 +55,6 @@ bool AudiobookMaker::systemVoiceCanSave() const
 void AudiobookMaker::setEngine(const QString &e) { m_engine = e; QSettings().setValue("audiobookMaker/engine", e); emit settingsChanged(); }
 void AudiobookMaker::setPiperPath(const QString &p) { m_piperPath = QUrl(p).isLocalFile() ? QUrl(p).toLocalFile() : p; QSettings().setValue("audiobookMaker/piperPath", m_piperPath); emit settingsChanged(); }
 void AudiobookMaker::setPiperModel(const QString &p) { m_piperModel = QUrl(p).isLocalFile() ? QUrl(p).toLocalFile() : p; QSettings().setValue("audiobookMaker/piperModel", m_piperModel); emit settingsChanged(); }
-void AudiobookMaker::setR4uPath(const QString &p) { m_r4uPath = QUrl(p).isLocalFile() ? QUrl(p).toLocalFile() : p; QSettings().setValue("audiobookMaker/r4uPath", m_r4uPath); emit settingsChanged(); }
 
 void AudiobookMaker::setStatus(const QString &s)
 {
@@ -156,16 +155,18 @@ void AudiobookMaker::extract(const QString &pdf)
         return;
     }
     setStatus(tr("Finding the chapters of \"%1\"… The first time, Read4U also downloads its parts, which takes a few minutes.").arg(m_title));
-    run(m_r4uPath, {"extract", pdf});
+    newProcess(m_r4u->path());
+    m_r4u->prepare(m_proc, {"extract", pdf});
     connect(m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;
         const QJsonObject book = QJsonDocument::fromJson(m_proc->readAllStandardOutput()).object();
         if (st != QProcess::NormalExit || code != 0 || book.isEmpty())
-            fail(tr("Read4U could not read the book: %1").arg(processError()));
+            fail(tr("Read4U could not read the book: %1").arg(HostProgram::error(m_proc)));
         else
             extracted(book);
     });
+    m_proc->start();
 }
 
 void AudiobookMaker::extracted(const QJsonObject &book)
@@ -195,7 +196,7 @@ void AudiobookMaker::start()
     nextChapter();
 }
 
-void AudiobookMaker::run(const QString &program, const QStringList &args)
+void AudiobookMaker::newProcess(const QString &program)
 {
     if (m_proc) {
         m_proc->disconnect(this);   // a cancelled one may still be ending
@@ -206,21 +207,6 @@ void AudiobookMaker::run(const QString &program, const QStringList &args)
         if (e == QProcess::FailedToStart)
             fail(tr("Could not start %1. Install it and set its path.").arg(program));
     });
-    // Inside the Flatpak, a program that isn't in the sandbox is started on the computer itself. The user has to
-    // allow that (see README); --watch-bus ends it there too when it is cancelled here.
-    if (QFile::exists("/.flatpak-info") && QStandardPaths::findExecutable(program).isEmpty())
-        m_proc->start("flatpak-spawn", QStringList{"--host", "--watch-bus", program} + args);
-    else
-        m_proc->start(program, args);
-}
-
-QString AudiobookMaker::processError() const
-{
-    const QString said = QString::fromUtf8(m_proc->readAllStandardError()).trimmed();
-    if (m_proc->program() == "flatpak-spawn" && said.contains("org.freedesktop.DBus.Error"))
-        return tr("the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: %1")
-            .arg("flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz");
-    return said.right(200);
 }
 
 void AudiobookMaker::cancel()
@@ -312,7 +298,11 @@ void AudiobookMaker::synthesizeProcess()
             args << "--title" << m_titles.value(m_chapter);
     }
 
-    run(piper ? m_piperPath : m_r4uPath, args);
+    newProcess(piper ? m_piperPath : m_r4u->path());
+    if (piper)
+        HostProgram::set(m_proc, m_piperPath, args);
+    else
+        m_r4u->prepare(m_proc, args);
     connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] { m_pcm += m_proc->readAllStandardOutput(); });
     connect(m_proc, &QProcess::finished, this, [this, piper](int code, QProcess::ExitStatus st) {
         if (!m_busy)
@@ -320,7 +310,7 @@ void AudiobookMaker::synthesizeProcess()
         m_pcm += m_proc->readAllStandardOutput();
         const bool header = m_pcm.startsWith("RIFF") && m_pcm.size() >= 44;
         if (st != QProcess::NormalExit || code != 0 || m_pcm.isEmpty() || (!piper && !header)) {
-            fail(tr("%1 stopped: %2").arg(piper ? "Piper" : "Read4U", processError()));
+            fail(tr("%1 stopped: %2").arg(piper ? "Piper" : "Read4U", HostProgram::error(m_proc)));
             return;
         }
         if (!piper) {
@@ -329,6 +319,7 @@ void AudiobookMaker::synthesizeProcess()
         }
         encode();
     });
+    m_proc->start();
     m_proc->write(m_texts[m_chapter].join('\n').toUtf8() + '\n');   // one sentence per line
     m_proc->closeWriteChannel();
 }

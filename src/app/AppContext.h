@@ -25,6 +25,7 @@ class SpotifySource;
 class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
+class Read4USetup;
 class Profile;
 class SyncClient;
 class ItemActions;
@@ -103,6 +104,7 @@ private:
     FetchClient *m_fetch;
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;
+    Read4USetup *m_r4u;
     Profile *m_profile;
     SyncClient *m_accountSync;
     ItemActions *m_actions;
