@@ -25,6 +25,7 @@ class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
 class Read4USetup;
+class ShelfUploader;
 class Profile;
 class SyncClient;
 class ItemActions;
@@ -85,6 +86,8 @@ private:
     void playEntry(const QVariantMap &entry);
     void skipUnplayable(const QString &itemId);   // music queue: on to the next song that plays
     void updateNextQueued();   // tells each channel whether a song crossfade has a next item
+    void wireMadeBooks();
+    void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
     void exposeFocused();      // re-points Player and Queue in QML at the focused channel
@@ -108,6 +111,7 @@ private:
     ReadAloud *m_readAloud;
     AudiobookMaker *m_maker;
     Read4USetup *m_r4u;
+    ShelfUploader *m_shelf;
     Profile *m_profile;
     SyncClient *m_accountSync;
     ItemActions *m_actions;

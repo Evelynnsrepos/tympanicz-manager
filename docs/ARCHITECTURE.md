@@ -32,12 +32,12 @@ Arrows point down only. A lower module never includes a higher one.
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
 | sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models. `MixPlaylists` (`Mixes` in QML): the user's own playlists that mix music server and YouTube songs. `PlaylistFile` + `MixImporter` (`MixImport`): playlists from a Spotify data download, each song looked up in the music server, then on YouTube | step 2 |
-| downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
+| downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup. `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
-| ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook -> offline audiobook through the system voice, Piper or Read4U (`r4u synth`, and `r4u extract` for PDF chapters; external programs, optional, started through `HostProgram.h`, on the host from inside the Flatpak); `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
+| ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 
 QML:
@@ -79,6 +79,21 @@ One deck plays; the other is idle until a transition is needed.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
   own mixing. The deck interface stays the same so callers don't change.
+
+## Made audiobooks
+
+A book is made while it is listened to. `AudiobookMaker` first makes everything up to and including the first
+real chapter (`MadeBook::firstPart`), then stops. Each later chapter is made when `PlayerEngine::progress` shows
+the listener close to the end of what is there (ten minutes, or longer when the voice is slow), when playback
+arrives there (`PlayerEngine::moreNeeded`: it waits and goes on by itself after `extend()`), or when asked
+(`makeMore`). One chapter is made at a time, the listener's book first. While a book is partial it never counts
+as finished, and its progress goes to the server with the estimated length of the whole book.
+
+`ShelfUploader` gives each book its own folder in an Audiobookshelf library through `/api/upload` (never an
+existing folder), adds later chapters and covers, and tells the server the chapter list. Once the server has made
+an item of the folder, that item and the local book are the same thing: `DownloadManager::serverId` and `localId`
+translate, the local files play, and the place is kept under the server's id. `AppContext::wireMadeBooks` connects
+all of this.
 
 ## Data storage
 

@@ -105,7 +105,7 @@ Rectangle {
                 onMoved: Player.seek(value)
             }
             Text {
-                text: Player.buffering ? qsTr("Loading…") : "-" + App.formatTime((Player.duration - seek.value) / Player.rate)
+                text: Player.waiting ? qsTr("Being made…") : Player.buffering ? qsTr("Loading…") : "-" + App.formatTime((Player.duration - seek.value) / Player.rate)
                 color: Theme.textMuted
                 font.pixelSize: Theme.fontSize * 0.8
             }

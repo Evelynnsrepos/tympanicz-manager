@@ -82,6 +82,11 @@ public:
     {
         request("GET", path, {}, std::move(ok), std::move(fail));
     }
+    void postJson(const QString &path, const QJsonDocument &body, std::function<void(const QJsonDocument &)> ok,
+                  std::function<void(int status, const QString &message)> fail = {})
+    {
+        request("POST", path, body, std::move(ok), std::move(fail));
+    }
     // Direct progress write, used for offline progress replay.
     // Re-reads one item's progress from the server (another device may have moved it), then
     // calls done, also when offline or on error so callers can always continue.

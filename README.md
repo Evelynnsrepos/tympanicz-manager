@@ -78,7 +78,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 - Themed EPUB reader with chapters and font size
 - Reading progress sent to your server
 - Read any EPUB aloud with offline system voices
-- Turn an EPUB, or any PDF or text file on your device, into an offline audiobook with chapters that remembers your place (system, Piper or [Read4U](https://github.com/Evelynnsrepos/Reed4U) voices; PDFs need Read4U)
+- Turn an EPUB, or any PDF or text file on your device, into an audiobook that is made while you listen and lands in its own folder on Audiobookshelf, with cover, chapters and your place (system, Piper or [Read4U](https://github.com/Evelynnsrepos/Reed4U) voices; PDFs need Read4U)
 - Listening stats: streaks, totals, top items
 - Multiple servers and users
 

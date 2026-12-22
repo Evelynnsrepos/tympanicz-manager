@@ -61,6 +61,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Turn any PDF or text file on this device into an audiobook (Create in the sidebar, More > Create audiobook on phones; chapters from headings)
 - [x] Read4U settings (Settings > Read4U and in the audiobook dialog): your usual Read4U setup or one just for Tympanicz, voice, device, cloning
 - [x] Made audiobooks remember your place; Downloads shows how far you are
+- [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request
+- [x] Cover for made audiobooks: from the PDF or the library ebook, pasted from the clipboard, or an image file
+- [x] Made audiobooks go on Audiobookshelf by themselves, each in its own folder; later chapters, covers and your place follow (can be turned off, library selectable)
 - [ ] Live read-aloud with Piper voices; Piper bundled in the Flatpak
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series

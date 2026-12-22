@@ -1,6 +1,6 @@
 // AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDFs via
 // Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local
-// Piper model or Read4U with its settings), start/cancel, and follow progress. The result appears under Downloads.
+// Piper model or Read4U with its settings), start/cancel, and follow progress. The result appears under Create and Downloads.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -44,7 +44,7 @@ Popup {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: Theme.textMuted
-                    text: qsTr("Every chapter of \"%1\" is spoken and saved on this device. It shows up under Downloads with chapters, ready to play offline.").arg(dlg.book ? dlg.book.title : Reader.title)
+                    text: qsTr("The introduction and the first chapter of \"%1\" are made now. Each later chapter is made when you get close to it, or ahead of time from Create.").arg(dlg.book ? dlg.book.title : Reader.title)
                 }
                 RowLayout {
                     TCheckBox {
@@ -89,7 +89,7 @@ Popup {
                 }
             }
         }
-        ProgressBar { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
+        TProgress { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: AudiobookMaker.status.length > 0; text: AudiobookMaker.status; color: Theme.textMuted }
         RowLayout {
             Layout.alignment: Qt.AlignRight

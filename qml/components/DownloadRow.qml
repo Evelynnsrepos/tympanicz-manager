@@ -9,7 +9,7 @@ Rectangle {
     required property var modelData
     property bool compact: false        // phones: Remove is an icon
     // Seconds; pendingCount is read so this updates with every saved position.
-    readonly property real place: Sync.pendingCount >= 0 ? Sync.resumeTime(modelData.itemId, modelData.episodeId || "") : 0
+    readonly property real place: Sync.pendingCount >= 0 ? Sync.resumeTime(Downloads.serverId(modelData.itemId) || modelData.itemId, modelData.episodeId || "") : 0
     width: ListView.view.width
     height: 72
     radius: Theme.radiusSmall
@@ -19,7 +19,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theme.spacing
         spacing: Theme.spacing * 1.5
-        Cover { Layout.preferredWidth: 56; Layout.preferredHeight: 56; source: modelData.cover; fallbackText: modelData.title }
+        Cover { Layout.preferredWidth: 56; Layout.preferredHeight: 56; source: modelData.cover || ""; fallbackText: modelData.title }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -27,7 +27,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: (place > 0 ? qsTr("%1 of %2").arg(App.formatTime(place)).arg(App.formatTime(modelData.duration || 0)) + " · " : "")
-                      + modelData.author + " · " + (modelData.size / 1048576).toFixed(0) + " MB"
+                      + (modelData.author ? modelData.author + " · " : "") + (modelData.size / 1048576).toFixed(0) + " MB"
                 color: Theme.textMuted
                 elide: Text.ElideRight
             }

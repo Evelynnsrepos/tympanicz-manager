@@ -24,6 +24,7 @@
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
 #include "ebook/Read4USetup.h"
+#include "ebook/ShelfUploader.h"
 #include "sources/YouTubeSource.h"
 #include "sources/NavidromeSource.h"
 #include "sources/FetchClient.h"
@@ -89,7 +90,9 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     connect(m_youtube, &YouTubeSource::instanceChanged, m_mixes, &MixPlaylists::changed);
     m_readAloud = new ReadAloud(m_reader, this);
     m_r4u = new Read4USetup(this);
-    m_maker = new AudiobookMaker(m_reader, m_downloads, m_r4u, this);
+    m_maker = new AudiobookMaker(m_abs, m_reader, m_downloads, m_r4u, this);
+    m_shelf = new ShelfUploader(m_abs, m_downloads, this);
+    wireMadeBooks();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -138,16 +141,18 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     for (PlayerEngine *e : {m_speech, m_music}) {
         connect(e, &PlayerEngine::itemChanged, this, coverAccent);
         connect(e, &PlayerEngine::progress, this,
-                [this](const QVariantMap &info, double t, double listened, bool finished) {
-            m_sync->record(info, t, listened, finished);
+                [this, e](const QVariantMap &info, double t, double listened, bool finished) {
+            recordProgress(info, t, listened, finished);
+            m_maker->listening(info.value("itemId").toString(), t, e->rate());
             if (listened > 0)
                 m_unplayable = 0;
             if (finished)
                 m_navidrome->scrobble(info.value("itemId").toString());
             // Made audiobooks stay: they can't be downloaded again.
-            if (finished && m_downloads->autoDeleteFinished() && !info.value("itemId").toString().startsWith("tts_"))
+            if (finished && m_downloads->autoDeleteFinished() && !m_downloads->localId(info.value("itemId").toString()).startsWith("tts_"))
                 m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
         });
+        connect(e, &PlayerEngine::moreNeeded, m_maker, &AudiobookMaker::needNow);
         connect(e, &PlayerEngine::trimsChanged, this, [e] {
             if (!e->itemId().isEmpty())
                 QSettings().setValue("trims/" + e->itemId() + '/' + e->episodeId(), e->trims());
@@ -234,6 +239,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
+    ctx->setContextProperty("Shelf", m_shelf);
     ctx->setContextProperty("Actions", m_actions);
     ctx->setContextProperty("Mixes", m_mixes);
     ctx->setContextProperty("MixImport", m_mixImport);
@@ -258,10 +264,48 @@ void AppContext::useOfflineLibrary()
     m_library->setItems(m_downloads->offlineItems());
 }
 
-void AppContext::playItem(const QString &itemId, const QString &episodeId)
+// Books made on this device grow while they play, and get a second identity once they are on the server.
+void AppContext::wireMadeBooks()
 {
+    m_maker->setPlaceOf([this](const QString &id) {
+        const QString there = m_downloads->serverId(id);
+        return m_sync->resumeTime(there.isEmpty() ? id : there, {});
+    });
+    connect(m_maker, &AudiobookMaker::bookChanged, this, [this](const QString &id, bool replaced) {
+        m_shelf->sync(id);
+        if (m_downloads->localId(m_speech->itemId()) != id)
+            return;
+        QVariantMap info = m_downloads->localInfo(m_speech->itemId());
+        if (!replaced) {
+            m_speech->extend(info);
+            return;
+        }
+        info.insert("currentTime", m_speech->position());   // its files are new ones now
+        m_speech->load(info, m_speech->playing() || m_speech->waiting());
+    });
+    connect(m_shelf, &ShelfUploader::linked, this, [this](const QString &id, const QString &serverId) {
+        m_sync->rename(id, serverId);
+        m_library->reload();
+    });
+}
+
+void AppContext::recordProgress(QVariantMap info, double t, double listened, bool finished)
+{
+    const QString there = m_downloads->serverId(info.value("itemId").toString());
+    if (!there.isEmpty())
+        info.insert("itemId", there);
+    // The server calls a book finished near its end, so it must not take the end of what is made for that.
+    if (info.value("partial").toBool())
+        info.insert("duration", info.value("wholeDuration"));
+    m_sync->record(info, t, listened, finished);
+}
+
+void AppContext::playItem(const QString &requested, const QString &episodeId)
+{
+    const QString there = m_downloads->serverId(requested);
+    const QString itemId = there.isEmpty() ? requested : there;   // so its place is the same on every device
     for (PlayerEngine *e : {m_speech, m_music})
-        if (e->itemId() == itemId && e->episodeId() == episodeId && e->loaded()) {
+        if (m_downloads->localId(e->itemId()) == m_downloads->localId(itemId) && e->episodeId() == episodeId && e->loaded()) {
             if (e == m_music)
                 ++m_songRequest;
             m_mixer->setFocus(e == m_music ? "music" : "speech");

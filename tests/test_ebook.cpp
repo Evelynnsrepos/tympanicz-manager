@@ -1,8 +1,9 @@
 // Unit tests for EPUB helpers: spine order and language from OPF, chapter HTML clean-up, text files to chapters
 // (TextBook), the mapping between reading position and the whole-book progress Audiobookshelf stores, and
-// keeping the place in audiobooks made on this device.
+// keeping the place in audiobooks made on this device, which grow chapter by chapter (MadeBook).
 #include <QTest>
 
+#include "downloads/MadeBook.h"
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/TextBook.h"
@@ -98,6 +99,49 @@ private slots:
             QCOMPARE(sync.pendingCount(), before);   // never sent to the server
         }
         QCOMPARE(ProgressSync(&abs).resumeTime("tts_file_1", {}), 42.5);   // after a restart
+    }
+    void firstPartEndsWithChapterOne()
+    {
+        const QStringList few{"Short."}, lots{QString(2000, 'x')};
+        const auto part = [](const QList<QPair<QString, QStringList>> &chapters) {
+            MadeBook::Text t;
+            for (const auto &c : chapters)
+                t.add(c.first, c.second);
+            return MadeBook::firstPart(t, "My Book");
+        };
+        QCOMPARE(part({{"My Book", lots}, {"Introduction", lots}, {"Chapter 1", lots}, {"Chapter 2", lots}}), 3);
+        QCOMPARE(part({{"Start", lots}, {"For Anna", few}, {"The Boy", lots}, {"The Girl", lots}}), 3);
+        QCOMPARE(part({{"Pages 1-10", lots}, {"Pages 11-20", lots}}), 1);
+        QCOMPARE(part({{"", {}}, {"A", few}, {"B", few}, {"C", few}}), 2);   // a small text, the empty one is left out
+        QCOMPARE(part({{"Only", few}}), 1);
+    }
+    void madeBookGrows()
+    {
+        QTemporaryDir tmp;
+        const MadeBook book(tmp.filePath("tts_1"));
+        MadeBook::Text t;
+        t.lang = "de";
+        t.engine = "read4u";
+        t.add("Vorwort", {QString(100, 'a')});
+        t.add("Leer", {"b"});
+        t.add("Kapitel 1", {QString(200, 'c'), "", QString(99, 'c')});
+        QVERIFY(book.create({{"itemId", "tts_1"}, {"title", "Buch"}}, t));
+        QCOMPARE(book.text().chapters, t.chapters);
+        QVERIFY(book.addChapter("a.m4a", 10));
+        QVERIFY(MadeBook::partial(book.meta()));
+        QCOMPARE(MadeBook::wholeDuration(book.meta()), 40.0);   // a quarter of the text took 10 s
+        QVERIFY(book.addChapter({}, 0));                        // nothing to say in it
+        QVERIFY(book.addChapter("c.m4a", 30));
+        QVERIFY(!book.addChapter("d.m4a", 30));
+        const QVariantMap m = book.meta();
+        QVERIFY(!MadeBook::partial(m));
+        QCOMPARE(m.value("tracks").toList().size(), 2);
+        QCOMPARE(m.value("chapters").toList().last().toMap().value("title").toString(), QString("Kapitel 1"));
+        QCOMPARE(m.value("duration").toDouble(), 40.0);
+        QCOMPARE(MadeBook::chapterAt(m, 12), 2);                // the text's third chapter
+        QVERIFY(!MadeBook(tmp.filePath("gone")).patch({{"title", "x"}}));
+        QVERIFY(!book.saveCover(QByteArray("no image")));
+        QCOMPARE(MadeBook::fileName(2, "Who: \"me\"/you?"), QString("003 Who me you.m4a"));
     }
     void unzip()
     {

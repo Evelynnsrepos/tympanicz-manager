@@ -24,6 +24,7 @@ qt_add_executable(tympanicz
     src/library/MixImporter.h src/library/MixImporter.cpp
     src/library/PlaylistFile.h src/library/PlaylistFile.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
+    src/downloads/MadeBook.h src/downloads/MadeBook.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
     src/player/ChannelMixer.h src/player/ChannelMixer.cpp
@@ -36,6 +37,8 @@ qt_add_executable(tympanicz
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
+    src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
+    src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp
     src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
@@ -74,10 +77,12 @@ qt_add_qml_module(tympanicz
         qml/components/TSpinBox.qml
         qml/components/icons.js
         qml/components/TField.qml
+        qml/components/TProgress.qml
         qml/components/Cover.qml
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
         qml/components/DownloadRow.qml
+        qml/components/MadeBookRow.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
         qml/components/Segments.qml
@@ -277,7 +282,7 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/downloads/MadeBook.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)

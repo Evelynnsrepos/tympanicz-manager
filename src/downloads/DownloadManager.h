@@ -5,6 +5,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QHash>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QObject>
@@ -37,6 +38,10 @@ public:
     Q_INVOKABLE bool isQueued(const QString &itemId, const QString &episodeId = {}) const;
     // Player info (see PlayerEngine::load) for a downloaded item, or an empty map.
     QVariantMap localInfo(const QString &itemId, const QString &episodeId = {}) const;
+    // Books made on this device (AudiobookMaker, ids "tts_…") are also on the server once uploaded. Its item id
+    // for such a book (empty: not there, or on another server), and the way back (any other id stays as it is).
+    Q_INVOKABLE QString serverId(const QString &itemId) const;
+    QString localId(const QString &itemId) const;
     // Downloaded items as library entries, for browsing while offline.
     QVariantList offlineItems() const;
 
@@ -87,6 +92,7 @@ private:
     double m_activeProgress = 0;
     int m_activeFileIndex = 0, m_activeFileCount = 0;
     QVariantList m_done;
+    QHash<QString, QPair<QString, QString>> m_onServer;   // server item id -> {local id, server}, for made books
     qint64 m_bytesUsed = 0;
     int m_limitMb = 0;
     bool m_autoDelete = false;

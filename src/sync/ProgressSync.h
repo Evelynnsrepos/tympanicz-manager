@@ -22,6 +22,8 @@ public:
 
     // Called with PlayerEngine::progress. info carries itemId/episodeId/sessionId/duration.
     void record(const QVariantMap &info, double currentTime, double timeListened, bool finished);
+    // The item is known under another id from now on (a book made here, once it is on the server).
+    void rename(const QString &from, const QString &to);
     // Best resume position in seconds: newest of local record and server progress.
     Q_INVOKABLE double resumeTime(const QString &itemId, const QString &episodeId) const;
     Q_INVOKABLE void flush();

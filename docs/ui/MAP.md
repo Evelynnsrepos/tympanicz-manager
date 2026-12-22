@@ -126,6 +126,8 @@ SEARCH (station)
 CREATE (L0)
 ├─ Choose a PDF or text file… → L3 dialog (voice, Start)            ●
 ├─ The audiobook being made: status, progress, cancel               ●
+├─ Put them on Audiobookshelf (on/off), library                     ●
+├─ Each made book: chapters made, next chapter, all chapters, cover (paste, choose)   ●
 └─ Made on this device: play, remove (also in Downloads)            ●
 
 DOWNLOADS (L0)

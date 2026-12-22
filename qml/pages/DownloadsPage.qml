@@ -39,7 +39,7 @@ PageScaffold {
             Layout.fillWidth: true
             visible: AudiobookMaker.busy
             Text { text: AudiobookMaker.status; color: Theme.text; Layout.fillWidth: true; Layout.preferredWidth: 2; elide: Text.ElideRight }
-            ProgressBar { Layout.fillWidth: true; Layout.preferredWidth: 1; value: AudiobookMaker.progress }
+            TProgress { Layout.fillWidth: true; Layout.preferredWidth: 1; value: AudiobookMaker.progress }
             TButton { text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
         }
 

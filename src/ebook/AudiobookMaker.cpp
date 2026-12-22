@@ -1,6 +1,5 @@
-// AudiobookMaker implementation: chapter loop, PDF chapters through Read4U, the three speech engines,
-// PCM -> AAC encoding with QAudioBufferInput + QMediaRecorder, and the meta.json that makes the result a
-// downloaded item.
+// AudiobookMaker implementation: getting a book's text (EPUB, text file, PDF through Read4U), which chapter is
+// made when, and covers.
 #include "AudiobookMaker.h"
 
 #include "EbookReader.h"
@@ -8,48 +7,45 @@
 #include "Read4USetup.h"
 #include "ReadAloud.h"
 #include "TextBook.h"
+#include "abs/AbsClient.h"
 #include "downloads/DownloadManager.h"
 
-#include <QAudioBuffer>
-#include <QAudioBufferInput>
+#include <QClipboard>
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMediaCaptureSession>
-#include <QMediaFormat>
-#include <QMediaRecorder>
+#include <QMimeData>
+#include <QNetworkReply>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QUrl>
-#include <QtEndian>
 
-#ifdef TYMPANICZ_TTS
-#include <QTextToSpeech>
-#endif
-
-AudiobookMaker::AudiobookMaker(EbookReader *reader, DownloadManager *downloads, Read4USetup *r4u, QObject *parent)
-    : QObject(parent), m_reader(reader), m_downloads(downloads), m_r4u(r4u)
+AudiobookMaker::AudiobookMaker(AbsClient *abs, EbookReader *reader, DownloadManager *downloads, Read4USetup *r4u, QObject *parent)
+    : QObject(parent), m_abs(abs), m_reader(reader), m_downloads(downloads), m_r4u(r4u), m_voice(new ChapterVoice(r4u, this))
 {
-    // Books are built here and moved into place when complete, so a failed run never costs the previous one.
-    m_dir = m_downloads->rootPath() + "/.making";
     QSettings s;
     m_engine = s.value("audiobookMaker/engine", "system").toString();
     m_piperPath = s.value("audiobookMaker/piperPath", "piper").toString();
     m_piperModel = s.value("audiobookMaker/piperModel").toString();
-}
-
-bool AudiobookMaker::systemVoiceCanSave() const
-{
-#ifdef TYMPANICZ_TTS
-    return QTextToSpeech().engineCapabilities().testFlag(QTextToSpeech::Capability::Synthesize);
-#else
-    return false;
-#endif
+    connect(m_voice, &ChapterVoice::failed, this, &AudiobookMaker::fail);
+    connect(m_voice, &ChapterVoice::done, this, &AudiobookMaker::chapterSpoken);
+    connect(m_voice, &ChapterVoice::saving, this, [this] {
+        setStatus(tr("Saving chapter %1 of %2").arg(m_chapter + 1).arg(m_text.chapters.size()));
+    });
+    // The book being made was removed: stop working on it.
+    connect(m_downloads, &DownloadManager::downloadsChanged, this, [this] {
+        if (m_busy && continuing() && !QFile::exists(folderOf(m_id) + "/meta.json")) {
+            stopWork();
+            setStatus({});
+            nextJob();
+        }
+    });
 }
 
 void AudiobookMaker::setEngine(const QString &e) { m_engine = e; QSettings().setValue("audiobookMaker/engine", e); emit settingsChanged(); }
@@ -62,13 +58,20 @@ void AudiobookMaker::setStatus(const QString &s)
     emit stateChanged();
 }
 
-bool AudiobookMaker::engineReady()
+// A new book is built in a work folder and moved into place once it is worth playing, so a failed run never
+// costs the previous one.
+QString AudiobookMaker::folderOf(const QString &id) const
 {
-    if (m_engine == "piper" && m_piperModel.isEmpty()) {
+    return m_downloads->rootPath() + '/' + (id == m_id && m_swapAt > 0 ? QString(".making") : id);
+}
+
+bool AudiobookMaker::engineReady(const QString &engine)
+{
+    if (engine == "piper" && m_piperModel.isEmpty()) {
         setStatus(tr("Choose a Piper voice model (.onnx) first"));
         return false;
     }
-    if (m_engine == "system" && !systemVoiceCanSave()) {
+    if (engine != "piper" && engine != "read4u" && !systemVoiceCanSave()) {
         setStatus(tr("Your system voice can read aloud but can't save audio. Use Read4U or a Piper voice instead."));
         return false;
     }
@@ -77,17 +80,13 @@ bool AudiobookMaker::engineReady()
 
 void AudiobookMaker::make()
 {
-    if (m_busy || !m_reader->isOpen() || !engineReady())
+    if (m_busy || !m_reader->isOpen() || !engineReady(m_engine))
         return;
     prepare(m_reader->itemId(), m_reader->title());
-    m_lang = m_reader->language();
-    for (int i = 0; i < m_reader->chapters().size(); ++i) {
-        const QStringList sentences = ReadAloud::sentencesFromHtml(m_reader->chapterHtml(i));
-        if (sentences.isEmpty())
-            continue;   // cover pages, empty sections
-        m_texts.append(sentences);
-        m_titles.append(m_reader->chapters().value(i));
-    }
+    m_text.lang = m_reader->language();
+    for (int i = 0; i < m_reader->chapters().size(); ++i)
+        m_text.add(m_reader->chapters().value(i), ReadAloud::sentencesFromHtml(m_reader->chapterHtml(i)));
+    fetchDetails(m_reader->itemId());
     start();
 }
 
@@ -97,6 +96,7 @@ void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, c
         return;
     prepare(itemId, title);
     setStatus(tr("Getting \"%1\"…").arg(title));
+    fetchDetails(itemId);
     m_reader->fetch(itemId, format.isEmpty() ? QString("epub") : format.toLower(), [this, run = m_run](const QString &file) {
         if (!m_busy || run != m_run)
             return;   // cancelled meanwhile
@@ -120,7 +120,7 @@ void AudiobookMaker::makeFromFile(const QUrl &url)
         setStatus(tr("Could not open %1").arg(path));
         return;
     }
-    if (!pdf && !engineReady())
+    if (!pdf && !engineReady(m_engine))
         return;
     // By content: the same book made again (another voice) replaces the old one and keeps your place.
     prepare("file_" + QString::fromLatin1(hash.result().toHex().left(16)), QFileInfo(path).completeBaseName());
@@ -129,10 +129,8 @@ void AudiobookMaker::makeFromFile(const QUrl &url)
         return;
     }
     f.seek(0);
-    for (const TextBook::Chapter &c : TextBook::chapters(TextBook::decode(f.readAll()))) {
-        m_titles.append(c.title);
-        m_texts.append(c.sentences);
-    }
+    for (const TextBook::Chapter &c : TextBook::chapters(TextBook::decode(f.readAll())))
+        m_text.add(c.title, c.sentences);
     start();
 }
 
@@ -142,10 +140,10 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     m_busy = true;
     m_id = "tts_" + itemId;
     m_title = title;
-    m_lang.clear();
-    m_texts.clear();
-    m_titles.clear();
-    m_chapter = 0;
+    m_author.clear();
+    m_cover.clear();
+    m_text = {};
+    m_chapter = m_from = m_until = 0;
 }
 
 void AudiobookMaker::extract(const QString &pdf)
@@ -155,8 +153,16 @@ void AudiobookMaker::extract(const QString &pdf)
         return;
     }
     setStatus(tr("Finding the chapters of \"%1\"… The first time, Read4U also downloads its parts, which takes a few minutes.").arg(m_title));
-    newProcess(m_r4u->path());
-    m_r4u->prepare(m_proc, {"extract", pdf});
+    if (m_proc) {
+        m_proc->disconnect(this);   // a cancelled one may still be ending
+        m_proc->deleteLater();
+    }
+    m_proc = new QProcess(this);
+    connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            fail(tr("Could not start %1. Install it and set its path.").arg(m_r4u->path()));
+    });
+    m_r4u->prepare(m_proc, {"extract", pdf, "--cover"});   // a Read4U that doesn't know --cover ignores it
     connect(m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;
@@ -171,257 +177,284 @@ void AudiobookMaker::extract(const QString &pdf)
 
 void AudiobookMaker::extracted(const QJsonObject &book)
 {
-    for (const QJsonValue &c : book.value("chapters").toArray()) {
-        const QStringList sentences = c.toObject().value("sentences").toVariant().toStringList();
-        if (sentences.isEmpty())
-            continue;
-        m_texts.append(sentences);
-        m_titles.append(c.toObject().value("title").toString());
-    }
-    m_lang = book.value("lang").toString();
+    for (const QJsonValue &c : book.value("chapters").toArray())
+        m_text.add(c.toObject().value("title").toString(), c.toObject().value("sentences").toVariant().toStringList());
+    m_text.lang = book.value("lang").toString();
+    // The PDF's own title, unless the program that wrote it only left a file name there.
+    static const QRegularExpression junk(R"re(^(microsoft|untitled|unbenannt|print)|\.\w{2,5}$)re", QRegularExpression::CaseInsensitiveOption);
+    const QString title = book.value("title").toString().simplified();
+    if (m_id.startsWith("tts_file_") && title.size() > 2 && !junk.match(title).hasMatch())
+        m_title = title;
+    if (m_author.isEmpty())
+        m_author = book.value("author").toString().trimmed();
+    if (m_cover.isEmpty())
+        m_cover = QByteArray::fromBase64(book.value("cover").toString().toLatin1());
     start();
+}
+
+void AudiobookMaker::fetchDetails(const QString &itemId)
+{
+    const auto current = [this, run = m_run, id = m_id] { return run == m_run && (m_busy || !MadeBook(folderOf(id)).meta().isEmpty()); };
+    m_abs->getJson("/api/items/" + itemId, [this, current, id = m_id](const QJsonDocument &doc) {
+        const QJsonObject metadata = doc.object().value("media").toObject().value("metadata").toObject();
+        const QString author = metadata.value("authorName").toString().trimmed();
+        if (!current() || author.isEmpty())
+            return;
+        if (id == m_id)
+            m_author = author;
+        changed(id, MadeBook(folderOf(id)).patch({{"author", author}}));   // fails while there is no book yet
+    }, [](int, const QString &) {});
+    QNetworkReply *reply = m_net.get(QNetworkRequest(QUrl(m_abs->coverUrl(itemId).replace("width=400", "width=1200"))));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, current, id = m_id] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError || !current())
+            return;
+        const QByteArray image = reply->readAll();
+        if (id == m_id)
+            m_cover = image;
+        const MadeBook book(folderOf(id));
+        if (!book.meta().isEmpty() && !QFile::exists(book.coverPath()))
+            changed(id, book.saveCover(image));
+    });
 }
 
 void AudiobookMaker::start()
 {
-    if (m_texts.isEmpty()) {
+    if (m_text.chapters.isEmpty()) {
         fail(tr("No text found. Scanned books need OCR first."));
         return;
     }
-    QDir(m_dir).removeRecursively();
-    QDir().mkpath(m_dir);
-    m_tracks.clear();
-    m_chapters.clear();
-    m_total = 0;
-    nextChapter();
+    m_text.engine = m_engine;
+    const QString home = m_downloads->rootPath() + '/' + m_id;
+    const MadeBook before(home);
+    const QVariantMap old = before.meta();
+    m_swapAt = 1;
+    m_until = MadeBook::firstPart(m_text, m_title);
+    if (!old.isEmpty()) {
+        // Made again: the old one stays until the new one reaches the listener's place.
+        if (m_placeOf)
+            m_until = qMin(qMax(m_until, MadeBook::chapterAt(old, m_placeOf(m_id)) + 1), int(m_text.chapters.size()));
+        m_swapAt = m_until;
+    }
+    const MadeBook book(folderOf(m_id));
+    QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}};
+    QVariantMap shelf = old.value("shelf").toMap();
+    if (shelf.contains("title")) {   // same folder on the server, every file again
+        shelf.remove("files");
+        shelf.remove("chapters");
+        meta.insert("shelf", shelf);
+    }
+    if (!book.create(meta, m_text)) {
+        fail(tr("Could not save %1").arg(folderOf(m_id)));
+        return;
+    }
+    if (!QFile::copy(before.coverPath(), book.coverPath()) && !m_cover.isEmpty())   // a cover you pasted stays
+        book.saveCover(m_cover);
+    m_heldOff.remove(m_id);
+    speakChapter();
 }
 
-void AudiobookMaker::newProcess(const QString &program)
+void AudiobookMaker::makeMore(const QString &itemId, int count)
 {
-    if (m_proc) {
-        m_proc->disconnect(this);   // a cancelled one may still be ending
-        m_proc->deleteLater();
+    const QString id = m_downloads->localId(itemId);
+    const QVariantMap meta = MadeBook(folderOf(id)).meta();
+    const int all = meta.value("chapterCount").toInt();
+    want(id, count > 0 ? qMin(all, qMax(meta.value("nextChapter").toInt(), m_wanted.value(id)) + count) : all, false);
+}
+
+void AudiobookMaker::needNow(const QString &itemId)
+{
+    const QString id = m_downloads->localId(itemId);
+    want(id, MadeBook(folderOf(id)).meta().value("nextChapter").toInt() + 1, true);
+    if (m_busy)
+        emit said(tr("The next chapter is still being made. It plays as soon as it is ready."));
+}
+
+void AudiobookMaker::listening(const QString &itemId, double position, double rate)
+{
+    const QString id = m_downloads->localId(itemId);
+    if (!id.startsWith("tts_") || m_heldOff.contains(id))
+        return;
+    const QVariantMap meta = MadeBook(folderOf(id)).meta();
+    if (!MadeBook::partial(meta))
+        return;
+    // Close = the last ten minutes (or the second half of a short chapter), earlier if this voice needs longer.
+    const QVariantMap last = meta.value("chapters").toList().value(meta.value("chapters").toList().size() - 1).toMap();
+    const double half = (last.value("end").toDouble() - last.value("start").toDouble()) / 2;
+    const double pace = QSettings().value("audiobookMaker/pace").toDouble();   // seconds of work per character
+    const double lead = qMax(qMin(600.0, half), 1.5 * pace * meta.value("nextChars").toDouble());
+    if (meta.value("duration").toDouble() - position <= lead * rate)
+        want(id, meta.value("nextChapter").toInt() + 1, true);
+}
+
+void AudiobookMaker::want(const QString &id, int until, bool listener)
+{
+    m_heldOff.remove(id);
+    m_wanted[id] = qMax(m_wanted.value(id), until);
+    if (listener)
+        m_listener = id;
+    if (m_busy && id == m_id && m_swapAt == 0) {
+        m_until = qMax(m_until, until);
+        emit stateChanged();
     }
-    m_proc = new QProcess(this);
-    connect(m_proc, &QProcess::errorOccurred, this, [this, program](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart)
-            fail(tr("Could not start %1. Install it and set its path.").arg(program));
-    });
+    nextJob();
+}
+
+void AudiobookMaker::nextJob()
+{
+    while (!m_busy && !m_wanted.isEmpty()) {
+        const QString id = m_wanted.contains(m_listener) ? m_listener : m_wanted.firstKey();
+        m_swapAt = 0;
+        const MadeBook book(m_downloads->rootPath() + '/' + id);
+        const QVariantMap meta = book.meta();
+        const int made = meta.value("nextChapter").toInt(), until = qMin(m_wanted.value(id), meta.value("chapterCount").toInt());
+        if (made >= until) {   // done, or the book was removed
+            m_wanted.remove(id);
+            continue;
+        }
+        if (id != m_id || until != m_until || made != m_chapter)
+            m_from = made;
+        m_id = id;
+        m_title = meta.value("title").toString();
+        m_author = meta.value("author").toString();
+        m_text = book.text();
+        m_chapter = made;
+        m_until = until;
+        m_busy = true;
+        speakChapter();
+    }
+}
+
+void AudiobookMaker::speakChapter()
+{
+    if (m_chapter >= m_text.chapters.size()) {   // book.json is damaged
+        fail(tr("The text of this book is gone. Make it again from the file."));
+        return;
+    }
+    if (!engineReady(m_text.engine)) {
+        fail(m_status);
+        return;
+    }
+    const QString title = m_text.titles[m_chapter];
+    setStatus(tr("\"%1\": speaking chapter %2 of %3, %4").arg(m_title).arg(m_chapter + 1).arg(m_text.chapters.size()).arg(title));
+    m_file = MadeBook::fileName(m_chapter, title);
+    QMediaMetaData tags;   // Audiobookshelf takes the chapter names and the order from these
+    tags.insert(QMediaMetaData::Title, title);
+    tags.insert(QMediaMetaData::AlbumTitle, m_title);
+    tags.insert(QMediaMetaData::TrackNumber, m_chapter + 1);
+    if (!m_author.isEmpty()) {
+        tags.insert(QMediaMetaData::ContributingArtist, QStringList{m_author});
+        tags.insert(QMediaMetaData::AlbumArtist, m_author);
+    }
+    m_clock.start();
+    // shortcut: a chapter made later uses the Piper model or Read4U voice chosen then, keep the voice in
+    // book.json if changing it halfway through a book turns out to bother people.
+    m_voice->speak({m_text.engine, m_piperPath, m_piperModel, m_text.lang, title, m_text.chapters[m_chapter], tags,
+                    folderOf(m_id) + '/' + m_file});
+}
+
+void AudiobookMaker::chapterSpoken(double seconds)
+{
+    if (!m_busy)
+        return;
+    const QString id = m_id;
+    if (!MadeBook(folderOf(id)).addChapter(seconds > 0 ? m_file : QString(), seconds)) {
+        fail(tr("Could not save %1").arg(folderOf(id)));
+        return;
+    }
+    qsizetype chars = 0;
+    for (const QString &s : m_text.chapters[m_chapter])
+        chars += s.size();
+    QSettings().setValue("audiobookMaker/pace", m_clock.elapsed() / 1000.0 / chars);
+    ++m_chapter;
+
+    bool replaced = false;
+    const bool playable = MadeBook(folderOf(id)).meta().value("duration").toDouble() > 0;
+    if (m_swapAt > 0 && m_chapter >= m_swapAt && playable) {
+        const QString work = folderOf(id), home = m_downloads->rootPath() + '/' + id;
+        replaced = QFile::exists(home + "/meta.json");
+        QDir(home).removeRecursively();
+        if (!QDir().rename(work, home)) {
+            fail(tr("Could not save %1").arg(home));
+            return;
+        }
+        m_swapAt = 0;
+    }
+    if (m_swapAt == 0) {
+        m_wanted[id] = qMax(m_wanted.value(id), m_until);
+        m_busy = false;
+        changed(id, true, replaced);
+        nextJob();
+        if (!m_busy)
+            setStatus(MadeBook::partial(MadeBook(folderOf(id)).meta())
+                ? tr("\"%1\" is ready to play. The next chapter is made when you get close to it.").arg(m_title)
+                : tr("Done: all of \"%1\" is made.").arg(m_title));
+    } else if (m_chapter < m_text.chapters.size()) {
+        m_until = qMax(m_until, m_chapter + 1);   // nothing to hear yet
+        speakChapter();
+    } else {
+        fail(tr("The voice said nothing"));
+    }
+}
+
+bool AudiobookMaker::changed(const QString &id, bool ok, bool replaced)
+{
+    if (!ok || (id == m_id && m_swapAt > 0))
+        return ok;
+    m_downloads->scan();
+    emit bookChanged(id, replaced);
+    return true;
+}
+
+void AudiobookMaker::stopWork()
+{
+    m_busy = false;
+    m_voice->stop();
+    if (m_proc)
+        m_proc->kill();
+    if (m_swapAt > 0)
+        QDir(folderOf(m_id)).removeRecursively();
+    else if (continuing())
+        QFile::remove(folderOf(m_id) + '/' + m_file);   // half a chapter
+    m_swapAt = 0;
+    m_wanted.remove(m_id);
 }
 
 void AudiobookMaker::cancel()
 {
     if (!m_busy)
         return;
-    m_busy = false;
-#ifdef TYMPANICZ_TTS
-    if (m_tts)
-        m_tts->stop();
-#endif
-    if (m_proc)
-        m_proc->kill();
-    if (m_recorder)
-        m_recorder->stop();
-    QDir(m_dir).removeRecursively();
+    stopWork();
+    m_heldOff.insert(m_id);
+    m_wanted.clear();
     setStatus(tr("Cancelled"));
-}
-
-void AudiobookMaker::nextChapter()
-{
-    if (!m_busy)
-        return;
-    if (m_chapter >= m_texts.size()) {
-        finish();
-        return;
-    }
-    setStatus(tr("Speaking chapter %1 of %2: %3").arg(m_chapter + 1).arg(m_texts.size()).arg(m_titles[m_chapter]));
-    m_pcm.clear();
-    m_format = {};
-    m_sentence = 0;
-    if (m_engine == "piper" || m_engine == "read4u")
-        synthesizeProcess();
-    else
-        synthesizeSystem();
-}
-
-void AudiobookMaker::synthesizeSystem()
-{
-#ifdef TYMPANICZ_TTS
-    if (!m_tts) {
-        m_tts = new QTextToSpeech(this);
-        // Ready after each sentence: queue the next one or encode the chapter.
-        connect(m_tts, &QTextToSpeech::stateChanged, this, [this](QTextToSpeech::State st) {
-            if (!m_busy || m_engine != "system")
-                return;
-            if (st == QTextToSpeech::Error) {
-                fail(m_tts->errorString());
-            } else if (st == QTextToSpeech::Ready) {
-                if (++m_sentence < m_texts[m_chapter].size())
-                    synthesizeSystem();
-                else
-                    encode();
-            }
-        });
-        const QVariant voice = QSettings().value("readAloud/voice");
-        if (voice.isValid())
-            m_tts->setVoice(m_tts->availableVoices().value(voice.toInt()));
-        m_tts->setRate(qBound(-1.0, QSettings().value("readAloud/speed", 1.0).toDouble() - 1.0, 1.0));
-    }
-    m_tts->synthesize(m_texts[m_chapter][m_sentence], this, [this](const QAudioFormat &f, const QByteArray &bytes) {
-        if (!m_format.isValid())
-            m_format = f;
-        m_pcm += bytes;
-    });
-#endif
-}
-
-void AudiobookMaker::synthesizeProcess()
-{
-    const bool piper = m_engine == "piper";
-    m_format.setChannelCount(1);
-    m_format.setSampleFormat(QAudioFormat::Int16);
-    QStringList args{"synth", "--raw", "--wav", "--studio"};   // the WAV header brings Read4U's sample rate
-    if (piper) {
-        // Sample rate lives in the model's .onnx.json; Piper writes raw 16-bit mono PCM to stdout.
-        QFile cfg(m_piperModel + ".json");
-        int rate = 22050;
-        if (cfg.open(QIODevice::ReadOnly))
-            rate = QJsonDocument::fromJson(cfg.readAll()).object().value("audio").toObject().value("sample_rate").toInt(22050);
-        m_format.setSampleRate(rate);
-        args = {"--model", m_piperModel, "--output-raw"};
-    } else {
-        if (!m_lang.isEmpty())
-            args << "--lang" << m_lang;
-        // Read like a narrator: lead-in, the chapter title, a breath, the text, a tail (Read4U skips a
-        // first line that repeats the title).
-        if (!m_titles.value(m_chapter).isEmpty())
-            args << "--title" << m_titles.value(m_chapter);
-    }
-
-    newProcess(piper ? m_piperPath : m_r4u->path());
-    if (piper)
-        HostProgram::set(m_proc, m_piperPath, args);
-    else
-        m_r4u->prepare(m_proc, args);
-    connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] { m_pcm += m_proc->readAllStandardOutput(); });
-    connect(m_proc, &QProcess::finished, this, [this, piper](int code, QProcess::ExitStatus st) {
-        if (!m_busy)
-            return;
-        m_pcm += m_proc->readAllStandardOutput();
-        const bool header = m_pcm.startsWith("RIFF") && m_pcm.size() >= 44;
-        if (st != QProcess::NormalExit || code != 0 || m_pcm.isEmpty() || (!piper && !header)) {
-            fail(tr("%1 stopped: %2").arg(piper ? "Piper" : "Read4U", HostProgram::error(m_proc)));
-            return;
-        }
-        if (!piper) {
-            m_format.setSampleRate(int(qFromLittleEndian<quint32>(m_pcm.constData() + 24)));
-            m_pcm.remove(0, 44);
-        }
-        encode();
-    });
-    m_proc->start();
-    m_proc->write(m_texts[m_chapter].join('\n').toUtf8() + '\n');   // one sentence per line
-    m_proc->closeWriteChannel();
-}
-
-void AudiobookMaker::encode()
-{
-    if (m_pcm.isEmpty() || !m_format.isValid()) {   // nothing spoken: skip the chapter
-        ++m_chapter;
-        nextChapter();
-        return;
-    }
-    setStatus(tr("Saving chapter %1 of %2").arg(m_chapter + 1).arg(m_texts.size()));
-    for (QObject *old : {static_cast<QObject *>(m_recorder), static_cast<QObject *>(m_input), static_cast<QObject *>(m_session)})
-        if (old)
-            old->deleteLater();
-    m_session = new QMediaCaptureSession(this);
-    m_input = new QAudioBufferInput(m_format, this);
-    m_recorder = new QMediaRecorder(this);
-    m_session->setAudioBufferInput(m_input);
-    m_session->setRecorder(m_recorder);
-    QMediaFormat fmt(QMediaFormat::Mpeg4Audio);
-    fmt.setAudioCodec(QMediaFormat::AudioCodec::AAC);
-    m_recorder->setMediaFormat(fmt);
-    m_recorder->setQuality(QMediaRecorder::NormalQuality);
-    m_recorder->setAutoStop(true);   // an empty buffer ends the stream and stops recording
-    const QString file = QString("chapter_%1.m4a").arg(m_chapter, 3, 10, QChar('0'));
-    m_recorder->setOutputLocation(QUrl::fromLocalFile(m_dir + '/' + file));
-    connect(m_input, &QAudioBufferInput::readyToSendAudioBuffer, this, &AudiobookMaker::feed);
-    connect(m_recorder, &QMediaRecorder::errorOccurred, this, [this](QMediaRecorder::Error, const QString &msg) { fail(msg); });
-    connect(m_recorder, &QMediaRecorder::recorderStateChanged, this, [this](QMediaRecorder::RecorderState st) {
-        if (st == QMediaRecorder::StoppedState && m_busy && m_fed >= m_pcm.size())
-            chapterEncoded();
-    });
-    m_fed = 0;
-    m_recorder->record();
-}
-
-void AudiobookMaker::feed()
-{
-    if (!m_busy || !m_input)
-        return;
-    if (m_fed >= m_pcm.size()) {
-        if (m_fed == m_pcm.size()) {
-            m_input->sendAudioBuffer(QAudioBuffer());   // end of stream
-            ++m_fed;
-        }
-        return;
-    }
-    const qsizetype chunk = m_format.bytesForDuration(500000);   // half a second
-    const QByteArray part = m_pcm.mid(m_fed, chunk);
-    if (m_input->sendAudioBuffer(QAudioBuffer(part, m_format, m_format.durationForBytes(m_fed))))
-        m_fed += part.size();
-}
-
-void AudiobookMaker::chapterEncoded()
-{
-    const double seconds = m_format.durationForBytes(m_pcm.size()) / 1e6;
-    const QString file = QString("chapter_%1.m4a").arg(m_chapter, 3, 10, QChar('0'));
-    m_tracks.append(QVariantMap{{"file", file}, {"startOffset", m_total}, {"duration", seconds}});
-    m_chapters.append(QVariantMap{{"id", m_chapter}, {"start", m_total}, {"end", m_total + seconds},
-                                  {"title", m_titles[m_chapter]}});
-    m_total += seconds;
-    m_pcm.clear();
-    ++m_chapter;
-    nextChapter();
-}
-
-void AudiobookMaker::finish()
-{
-    if (m_tracks.isEmpty()) {
-        fail(tr("The voice said nothing"));
-        return;
-    }
-    const QVariantMap meta{{"itemId", m_id}, {"episodeId", ""}, {"mediaType", "book"},
-                           {"title", m_title}, {"author", tr("Read aloud")}, {"duration", m_total},
-                           {"chapters", m_chapters}, {"tracks", m_tracks},
-                           {"addedAt", QDateTime::currentMSecsSinceEpoch()}};
-    QFile f(m_dir + "/meta.json");
-    if (!f.open(QIODevice::WriteOnly)) {
-        fail(tr("Could not save %1").arg(f.fileName()));
-        return;
-    }
-    f.write(QJsonDocument(QJsonObject::fromVariantMap(meta)).toJson());
-    f.close();
-    const QString home = m_downloads->rootPath() + '/' + m_id;
-    QDir(home).removeRecursively();
-    if (!QDir().rename(m_dir, home)) {
-        fail(tr("Could not save %1").arg(home));
-        return;
-    }
-    m_busy = false;
-    m_downloads->scan();
-    setStatus(tr("Done: \"%1\" is in Downloads").arg(m_title));
 }
 
 void AudiobookMaker::fail(const QString &why)
 {
     if (!m_busy)
         return;
-    m_busy = false;
-    if (m_proc)
-        m_proc->kill();
-    QDir(m_dir).removeRecursively();
+    const bool later = continuing();
+    stopWork();
+    m_heldOff.insert(m_id);   // or it would fail again every few seconds while you listen
     setStatus(tr("Audiobook failed: %1").arg(why));
+    if (later)
+        emit said(tr("The next chapter of \"%1\" could not be made: %2").arg(m_title, why));
+    nextJob();
+}
+
+bool AudiobookMaker::setCover(const QString &itemId, const QUrl &image)
+{
+    QFile f(image.isLocalFile() ? image.toLocalFile() : image.toString());   // content:// on Android
+    return f.open(QIODevice::ReadOnly) && changed(itemId, MadeBook(folderOf(itemId)).saveCover(f.readAll()));
+}
+
+bool AudiobookMaker::pasteCover(const QString &itemId)
+{
+    const QMimeData *clip = QGuiApplication::clipboard()->mimeData();
+    if (!clip)
+        return false;
+    if (clip->hasImage())
+        return changed(itemId, MadeBook(folderOf(itemId)).saveCover(qvariant_cast<QImage>(clip->imageData())));
+    return clip->hasUrls() && setCover(itemId, clip->urls().first());
 }

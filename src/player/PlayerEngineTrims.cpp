@@ -34,7 +34,7 @@ void PlayerEngine::checkTrims(double pos)
         const double fade = qBound(0.0, t.value("fade").toDouble(), 5.0) ;
         if (end <= start)
             continue;
-        const bool toEnd = end >= m_duration - 0.5;
+        const bool toEnd = !partial() && end >= m_duration - 0.5;
         // Begin the fade so it completes at the cut; skip straight away if we're already inside.
         if (pos >= start - fade * m_rate && pos < end - 0.3) {
             if (toEnd)
@@ -139,7 +139,7 @@ void PlayerEngine::setSongCrossfade(int s)
 
 void PlayerEngine::checkHandoff(double pos)
 {
-    if (m_songXfade <= 0 || !m_nextQueued || m_handingOff || m_crossfading || !playing()
+    if (m_songXfade <= 0 || !m_nextQueued || partial() || m_handingOff || m_crossfading || !playing()
         || m_duration < m_songXfade * 3 || pos < m_duration - m_songXfade * m_rate)
         return;
     startHandoff();
