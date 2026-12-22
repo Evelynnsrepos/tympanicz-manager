@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
@@ -376,7 +377,12 @@ bool ThemeEngine::discCover() const { return section("effects").value("discCover
 bool ThemeEngine::wavyProgress() const { return section("effects").value("wavyProgress").toBool(false); }
 qreal ThemeEngine::glow() const { return qBound(0.0, section("effects").value("glow").toDouble(0.0), 1.0); }
 int ThemeEngine::spacing() const { return qBound(2, section("spacing").value("unit").toInt(8), 20); }
-QString ThemeEngine::fontFamily() const { return section("font").value("family").toString(); }
+QString ThemeEngine::fontFamily() const
+{
+    // An empty family in QML picks Qt's last-resort face (often a serif), not the desktop's UI font.
+    const QString f = section("font").value("family").toString();
+    return f.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont).family() : f;
+}
 QString ThemeEngine::displayFamily() const
 {
     const QString d = section("font").value("display").toString();

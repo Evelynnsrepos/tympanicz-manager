@@ -1,0 +1,39 @@
+{
+  "name": "Material Pink",
+  "mode": "dark",
+  "followSystem": false,
+  "colors": {
+    "background": "#191113",
+    "surface": "#261d20",
+    "surfaceAlt": "#31282a",
+    "text": "#efdfe1",
+    "textMuted": "#d5c2c6",
+    "accent": "#ffb0cb",
+    "accentText": "#5e1133",
+    "accentAlt": "#f0bc95",
+    "border": "#524347",
+    "tile": "#3c3235",
+    "waveDeep": "#3c3235",
+    "waveMid": "#7b2949",
+    "waveLight": "#ffb0cb",
+    "alert": "#ffb4ab"
+  },
+  "gradient": ["#ffd9e2", "#ffb0cb", "#f0bc95", "#7b2949", "#191113"],
+  "effects": {
+    "windowOpacity": 0.96,
+    "surfaceOpacity": 0.94,
+    "blurRadius": 16,
+    "shadow": true,
+    "waves": false,
+    "discCover": false,
+    "progress": "wave",
+    "wavyProgress": true,
+    "glow": 0
+  },
+  "shape": { "radius": 16, "radiusSmall": 12, "radiusLarge": 28 },
+  "spacing": { "unit": 8 },
+  "font": { "family": "", "size": 15 },
+  "motion": { "style": "glide", "short": 150, "medium": 300, "long": 500 },
+  "decor": { "waveZone": "header", "band": "off", "grid": false, "brackets": false, "stationTitles": true, "peeks": true },
+  "type": { "preset": "round", "underscore": false }
+}
