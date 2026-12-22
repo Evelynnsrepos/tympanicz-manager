@@ -1,5 +1,5 @@
 // MoreSheet: the phone dock's fifth slot (docs/ui/MAP.md §2): the account in its header (who you
-// are, which server, progress waiting to sync), then Downloads, Stats and Settings.
+// are, which server, progress waiting to sync), then Create, Downloads, Stats and Settings.
 import QtQuick
 import QtQuick.Controls
 import Tympanicz

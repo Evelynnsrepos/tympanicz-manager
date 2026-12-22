@@ -1,0 +1,39 @@
+// DownloadRow: one item stored on this device, for a ListView over downloads (DownloadsPage, MakePage):
+// cover, title, how far you are, size, play and remove.
+import QtQuick
+import QtQuick.Layouts
+import Tympanicz
+
+Rectangle {
+    id: row
+    required property var modelData
+    property bool compact: false        // phones: Remove is an icon
+    // Seconds; pendingCount is read so this updates with every saved position.
+    readonly property real place: Sync.pendingCount >= 0 ? Sync.resumeTime(modelData.itemId, modelData.episodeId || "") : 0
+    width: ListView.view.width
+    height: 72
+    radius: Theme.radiusSmall
+    color: Theme.surface
+    border.color: Theme.border
+    RowLayout {
+        anchors.fill: parent
+        anchors.margins: Theme.spacing
+        spacing: Theme.spacing * 1.5
+        Cover { Layout.preferredWidth: 56; Layout.preferredHeight: 56; source: modelData.cover; fallbackText: modelData.title }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
+            Text {
+                Layout.fillWidth: true
+                text: (place > 0 ? qsTr("%1 of %2").arg(App.formatTime(place)).arg(App.formatTime(modelData.duration || 0)) + " · " : "")
+                      + modelData.author + " · " + (modelData.size / 1048576).toFixed(0) + " MB"
+                color: Theme.textMuted
+                elide: Text.ElideRight
+            }
+        }
+        IconButton { iconName: "play"; tip: qsTr("Play"); onClicked: App.playItem(modelData.itemId, modelData.episodeId || "") }
+        TButton { visible: !row.compact; text: qsTr("Remove"); onClicked: Downloads.remove(modelData.itemId, modelData.episodeId || "") }
+        IconButton { visible: row.compact; iconName: "x"; tip: qsTr("Remove"); onClicked: Downloads.remove(modelData.itemId, modelData.episodeId || "") }
+    }
+}

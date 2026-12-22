@@ -53,6 +53,7 @@ Item {
         ["mixes tab", () => Nav.go("mixes")],
         ["a mix", () => { if (Mixes.playlists.length) Nav.openMix(Mixes.playlists[0].id) }],
         ["youtube tab", () => Nav.go("youtube")],
+        ["create", () => Nav.go("make")],
         ["downloads", () => Nav.go("downloads")],
         ["stats", () => Nav.go("stats")],
         ["settings", () => Nav.go("settings")],

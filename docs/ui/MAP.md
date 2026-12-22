@@ -39,8 +39,9 @@ It never stacks a second dialog.
 | Library | Entry 2 | Dock 2 | Everything from Audiobookshelf: audiobooks, podcasts, ebooks, ABS playlists and collections |
 | Music | Entry 3 | Dock 3 | Your own music server, YouTube and Get music |
 | Search | Search icon at the top of the taskbar, Ctrl+F (it is a station) | Dock 4 (station) | One search over every source |
-| Downloads | Entry 4 | More › Downloads | Everything stored on this device |
-| Stats | Entry 5 | More › Stats | Listening history and numbers |
+| Create | Entry 4 | More › Create audiobook | Make an audiobook from a PDF or text file, and the ones made before |
+| Downloads | Entry 5 | More › Downloads | Everything stored on this device |
+| Stats | Entry 6 | More › Stats | Listening history and numbers |
 | Settings | Bottom of the taskbar | More › Settings | Connections, playback, appearance, data |
 | Account | Ring at the very bottom of the taskbar | More (header row) | Who you are, switching accounts |
 
@@ -122,10 +123,15 @@ SEARCH (station)
 ├─ Recent searches (local only, clearable)                           ◆
 └─ Result rows carry the item actions (law A1)
 
+CREATE (L0)
+├─ Choose a PDF or text file… → L3 dialog (voice, Start)            ●
+├─ The audiobook being made: status, progress, cancel               ●
+└─ Made on this device: play, remove (also in Downloads)            ●
+
 DOWNLOADS (L0)
 ├─ Storage bar: used / limit, "Change limit" → Settings › Downloads ◆
 ├─ Active: queue with progress, cancel                              ●
-├─ Make an audiobook from a file… (PDF, text) → L3 dialog           ●
+├─ Make an audiobook… → Create                                      ●
 ├─ Generated audiobooks in progress, cancel                         ●
 ├─ On this device, grouped: Audiobooks · Podcasts · Music · Made from ebooks   ●
 │   └─ Row: play, remove, open detail (L2)

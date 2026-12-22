@@ -28,7 +28,7 @@ Rectangle {
     // [page index in DesktopShell, label]
     // Playlists live in Library, YouTube and Get music in Music (MAP.md §2).
     readonly property var entries: [[0, qsTr("Home")], [1, qsTr("Library")], [7, qsTr("Music")],
-                                    [2, qsTr("Downloads")], [5, qsTr("Stats")]]
+                                    [4, qsTr("Create")], [2, qsTr("Downloads")], [5, qsTr("Stats")]]
     readonly property Item current: page === 3 ? settingsEntry
                                    : (rep.count, rep.itemAt(entries.findIndex(e => e[0] === page)))
 
@@ -38,7 +38,7 @@ Rectangle {
         property string peek: ""
         property bool playing: false     // small dot: this destination's channel is playing
         Layout.fillWidth: true
-        implicitHeight: label.implicitWidth + Theme.spacing * 2.2
+        implicitHeight: label.implicitWidth + Theme.spacing * (bar.height < 860 ? 1.1 : 2.2)   // short windows: closer, so all fit
         contentItem: Item {
             Text {
                 id: label
@@ -90,7 +90,7 @@ Rectangle {
 
         // Wordmark slot (the drawn logo goes here later).
         Item {
-            visible: bar.height > 720   // short windows give the space to the entries
+            visible: bar.height > 920   // short windows give the space to the entries
             Layout.fillWidth: true
             Layout.preferredHeight: wordmark.implicitWidth
             Text {
@@ -106,7 +106,7 @@ Rectangle {
                 font.pixelSize: Theme.fontSize * (Ui.wide ? 0.9 : 1.7)
             }
         }
-        Rectangle { visible: bar.height > 720; Layout.alignment: Qt.AlignHCenter; width: 18; height: 2; radius: 1; color: Theme.border }
+        Rectangle { visible: bar.height > 920; Layout.alignment: Qt.AlignHCenter; width: 18; height: 2; radius: 1; color: Theme.border }
         IconButton { Layout.alignment: Qt.AlignHCenter; iconName: "search"; tip: qsTr("Search (Ctrl+F)"); Accessible.name: qsTr("Search"); onClicked: Nav.search() }
 
         Flickable {
