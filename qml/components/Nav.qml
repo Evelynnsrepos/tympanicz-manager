@@ -9,7 +9,7 @@ import QtQuick
 QtObject {
     signal mixerRequested()
     signal searchRequested()     // the shell opens the search station
-    signal placeRequested(string place)   // home, library, music, youtube, spotify, playlists, downloads, stats, settings
+    signal placeRequested(string place)   // home, library, music, youtube, playlists, downloads, stats, settings
     signal toastRequested(string text, string actionText, var action)
     signal itemRequested(string itemId)   // the shell opens the details sheet
     signal menuRequested(var item)        // {itemId, episodeId?, title, author, ebook?}

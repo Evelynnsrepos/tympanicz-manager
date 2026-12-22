@@ -37,7 +37,7 @@ It never stacks a second dialog.
 |---|---|---|---|
 | Home | Entry 1 | Dock 1 | What to play next, across every source |
 | Library | Entry 2 | Dock 2 | Everything from Audiobookshelf: audiobooks, podcasts, ebooks, ABS playlists and collections |
-| Music | Entry 3 | Dock 3 | Your own music server, YouTube, Spotify and Get music |
+| Music | Entry 3 | Dock 3 | Your own music server, YouTube and Get music |
 | Search | Search icon at the top of the taskbar, Ctrl+F (it is a station) | Dock 4 (station) | One search over every source |
 | Downloads | Entry 4 | More › Downloads | Everything stored on this device |
 | Stats | Entry 5 | More › Stats | Listening history and numbers |
@@ -93,7 +93,7 @@ LIBRARY (L0)
 └─ ABS PLAYLIST DETAIL (L2): entries, reorder ○, remove, play, shuffle, delete playlist   ●
 
 MUSIC (L0)
-├─ Tabs (L1): MY MUSIC · YOUTUBE · SPOTIFY · GET MUSIC                        ●
+├─ Tabs (L1): MY MUSIC · YOUTUBE · GET MUSIC                        ●
 ├─ MY MUSIC (Navidrome / Subsonic)
 │   ├─ Chips (L1): Albums · Artists ◆ · Playlists · Songs ◆
 │   ├─ Toolbar: search songs · Sort (newest, A–Z, artist, most played, recently played, random) · Play all · Shuffle   ●
@@ -104,11 +104,6 @@ MUSIC (L0)
 ├─ YOUTUBE (Invidious)
 │   ├─ Search box, results list, Play all, item actions per result   ●
 │   └─ Not configured: inline instance card                          ●
-├─ SPOTIFY (official Web API + Spotify Connect; audio plays in Spotify)
-│   ├─ Search box · Chips: Playlists · Liked songs · open list   ●
-│   ├─ Tap a song: Spotify plays it (in its playlist when there is one)   ●
-│   ├─ Remote bar: cover, title, "on <device>", prev / play-pause / next, seek, Play on… device chips   ●
-│   └─ Not signed in: inline Spotify card (same component as Settings)   ●
 └─ GET MUSIC (tympanicz-fetch)
     ├─ Paste box (links, searches, lists), playlist name, cut non-music, Download, Follow   ●
     ├─ Import list… (L3) · Import Spotify… (L3)                     ●

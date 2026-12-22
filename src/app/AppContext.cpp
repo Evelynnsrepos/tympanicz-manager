@@ -24,8 +24,8 @@
 #include "ebook/Read4USetup.h"
 #include "sources/YouTubeSource.h"
 #include "sources/NavidromeSource.h"
-#include "sources/SpotifySource.h"
 #include "sources/FetchClient.h"
+#include "core/SecretStore.h"
 #ifdef TYMPANICZ_MEDIAKEYS
 #include "player/MediaKeys.h"
 #endif
@@ -72,7 +72,11 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_youtube = new YouTubeSource(this);
     m_navidrome = new NavidromeSource(this);
     m_fetch = new FetchClient(this);
-    m_spotify = new SpotifySource(this);
+    // Spotify was taken out again (its developer policy): forget a login an older version saved.
+    if (QSettings().childGroups().contains("spotify")) {
+        SecretStore::remove("spotify/refresh");
+        QSettings().remove("spotify");
+    }
     m_readAloud = new ReadAloud(m_reader, this);
     m_r4u = new Read4USetup(this);
     m_maker = new AudiobookMaker(m_reader, m_downloads, m_r4u, this);
@@ -209,7 +213,6 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("YouTube", m_youtube);
     ctx->setContextProperty("Navidrome", m_navidrome);
     ctx->setContextProperty("Fetch", m_fetch);
-    ctx->setContextProperty("Spotify", m_spotify);
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);

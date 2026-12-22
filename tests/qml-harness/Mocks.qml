@@ -97,14 +97,6 @@ QtObject {
     property QtObject m_Navidrome: QtObject { property var albums: []; property bool busy: false; property string error: ""; property var playlists: []
         property string serverUrl: ""; property bool signedIn: false; property string songsTitle: ""; property bool transcode: false; property string username: ""
         function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function songs() { return [] } }
-    property QtObject m_Spotify: QtObject { property bool signedIn: true; property string clientId: "abc"; property string redirectUri: "http://127.0.0.1:8888/callback"
-        property bool busy: false; property string error: ""; property bool watching: false; property string songsTitle: "An Extremely Long Playlist Name That Keeps Going And Going"
-        property var playlists: [{ id: "p1", uri: "spotify:playlist:p1", title: "A Very Long Playlist Title For Checking Spills On Small Phones", cover: "", songCount: 1234 }]
-        property var songs: [{ uri: "spotify:track:1", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", album: "Album", cover: "", duration: 305 }]
-        property var nowPlaying: ({ uri: "spotify:track:1", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name", cover: "", duration: 305, position: 100, playing: true, device: "Living Room Speaker With A Long Name" })
-        property var devices: [{ id: "d1", name: "Living Room Speaker With A Long Name", type: "Speaker", active: true }, { id: "d2", name: "Phone", type: "Smartphone", active: false }]
-        function signIn() {} function signOut() {} function loadPlaylists() {} function openPlaylist() {} function openLiked() {} function search() {}
-        function playSong() {} function togglePlay() {} function next() {} function previous() {} function seek() {} function loadDevices() {} function useDevice() {} function refreshState() {} }
     property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
         property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property var subscriptions: []
         function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}
