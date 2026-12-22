@@ -1,4 +1,4 @@
-// ZipFile: minimal read-only ZIP access for EPUBs (stored + deflate entries) on top of zlib,
+// ZipFile: minimal read-only ZIP access for EPUBs and playlist exports (stored + deflate entries) on top of zlib,
 // so no private Qt API is needed.
 #pragma once
 

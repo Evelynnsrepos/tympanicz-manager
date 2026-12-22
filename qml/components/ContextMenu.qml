@@ -10,10 +10,11 @@ Menu {
     id: menu
     property var item: ({})
     property var entries: []
+    readonly property bool song: /^(nd|yt):/.test(item.itemId || "")   // songs go to Mixes, the rest to Audiobookshelf
     function show(it) {
         item = it
         entries = Actions.forItem(it)
-        if (entries.some(e => e.key === "addToPlaylist")) Abs.fetchPlaylists()
+        if (!song && entries.some(e => e.key === "addToPlaylist")) Abs.fetchPlaylists()
         popup()
     }
 
@@ -53,7 +54,12 @@ Menu {
         onObjectRemoved: (index, object) => menu.removeItem(object)
     }
 
-    // Add to playlist…: the Audiobookshelf playlists, then a new one.
+    function addedToMix(id, isNew) {
+        const m = Mixes.playlists.find(p => p.id === id)
+        Nav.toast(isNew ? qsTr("Added to %1").arg(m.name) : qsTr("Already in %1").arg(m.name), qsTr("Open"), () => Nav.openMix(id))
+    }
+
+    // Add to playlist…: the playlists this kind of item can go in, then a new one.
     property Menu playlists: Menu {
         background: Rectangle {
             implicitWidth: 220
@@ -63,12 +69,16 @@ Menu {
             Rectangle { anchors.fill: parent; radius: parent.radius; color: Theme.surface }
         }
         Instantiator {
-            model: Abs.playlists
+            model: menu.song ? Mixes.playlists : Abs.playlists
             delegate: ThemedMenuItem {
                 required property var modelData
                 text: modelData.name
                 iconName: "list-music"
-                onTriggered: { Abs.addToPlaylist(modelData.id, menu.item.itemId, menu.item.episodeId || ""); Nav.toast(qsTr("Added to %1").arg(modelData.name)) }
+                onTriggered: {
+                    if (menu.song) { menu.addedToMix(modelData.id, Mixes.add(modelData.id, menu.item)); return }
+                    Abs.addToPlaylist(modelData.id, menu.item.itemId, menu.item.episodeId || "")
+                    Nav.toast(qsTr("Added to %1").arg(modelData.name))
+                }
             }
             onObjectAdded: (index, object) => menu.playlists.insertItem(index, object)
             onObjectRemoved: (index, object) => menu.playlists.removeItem(object)
@@ -76,8 +86,11 @@ Menu {
         ThemedMenuItem {
             text: qsTr("New playlist with this")
             iconName: "plus"
-            onTriggered: Abs.createPlaylist(menu.item.title || qsTr("New playlist"), menu.item.libraryId || Library.libraryId,
-                                            menu.item.itemId, menu.item.episodeId || "")
+            onTriggered: {
+                if (menu.song) menu.addedToMix(Mixes.create(menu.item.title || "", [menu.item]), true)
+                else Abs.createPlaylist(menu.item.title || qsTr("New playlist"), menu.item.libraryId || Library.libraryId,
+                                        menu.item.itemId, menu.item.episodeId || "")
+            }
         }
     }
 }

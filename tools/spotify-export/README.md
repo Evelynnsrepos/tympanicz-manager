@@ -4,6 +4,9 @@
 `spotify-export.json`, and can hand that straight to tympanicz-fetch, which finds each song on
 YouTube and builds the same playlists in Navidrome. Python 3.9+, no packages needed.
 
+To play the playlists without downloading anything, you don't need this script: Music › Mixes ›
+Import from Spotify reads the "Download your data" zip itself.
+
 ## Option A: Spotify Web API (has song lengths, best matching)
 
 1. Go to <https://developer.spotify.com/dashboard>, create an app (any name), choose "Web API",

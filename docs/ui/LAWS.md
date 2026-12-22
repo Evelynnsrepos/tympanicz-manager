@@ -54,7 +54,7 @@ on phones. Only the reader, Now playing (both shells) and first-run setup hide i
 *Check:* `--ui-test` with a loaded item visits each page and asserts the bar is visible.
 
 **N4. A thing lives with its source.** ABS playlists in Library, music playlists in Music,
-Get music under Music. Mixed views (Home, Search, Downloads) link back to the owner.
+Get music under Music. Playlists that mix music sources have their own tab there, Mixes. Mixed views (Home, Search, Downloads) link back to the owner.
 *Check:* MAP.md tree; each new feature is added there before it is built.
 
 **N5. Names are doors.** Author, narrator, series, album and artist names are links wherever

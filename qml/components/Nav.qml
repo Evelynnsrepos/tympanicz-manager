@@ -9,17 +9,19 @@ import QtQuick
 QtObject {
     signal mixerRequested()
     signal searchRequested()     // the shell opens the search station
-    signal placeRequested(string place)   // home, library, music, youtube, playlists, downloads, stats, settings
+    signal placeRequested(string place)   // home, library, music, mixes, youtube, playlists, downloads, stats, settings
     signal toastRequested(string text, string actionText, var action)
     signal itemRequested(string itemId)   // the shell opens the details sheet
     signal menuRequested(var item)        // {itemId, episodeId?, title, author, ebook?}
     signal songsRequested()               // Music shows Navidrome.songs (an album or an artist)
+    signal mixRequested(string id)        // Music shows this mixed playlist
     signal backRequested()                // the shell closes its top sheet or station (INPUT.md §3)
 
     function openMixer() { mixerRequested() }
     function search() { searchRequested() }
     function go(place) { placeRequested(place) }
     function openItem(itemId) { itemRequested(itemId) }
+    function openMix(id) { go("mixes"); mixRequested(id) }
     function menu(item) { menuRequested(item) }
     function back() { backRequested() }
     // One line of feedback with an optional action button, e.g. toast(qsTr("Removed"), qsTr("Undo"), fn).

@@ -28,6 +28,8 @@ class Read4USetup;
 class Profile;
 class SyncClient;
 class ItemActions;
+class MixPlaylists;
+class MixImporter;
 
 class AppContext : public QObject
 {
@@ -69,6 +71,8 @@ public:
     Q_INVOKABLE void downloadSongs(const QVariantList &entries);
 
 signals:
+    // A song would not play; `skipped` tells whether the queue went on to the next one.
+    void playFailed(const QString &title, bool skipped);
     // A book or podcast replaced another one on the Speech channel (QML offers Undo).
     void itemReplaced(const QVariantMap &previous);
     void addingAccountChanged();
@@ -79,6 +83,7 @@ private:
     void playFromSession(const QVariantMap &session);
     void useOfflineLibrary();
     void playEntry(const QVariantMap &entry);
+    void skipUnplayable(const QString &itemId);   // music queue: on to the next song that plays
     void updateNextQueued();   // tells each channel whether a song crossfade has a next item
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -106,8 +111,13 @@ private:
     Profile *m_profile;
     SyncClient *m_accountSync;
     ItemActions *m_actions;
+    MixPlaylists *m_mixes;
+    MixImporter *m_mixImport;
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
+    int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
+    int m_unplayable = 0;   // songs skipped in a row, and where in the queue that began
+    int m_firstUnplayable = -1;
     bool m_addingAccount = false;
     QString m_sessionKey;   // server + user of the active account
 };

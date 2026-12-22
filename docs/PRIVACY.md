@@ -19,7 +19,7 @@ There is no tracking, no analytics, no ads and no crash reporting.
 |---|---|---|
 | Server address and username for each login | app settings | to reconnect |
 | Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain; on Android the app's private storage, excluded from cloud backup) | to stay signed in without storing them in plain text |
-| Settings, themes, background images, trims, playback speed | app settings and app data folder | your preferences |
+| Settings, themes, background images, trims, playback speed, mixed playlists | app settings and app data folder | your preferences |
 | Listening progress waiting to be uploaded | app data folder | offline progress sync |
 | Downloaded books, music and ebooks | app data folder | offline playback |
 
@@ -31,12 +31,15 @@ deleting its settings and data folders) removes everything else.
 | Recipient | When | What is sent |
 |---|---|---|
 | Your Audiobookshelf server | always, when signed in | login, playback sessions, progress, bookmarks, device name |
-| Your Navidrome server | if you add one | login, what you play |
+| Your Navidrome server | if you add one | login, what you play, searches (also for songs of an imported playlist) |
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
-| The Invidious instance you entered | when you use YouTube search | search terms, video ids; your IP address |
+| The Invidious instance you entered | when you search or play YouTube songs, open a playlist with YouTube songs, or import playlists | search terms (for an import: artist and title of songs your music server doesn't have), video ids; your IP address |
 | Any image link you set as a theme background, or that a theme you installed uses | once, when set | a normal download request; your IP address |
 | GitHub (raw.githubusercontent.com, gist.githubusercontent.com) | when you install or update a theme from a link | a normal download request for that theme and its image; your IP address |
 | Your own sync server | only if you link one | see "Tympanicz accounts" below |
+
+A Spotify data file you import is read on your device only. Tympanicz never contacts Spotify; the
+"Open privacy page" button opens Spotify's site in your browser.
 
 The operators of these services decide what they log. Their own privacy policies apply. The
 servers you run yourself are under your control; for them you are the controller.
@@ -45,7 +48,7 @@ servers you run yourself are under your control; for them you are the controller
 
 A Tympanicz profile is created on your device. Its data never goes to the project. You can link
 it to a sync server that you or someone you trust hosts. Before linking, the app lists what will
-be uploaded: username, profile name and id, themes, trims, playback speeds, audio cleanup
+be uploaded: username, profile name and id, themes, mixed playlists, trims, playback speeds, audio cleanup
 choices, skip and crossfade settings, reading positions and the Invidious address. The server
 stores a salted hash of your password, never the password. Whoever runs that server is the
 controller for that data. In Settings you can export the server data, or delete the account on

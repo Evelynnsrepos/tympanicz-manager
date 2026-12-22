@@ -51,7 +51,7 @@ Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDige
 
 `LocalDocs` allow-list: trims, per-item speeds, ebook positions, audio cleanup choices, skip and
 crossfade lengths, read-aloud speed, Invidious address, profile name, selected theme and user
-theme files. Never: logins, downloads, volume, queue, tray, file paths. Some synced settings take
+theme files, mixed playlists. Never: logins, downloads, volume, queue, tray, file paths. Some synced settings take
 effect after a restart; themes apply at once.
 
 Sync round (every 3 minutes and on "Sync now"): pull docs since the last stamp, apply those newer

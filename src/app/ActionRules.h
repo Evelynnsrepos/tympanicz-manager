@@ -18,6 +18,7 @@ inline QString kindOf(const QVariantMap &item)
     return "book";
 }
 
+// Songs go to the mixed playlists on this device, books and episodes to Audiobookshelf playlists.
 // shortcut: no "Mark finished" or "Edit trims" yet (no server call / trim editor), and playlists
 // keep their own buttons; add their keys here when those exist.
 inline QStringList keysFor(const QVariantMap &item, bool online, bool downloaded)
@@ -25,7 +26,7 @@ inline QStringList keysFor(const QVariantMap &item, bool online, bool downloaded
     const QString kind = kindOf(item);
     const bool abs = kind == "book" || kind == "episode";
     QStringList k { "play", "playNext", "addToQueue" };
-    if (abs && online) k << "addToPlaylist";
+    if (!abs || online) k << "addToPlaylist";
     if (kind == "book" && item.value("ebook").toBool()) k << "read";
     if (kind != "youtube") k << (downloaded ? "removeDownload" : "download");
     if (kind != "youtube" && !item.value("author").toString().isEmpty()) k << "goTo";

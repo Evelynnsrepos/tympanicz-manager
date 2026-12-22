@@ -42,7 +42,7 @@ QtObject {
         function pause() {} function toggle() {} }
 
     property QtObject m_App: QtObject { property bool addingAccount: false; property bool setupDone: true; property bool taskbarRight: false
-        signal itemReplaced(var previous)
+        signal itemReplaced(var previous); signal playFailed(string title, bool skipped)
         function formatTime(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60
             return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
         function playItem() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
@@ -110,5 +110,14 @@ QtObject {
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]
         function refresh() {} function setVoice() {} function setDevice() {} function openSetup() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
+    property QtObject m_Mixes: QtObject { signal saveFailed(string name)
+        property var playlists: [{ id: "m1", name: "An Extremely Long Playlist Name That Keeps Going And Going", count: 3, wanted: 1, cover: "" }, { id: "m2", name: "Night drive", count: 412, wanted: 0, cover: "" }]
+        function songs() { return [{ itemId: "nd:1", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305, wanted: false },
+            { itemId: "yt:2", title: "Low Visibility", author: "Kei Arada", cover: "", duration: 215, wanted: false },
+            { itemId: "want:3", title: "Horn at Night", author: "Tobin Rask", cover: "", duration: 0, wanted: true }] }
+        function create() { return "m1" } function rename() {} function remove() { return ({}) } function restore() {} function add() { return true } function removeAt() {} function move() {} }
+    property QtObject m_MixImport: QtObject { property string error: ""; property bool busy: false; property string status: "Found 1380 of 1402 songs. Your Invidious instance stopped answering, so try the rest again later."
+        property var playlists: [{ name: "Liked songs", count: 1402, added: true }, { name: "An Extremely Long Playlist Name That Keeps Going And Going", count: 87, added: false }]
+        function open() {} function add() {} function addAll() {} function find() {} function stop() {} }
     property QtObject m_Queue: QtObject { property string repeat: "off"; property bool shuffle: false; function cycleRepeat() {} }
 }

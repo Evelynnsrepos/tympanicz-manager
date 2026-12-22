@@ -1,6 +1,6 @@
 // LocalDocs: turns the syncable parts of this device's data into sync documents
 // (key -> JSON value) and writes incoming documents back. Only allow-listed settings and the
-// user's theme files sync; logins, downloads, window state and device paths never do.
+// user's theme files and mixed playlists sync; logins, downloads, window state and device paths never do.
 #pragma once
 
 #include <QJsonValue>

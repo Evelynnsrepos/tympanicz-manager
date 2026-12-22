@@ -77,7 +77,7 @@ ColumnLayout {
             width: 380
             wrapMode: Text.Wrap
             color: Theme.text
-            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, trims, playback speeds, audio cleanup choices, skip and crossfade settings, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
+            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, mixed playlists, trims, playback speeds, audio cleanup choices, skip and crossfade settings, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
         }
         onAccepted: AccountSync.linkProfile(serverField.text, inviteField.text, userField.text, passField.text)
     }

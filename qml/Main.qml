@@ -108,6 +108,17 @@ ApplicationWindow {
                           () => (other === "music" ? Mixer.music : Mixer.speech).pause())
         }
     }
+    Connections {
+        target: Mixes
+        function onSaveFailed(name) { Nav.toast(qsTr("Could not save %1. Is the disk full?").arg(name)) }
+    }
+    Connections {
+        target: App
+        function onPlayFailed(title, skipped) {
+            const what = title.length ? qsTr("Can't play %1.").arg(title) : qsTr("Can't play this song.")
+            Nav.toast(skipped ? what + " " + qsTr("Skipping to the next one.") : what)
+        }
+    }
     // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
     Connections {
         target: App
