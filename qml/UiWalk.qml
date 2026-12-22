@@ -70,6 +70,7 @@ Item {
         ["settings: account", () => { Nav.go("settings"); settings("account") }],
         ["settings: connections", () => settings("connections")],
         ["settings: playback", () => settings("playback")],
+        ["settings: read4u", () => settings("read4u")],
         ["settings: appearance", () => settings("appearance")],
         ["settings: about", () => settings("about")],
         ["home again", () => Nav.go("home")],
