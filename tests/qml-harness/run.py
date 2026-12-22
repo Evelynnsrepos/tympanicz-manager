@@ -57,7 +57,7 @@ G = {
  "waveLight": col("waveLight", accent), "tile": alpha(col("tile", col("surfaceAlt"))), "alert": col("alert", "#e5484d"),
  "gradient": T.get("gradient", []), "waves": sec("effects").get("waves", False), "discCover": sec("effects").get("discCover", False),
  "wavyProgress": sec("effects").get("wavyProgress", False), "glow": sec("effects").get("glow", 0.0),
- "windowOpacity": sec("effects").get("windowOpacity", 1.0), "surfaceOpacity": sec("effects").get("surfaceOpacity", 1.0),
+ "windowOpacity": min(0.9, sec("effects").get("windowOpacity", 0.9)), "seeThroughWindow": True, "surfaceOpacity": sec("effects").get("surfaceOpacity", 1.0),
  "blurRadius": sec("effects").get("blurRadius", 0), "shadow": sec("effects").get("shadow", True), "backgroundImage": "",
  "backgroundFit": "cover", "backgroundDim": 0.35, "radius": sec("shape").get("radius", 12), "radiusSmall": sec("shape").get("radiusSmall", 6),
  "radiusLarge": sec("shape").get("radiusLarge", sec("shape").get("radius", 12)), "spacing": sec("spacing").get("unit", 8),

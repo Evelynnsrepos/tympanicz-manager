@@ -363,7 +363,19 @@ QVariantList ThemeEngine::available() const
 }
 
 // Bounds keep the app usable whatever a theme file from someone else says.
-qreal ThemeEngine::windowOpacity() const { return qBound(0.2, section("effects").value("windowOpacity").toDouble(1.0), 1.0); }
+// See-through on: at most 90%, also for themes that ask for a solid window. Off: solid, whatever the theme says.
+qreal ThemeEngine::windowOpacity() const
+{
+    return seeThroughWindow() ? qBound(0.2, section("effects").value("windowOpacity").toDouble(0.9), 0.9) : 1.0;
+}
+bool ThemeEngine::seeThroughWindow() const { return QSettings().value("ui/seeThroughWindow", true).toBool(); }
+void ThemeEngine::setSeeThroughWindow(bool on)
+{
+    if (on == seeThroughWindow())
+        return;
+    QSettings().setValue("ui/seeThroughWindow", on);
+    emit changed();
+}
 qreal ThemeEngine::surfaceOpacity() const { return qBound(0.0, section("effects").value("surfaceOpacity").toDouble(1.0), 1.0); }
 int ThemeEngine::blurRadius() const { return qBound(0, section("effects").value("blurRadius").toInt(0), 64); }
 bool ThemeEngine::shadow() const { return section("effects").value("shadow").toBool(true); }

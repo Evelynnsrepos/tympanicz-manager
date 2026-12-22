@@ -63,7 +63,8 @@ Every key is listed under "Theme tokens" in [ARCHITECTURE.md](ARCHITECTURE.md#th
   this after exporting a theme whose image you picked with Browse. In a gist, use a full link.
 - **Fonts:** a theme can name the bundled ones (Sofia Sans Extra Condensed, League Gothic Condensed,
   Archivo Expanded, Space Mono) or any font the person has installed. It cannot bring its own.
-- Sizes are kept in a sane range (font size 8 to 32, corner radius up to 64, window at least 20% visible).
+- Sizes are kept in a sane range (font size 8 to 32, corner radius up to 64, window 20% to 90% solid; people can
+  turn the see-through window off in Settings › Appearance).
 - After you push a change, GitHub can take about five minutes to hand out the new file.
 
 ## What the app does with the file

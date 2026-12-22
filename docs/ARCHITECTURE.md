@@ -141,6 +141,9 @@ Gist link into the user theme folder, where it syncs and lists like any other; t
 missing core colors filled in; `ThemeEngine` bounds sizes and opacities. Author guide: [THEMES.md](THEMES.md).
 Remote images are downloaded once into `<AppData>/themes/images/` (`ImageCache`).
 `ImagePalette` derives colors from an image (unit-tested in `tests/test_theme.cpp`).
+`Theme.seeThroughWindow` is an app setting (`ui/seeThroughWindow`, on by default, desktop only): on, the window
+backdrop is never more than 90% solid, so the desktop shows through in every theme, and a theme's `windowOpacity` can only make it clearer;
+off, the window is solid in every theme. Phones are always solid.
 Surfaces get `surfaceOpacity` as alpha, so every panel turns translucent over the background image.
 
 ## Server-side companions (`server/`, `tools/`)

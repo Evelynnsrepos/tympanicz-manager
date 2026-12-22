@@ -63,7 +63,11 @@ ColumnLayout {
     SettingRow { label: qsTr("Background blur"); TokenSlider { section: "effects"; key: "blurRadius"; from: 0; to: 64; stepSize: 1 } }
     SettingRow { label: qsTr("Image dimming"); TokenSlider { section: "background"; key: "dim"; fallback: 0.35; from: 0; to: 1 } }
     SettingRow { label: qsTr("Panel transparency"); TokenSlider { section: "effects"; key: "surfaceOpacity"; fallback: 1; from: 0.15; to: 1 } }
-    SettingRow { label: qsTr("Window transparency"); TokenSlider { section: "effects"; key: "windowOpacity"; fallback: 1; from: 0.2; to: 1 } }
+    SettingRow {
+        visible: Theme.seeThroughWindow && !Ui.phone
+        label: qsTr("Window transparency")
+        TokenSlider { section: "effects"; key: "windowOpacity"; fallback: 0.9; from: 0.2; to: 0.9 }   // 0.9: ThemeEngine's cap
+    }
     SettingRow { label: qsTr("Corner radius"); TokenSlider { section: "shape"; key: "radius"; fallback: 12; from: 0; to: 32; stepSize: 1 } }
     SettingRow { label: qsTr("Font size"); TokenSlider { section: "font"; key: "size"; fallback: 14; from: 10; to: 22; stepSize: 1 } }
     SettingRow {

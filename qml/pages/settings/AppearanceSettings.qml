@@ -61,6 +61,12 @@ ColumnLayout {
         checked: Theme.flashesSetting
         onToggled: Theme.flashesSetting = checked
     }
+    TCheckBox {
+        visible: !Ui.phone
+        text: qsTr("See-through window (the desktop shows through a little, in every theme)")
+        checked: Theme.seeThroughWindow
+        onToggled: Theme.seeThroughWindow = checked
+    }
     // Live colors from Noctalia, matugen, pywal and the like (docs/SHELL-COLORS.md).
     TCheckBox {
         visible: ShellColors.available
