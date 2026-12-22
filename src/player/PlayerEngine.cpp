@@ -55,7 +55,7 @@ void PlayerEngine::wireDeck(int index)
             m_syncTimer.start();
         } else {
             m_syncTimer.stop();
-            if (loaded())
+            if (loaded() && !m_switching)
                 reportProgress();
         }
         emit playingChanged();
@@ -74,6 +74,8 @@ void PlayerEngine::wireDeck(int index)
         if (st == QMediaPlayer::EndOfMedia) {
             if (m_track + 1 < m_tracks.size()) {
                 openTrack(m_track + 1, 0, true);
+            } else if (partial()) {
+                setWaiting(true);
             } else {
                 m_finished = true;
                 reportProgress(true);
@@ -99,18 +101,11 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
     cancelCrossfade();
     m_finished = false;
     m_rushing = false;
+    m_waiting = false;
     m_info = info;
-    m_tracks.clear();
-    for (const QVariant &v : info.value("tracks").toList()) {
-        const QVariantMap t = v.toMap();
-        m_tracks.append({t.value("url").toUrl(), t.value("startOffset").toDouble(), t.value("duration").toDouble()});
-    }
-    m_chapters = info.value("chapters").toList();
+    setTimeline(info);
     m_trims = info.value("trims").toList();
     emit trimsChanged();
-    m_duration = info.value("duration").toDouble();
-    if (m_duration <= 0 && !m_tracks.isEmpty())
-        m_duration = m_tracks.last().start + m_tracks.last().length;
     m_rate = QSettings().value("rate/" + itemId(), 1.0).toDouble();
     m_listened = 0;
     m_chapterIndex = -1;
@@ -124,7 +119,7 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
 
     double start = info.value("currentTime").toDouble();
     if (m_duration > 0 && start >= m_duration - 2)
-        start = 0;   // finished items restart from the beginning
+        start = partial() ? m_duration - 0.5 : 0;   // finished items restart from the beginning
     for (const QVariant &v : std::as_const(m_trims)) {   // don't start inside a trimmed part
         const QVariantMap tr = v.toMap();
         if (start >= tr.value("start").toDouble() && start < tr.value("end").toDouble())
@@ -132,6 +127,51 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
     }
     const int t = trackAt(start);
     openTrack(t, start - m_tracks[t].start, autoplay);
+}
+
+void PlayerEngine::setTimeline(const QVariantMap &info)
+{
+    m_tracks.clear();
+    for (const QVariant &v : info.value("tracks").toList()) {
+        const QVariantMap t = v.toMap();
+        m_tracks.append({t.value("url").toUrl(), t.value("startOffset").toDouble(), t.value("duration").toDouble()});
+    }
+    m_chapters = info.value("chapters").toList();
+    m_duration = info.value("duration").toDouble();
+    if (m_duration <= 0 && !m_tracks.isEmpty())
+        m_duration = m_tracks.last().start + m_tracks.last().length;
+}
+
+void PlayerEngine::extend(const QVariantMap &info)
+{
+    if (!loaded() || info.value("tracks").toList().size() < m_tracks.size())
+        return;
+    m_info.insert(info);
+    m_info.insert("partial", info.value("partial"));   // missing once it is complete
+    setTimeline(info);
+    emit itemChanged();
+    updateChapter();
+    if (!m_waiting)
+        return;
+    if (m_track + 1 < m_tracks.size()) {
+        setWaiting(false);
+        openTrack(m_track + 1, 0, true);
+    } else if (!partial()) {   // there was nothing left to say
+        setWaiting(false);
+        m_finished = true;
+        reportProgress(true);
+        emit finished();
+    }
+}
+
+void PlayerEngine::setWaiting(bool on)
+{
+    if (on != m_waiting) {
+        m_waiting = on;
+        emit bufferingChanged();
+    }
+    if (on)
+        emit moreNeeded(itemId());
 }
 
 int PlayerEngine::trackAt(double seconds) const
@@ -148,7 +188,9 @@ void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
     // Stop first: ending the old file reports "loaded" once more, which must not use up the seek meant for the
     // new one (it restarted the old file mid-switch and playback hung at the start of the next chapter).
     m_pendingSeekMs = -1;
+    m_switching = true;    // stopping here is no place to save
     deck().stop();
+    m_switching = false;
     m_pendingSeekMs = qMax<qint64>(0, qint64(offsetInTrack * 1000));
     m_pendingPlay = autoplay;
     deck().setSource(m_tracks[index].url);
@@ -167,21 +209,31 @@ void PlayerEngine::play()
         return;
     if (m_finished)
         seek(0);
-    deck().play();
+    const bool atEnd = !m_finished && deck().mediaStatus() == QMediaPlayer::EndOfMedia;
+    if (atEnd && m_track + 1 < m_tracks.size())
+        openTrack(m_track + 1, 0, true);   // made while paused at the end
+    else if (atEnd && partial())
+        setWaiting(true);
+    else
+        deck().play();
 }
 
 void PlayerEngine::pause()
 {
     cancelCrossfade();
-    deck().pause();
+    if (m_waiting)
+        setWaiting(false);   // already stopped, at the end
+    else
+        deck().pause();
 }
-void PlayerEngine::toggle() { playing() ? pause() : play(); }
+void PlayerEngine::toggle() { playing() || m_waiting ? pause() : play(); }
 
 void PlayerEngine::stop()
 {
     if (!loaded())
         return;
     cancelCrossfade();
+    setWaiting(false);
     if (playing())
         deck().pause();   // triggers a final progress report
     for (QMediaPlayer &d : m_deck) {
@@ -206,7 +258,7 @@ void PlayerEngine::unload()
 bool PlayerEngine::buffering() const
 {
     const auto st = deck().mediaStatus();
-    return st == QMediaPlayer::LoadingMedia || st == QMediaPlayer::StalledMedia
+    return m_waiting || st == QMediaPlayer::LoadingMedia || st == QMediaPlayer::StalledMedia
            || st == QMediaPlayer::BufferingMedia;
 }
 
@@ -225,13 +277,17 @@ void PlayerEngine::seek(double seconds)
         return;
     cancelCrossfade();
     m_finished = false;
+    const bool on = playing() || m_waiting;
+    setWaiting(false);
     seconds = qBound(0.0, seconds, qMax(0.0, m_duration - 0.5));
     const int t = trackAt(seconds);
     const double offset = seconds - m_tracks[t].start;
     if (t != m_track) {
-        openTrack(t, offset, playing());
+        openTrack(t, offset, on);
     } else {
         deck().setPosition(qint64(offset * 1000));
+        if (on && !playing())
+            deck().play();
     }
     emit positionChanged();
     updateChapter();
@@ -277,7 +333,13 @@ void PlayerEngine::seekChapter(int index)
         seek(m_chapters[index].toMap().value("start").toDouble());
 }
 
-void PlayerEngine::nextChapter() { seekChapter(m_chapterIndex + 1); }
+void PlayerEngine::nextChapter()
+{
+    if (partial() && m_chapterIndex >= 0 && m_chapterIndex + 1 == m_chapters.size() && !m_waiting)
+        seek(m_duration);   // to the end of what is made, where it waits for the next one
+    else
+        seekChapter(m_chapterIndex + 1);
+}
 
 void PlayerEngine::previousChapter()
 {
@@ -337,6 +399,6 @@ void PlayerEngine::reportProgress(bool finishedItem)
             m_listenClock.invalidate();
     }
     const double pos = finishedItem ? m_duration : position();
-    emit progress(m_info, pos, m_listened, finishedItem || (m_duration > 0 && pos >= m_duration - 2));
+    emit progress(m_info, pos, m_listened, finishedItem || (!partial() && m_duration > 0 && pos >= m_duration - 2));
     m_listened = 0;
 }

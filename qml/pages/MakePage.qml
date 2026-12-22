@@ -1,5 +1,6 @@
 // MakePage: make an audiobook. Choose a PDF or text file on this device (AudiobookDialog asks for the voice),
-// follow the one being made, and play the ones made before (they are also in Downloads).
+// follow the one being made, play the ones made before, give them a cover, make more of their chapters, and
+// choose whether they go on Audiobookshelf. (They are also in Downloads.)
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -12,38 +13,60 @@ PageScaffold {
     subtitle: qsTr("Make an audiobook")
     readonly property var made: Downloads.downloads.filter(d => d.itemId.startsWith("tts_"))   // AudiobookMaker's ids
 
-    ColumnLayout {
+    ListView {
         anchors.fill: parent
+        clip: true
         spacing: Theme.spacing
-
-        TButton {
-            primary: true
-            iconName: "plus"
-            enabled: !AudiobookMaker.busy
-            text: qsTr("Choose a PDF or text file…")
-            onClicked: fileDialog.open()
+        model: page.made
+        delegate: MadeBookRow {
+            compact: page.compact
+            onCoverFileRequested: itemId => { coverDialog.itemId = itemId; coverDialog.open() }
         }
-        Text {
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.textMuted
-            text: qsTr("A voice reads it to you, with chapters, and your place is kept. For an ebook from your library, open it and choose Make audiobook there.")
-        }
-        ProgressBar { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
-        RowLayout {
-            Layout.fillWidth: true
-            visible: AudiobookMaker.status.length > 0
-            Text { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text; wrapMode: Text.Wrap }
-            TButton { visible: AudiobookMaker.busy; text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
-        }
-        Heading { Layout.topMargin: Theme.spacing; level: 3; visible: page.made.length > 0; text: qsTr("Made on this device") }
-        ListView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
+        // Part of the list, so it scrolls away on small screens.
+        header: ColumnLayout {
+            width: ListView.view.width
             spacing: Theme.spacing
-            model: page.made
-            delegate: DownloadRow { compact: page.compact }
+
+            TButton {
+                primary: true
+                iconName: "plus"
+                enabled: !AudiobookMaker.busy
+                text: qsTr("Choose a PDF or text file…")
+                onClicked: fileDialog.open()
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Theme.textMuted
+                text: qsTr("The introduction and the first chapter are made right away, the next ones when you get close to them. For an ebook from your library, open it and choose Make audiobook there.")
+            }
+            TProgress { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: AudiobookMaker.status.length > 0
+                Text { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text; wrapMode: Text.Wrap }
+                TButton { visible: AudiobookMaker.busy; text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: Shelf.libraries.length > 0
+                spacing: Theme.spacing
+                TCheckBox {
+                    text: qsTr("Put them on Audiobookshelf, each in its own folder")
+                    checked: Shelf.enabled
+                    onToggled: Shelf.enabled = checked
+                }
+                TComboBox {
+                    visible: Shelf.enabled && Shelf.libraries.length > 1
+                    Layout.preferredWidth: page.compact ? 130 : 220
+                    model: Shelf.libraries.map(l => l.name)
+                    currentIndex: Shelf.libraries.findIndex(l => l.id === Shelf.library)
+                    Accessible.name: qsTr("Library for new audiobooks")
+                    onActivated: Shelf.library = Shelf.libraries[currentIndex].id
+                }
+            }
+            Text { Layout.fillWidth: true; visible: Shelf.enabled && Shelf.status.length > 0; text: Shelf.status; color: Theme.textMuted; wrapMode: Text.Wrap }
+            Heading { Layout.topMargin: Theme.spacing; Layout.bottomMargin: Theme.spacing; level: 3; visible: page.made.length > 0; text: qsTr("Made on this device") }
         }
     }
 
@@ -56,6 +79,13 @@ PageScaffold {
             audiobookDialog.book = { file: file, title: decodeURIComponent(file.split("/").pop()) }
             audiobookDialog.open()
         }
+    }
+    FileDialog {
+        id: coverDialog
+        property string itemId
+        title: qsTr("Choose a cover")
+        nameFilters: [qsTr("Images (*.jpg *.jpeg *.png *.webp *.bmp *.gif)")]
+        onAccepted: if (!AudiobookMaker.setCover(itemId, selectedFile)) Nav.toast(qsTr("That image could not be opened."))
     }
     AudiobookDialog { id: audiobookDialog }
 }

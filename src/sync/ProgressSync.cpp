@@ -62,6 +62,15 @@ void ProgressSync::record(const QVariantMap &info, double currentTime, double ti
     flush();
 }
 
+void ProgressSync::rename(const QString &from, const QString &to)
+{
+    const QVariantMap rec = m_local.take(from).toMap();
+    if (!rec.isEmpty() && !rec.value("isFinished").toBool())
+        record({{"itemId", to}, {"duration", rec.value("duration")}}, rec.value("currentTime").toDouble(), 0, false);
+    else
+        save();
+}
+
 void ProgressSync::flush()
 {
     if (m_flushing || m_pending.isEmpty() || !m_abs->loggedIn())

@@ -1,9 +1,10 @@
 // PlayerEngine tests with real (generated) audio files: books made of one file per chapter must keep playing when
-// a chapter ends and when jumping into another one.
+// a chapter ends and when jumping into another one, and a book that is still being made must wait at its end.
 #include <QTest>
 
 #include "player/PlayerEngine.h"
 
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtEndian>
 
@@ -61,6 +62,47 @@ private slots:
         p.load(b);
         QTRY_VERIFY(p.position() > 3.3);
         QVERIFY(p.playing());
+    }
+    void waitsForChaptersStillBeingMade()
+    {
+        QVariantMap part = book(), whole = book();
+        part.insert("tracks", QVariantList{whole.value("tracks").toList().first()});
+        part.insert("chapters", QVariantList{whole.value("chapters").toList().first()});
+        part.insert("duration", 3.0);
+        part.insert("partial", true);
+        part.insert("currentTime", 2.5);
+        PlayerEngine p;
+        QSignalSpy more(&p, &PlayerEngine::moreNeeded), finished(&p, &PlayerEngine::finished);
+        bool saidFinished = false;
+        connect(&p, &PlayerEngine::progress, this, [&](const QVariantMap &, double, double, bool f) { saidFinished |= f; });
+        p.load(part);
+        QTRY_VERIFY(p.waiting());
+        QCOMPARE(more.count(), 1);
+        QVERIFY(p.position() > 2.5);
+        p.extend(whole);
+        QTRY_VERIFY(p.position() > 3.3);
+        QVERIFY(p.playing() && !p.waiting() && !saidFinished);
+        QCOMPARE(finished.count(), 0);
+        p.seek(5.5);
+        QTRY_COMPARE(finished.count(), 1);   // complete now, so this end is the real one
+        QVERIFY(saidFinished && !p.waiting());
+    }
+    void pausedAtTheEndGoesOnWithTheNewChapter()
+    {
+        QVariantMap part = book(), whole = book();
+        part.insert("tracks", QVariantList{whole.value("tracks").toList().first()});
+        part.insert("duration", 3.0);
+        part.insert("partial", true);
+        part.insert("currentTime", 2.5);
+        PlayerEngine p;
+        p.load(part);
+        QTRY_VERIFY(p.waiting());
+        p.pause();
+        p.extend(whole);
+        QTest::qWait(300);
+        QVERIFY(!p.playing() && !p.waiting());
+        p.play();
+        QTRY_VERIFY(p.position() > 3.3);
     }
 };
 

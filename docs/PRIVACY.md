@@ -31,6 +31,7 @@ deleting its settings and data folders) removes everything else.
 | Recipient | When | What is sent |
 |---|---|---|
 | Your Audiobookshelf server | always, when signed in | login, playback sessions, progress, bookmarks, device name |
+| Your Audiobookshelf server | when you make an audiobook, unless you turn it off under Create | the audiobook: audio, cover, title, author, chapter names |
 | Your Navidrome server | if you add one | login, what you play, searches (also for songs of an imported playlist) |
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
 | The Invidious instance you entered | when you search or play YouTube songs, open a playlist with YouTube songs, or import playlists | search terms (for an import: artist and title of songs your music server doesn't have), video ids; your IP address |

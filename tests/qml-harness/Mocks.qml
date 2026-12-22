@@ -20,7 +20,7 @@ QtObject {
     property QtObject sleepObj: QtObject { property bool active: false; property bool endOfChapter: false; property int remaining: 0
         function start(m) {} function stop() {} function startEndOfChapter() {} }
     property QtObject speech: QtObject {
-        property bool loaded: true; property bool playing: true; property bool buffering: false
+        property bool loaded: true; property bool playing: true; property bool buffering: false; property bool waiting: false
         property string itemId: "b2"; property string title: "Supercalifragilisticexpialidociously_Unbreakable_Title_Without_Spaces_Volume_Two"; property string author: "Maximiliane Josephine von Hohenzollern-Sigmaringen und Weitere"
         property string cover: ""; property real duration: 14 * 1950; property real position: 1950 + 754
         property string chapterTitle: "Chapter Forty-Two: In Which Absolutely Everything Happens At Once"; property int chapterIndex: 1
@@ -79,10 +79,12 @@ QtObject {
         signal crossStart(string started, string other, bool otherPaused, real otherPosition)
         function playAll() {} function swapFocus() {} function toggleAll() {} function unloadAll() {} function holding() { return null } }
     property QtObject m_Downloads: QtObject { property real activeProgress: 0; property bool autoDeleteFinished: false; property real bytesUsed: 4.2e9
-        property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "Read aloud", size: 3.1e8, duration: 41000, cover: "" }]
+        property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "", size: 3.1e8, duration: 41000, cover: "", chapterCount: 48, nextChapter: 3 },
+            { itemId: "tts_file_2", episodeId: "", title: "Short Tales", author: "E. Hale", size: 3.1e7, duration: 4100, cover: "", chapterCount: 9, nextChapter: 9 }]
         property string error: ""; property var queue: []; property int storageLimitMb: 0
 
-        function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {} }
+        function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {}
+        function serverId(id) { return id === "tts_file_1" ? "li_1" : "" } }
     property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 } }
     property QtObject m_Tray: QtObject { property bool available: false; property bool closeToTray: false }
     property QtObject m_ShellColors: QtObject { property bool available: true; property bool enabled: true; property string file: "/home/someone-with-a-long-name/.config/tympanicz/colors.json"; property string defaultFile: file; property string pywalFile: "/home/someone-with-a-long-name/.cache/wal/colors.json"; property string status: "Following /home/someone-with-a-long-name/.config/tympanicz/colors.json" }
@@ -104,7 +106,12 @@ QtObject {
     property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
-        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {} }
+        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
+        property string current: ""; signal said(string text)
+        function makeMore() {} function setCover() { return true } function pasteCover() { return true } }
+    property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
+        property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Kids" }]
+        property string status: "Your Audiobookshelf account may not upload, so these books stay on this device. The server's admin can allow it under Users." }
     property QtObject m_Read4U: QtObject { property string path: "/home/someone-with-a-long-name/.local/share/read4u/bin/r4u"; property bool own: true; property bool ready: true; property bool busy: false
         property string status: "Read4U 0.1.0, using voices and settings just for Tympanicz."; property string voice: voices[0]; property string device: "cpu"
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]

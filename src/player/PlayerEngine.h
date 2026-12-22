@@ -41,6 +41,8 @@ class PlayerEngine : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     // Parts to skip: [{start, end, fade}] in item seconds. An end at the item's end stops early.
     Q_PROPERTY(QVariantList trims READ trims WRITE setTrims NOTIFY trimsChanged)
+    // At the end of a book that is still being made; goes on by itself when extend() brings more.
+    Q_PROPERTY(bool waiting READ waiting NOTIFY bufferingChanged)
     // Seconds the end of one item overlaps the start of the next queued one (0 = off).
     Q_PROPERTY(int songCrossfade READ songCrossfade WRITE setSongCrossfade NOTIFY skipChanged)
 
@@ -48,8 +50,11 @@ public:
     explicit PlayerEngine(QObject *parent = nullptr);
 
     // info: itemId, episodeId, sessionId, title, author, cover, duration, currentTime,
-    //       tracks [{url, startOffset, duration}], chapters [{start, end, title}]
+    //       tracks [{url, startOffset, duration}], chapters [{start, end, title}],
+    //       partial (more tracks follow: never counts as finished, waits at the end)
     Q_INVOKABLE void load(const QVariantMap &info, bool autoplay = true);
+    // More tracks and chapters for the loaded item (same info as load()).
+    void extend(const QVariantMap &info);
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void toggle();
@@ -67,6 +72,7 @@ public:
     bool loaded() const { return !m_tracks.isEmpty(); }
     bool playing() const { return deck().playbackState() == QMediaPlayer::PlayingState; }
     bool buffering() const;
+    bool waiting() const { return m_waiting; }
     QString itemId() const { return m_info.value("itemId").toString(); }
     QString episodeId() const { return m_info.value("episodeId").toString(); }
     QString sessionId() const { return m_info.value("sessionId").toString(); }
@@ -114,12 +120,16 @@ signals:
     // Emitted every 15 s while playing, and on pause/stop/finish.
     void progress(const QVariantMap &info, double currentTime, double timeListened, bool finished);
     void finished();
+    void moreNeeded(const QString &itemId);   // waiting
     void failed();   // the item could not be loaded or stopped with an error
 
 private:
     struct Track { QUrl url; double start = 0; double length = 0; };
 
     int trackAt(double seconds) const;
+    void setTimeline(const QVariantMap &info);
+    bool partial() const { return m_info.value("partial").toBool(); }
+    void setWaiting(bool on);
     void openTrack(int index, double offsetInTrack, bool autoplay);
     void updateChapter();
     void reportProgress(bool finishedItem = false);
@@ -147,6 +157,7 @@ private:
     QVariantAnimation m_fadeOut, m_fadeIn;   // song crossfade: old deck out, new deck in
     bool m_handingOff = false, m_nextQueued = false;
     int m_songXfade = 0;
+    bool m_waiting = false, m_switching = false;
     bool m_finished = false;   // reached the end (or an end trim); play() restarts
     QVariantList m_trims;
     SleepTimer m_sleep;

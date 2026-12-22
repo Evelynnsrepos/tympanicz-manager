@@ -3,6 +3,7 @@
 #include "DownloadManager.h"
 
 #include "abs/AbsClient.h"
+#include "downloads/MadeBook.h"
 
 #include <QDateTime>
 #include <QDirIterator>
@@ -34,7 +35,7 @@ QDir DownloadManager::itemDir(const QString &k) const { return QDir(m_root.fileP
 
 bool DownloadManager::isDownloaded(const QString &itemId, const QString &episodeId) const
 {
-    return QFile::exists(itemDir(key(itemId, episodeId)).filePath("meta.json"));
+    return QFile::exists(itemDir(key(localId(itemId), episodeId)).filePath("meta.json"));
 }
 
 bool DownloadManager::isQueued(const QString &itemId, const QString &episodeId) const
@@ -272,13 +273,14 @@ void DownloadManager::cancel(const QString &itemId, const QString &episodeId)
 void DownloadManager::remove(const QString &itemId, const QString &episodeId)
 {
     cancel(itemId, episodeId);
-    itemDir(key(itemId, episodeId)).removeRecursively();
+    itemDir(key(localId(itemId), episodeId)).removeRecursively();
     scan();
 }
 
 void DownloadManager::scan()
 {
     m_done.clear();
+    m_onServer.clear();
     m_bytesUsed = 0;
     for (const QString &name : m_root.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QDir dir(m_root.filePath(name));
@@ -292,7 +294,15 @@ void DownloadManager::scan()
             continue;
         QVariantMap meta = QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
         meta.insert("size", size);
-        meta.insert("cover", QUrl::fromLocalFile(dir.filePath("cover.jpg")).toString());
+        const QVariantMap shelf = meta.value("shelf").toMap();
+        if (shelf.contains("serverId"))
+            m_onServer.insert(shelf.value("serverId").toString(), {meta.value("itemId").toString(), shelf.value("server").toString()});
+        const QFileInfo cover(dir.filePath("cover.jpg"));
+        if (cover.exists()) {   // with its time, so a changed cover isn't taken from the image cache
+            QUrl url = QUrl::fromLocalFile(cover.filePath());
+            url.setQuery(QString::number(cover.lastModified().toMSecsSinceEpoch()));
+            meta.insert("cover", url.toString());
+        }
         m_done.append(meta);
     }
     std::sort(m_done.begin(), m_done.end(), [](const QVariant &a, const QVariant &b) {
@@ -303,7 +313,7 @@ void DownloadManager::scan()
 
 QVariantMap DownloadManager::localInfo(const QString &itemId, const QString &episodeId) const
 {
-    const QDir dir = itemDir(key(itemId, episodeId));
+    const QDir dir = itemDir(key(localId(itemId), episodeId));
     QFile f(dir.filePath("meta.json"));
     if (!f.open(QIODevice::ReadOnly))
         return {};
@@ -315,8 +325,27 @@ QVariantMap DownloadManager::localInfo(const QString &itemId, const QString &epi
         tracks.append(t);
     }
     info.insert("tracks", tracks);
+    info.insert("itemId", itemId);
+    if (MadeBook::partial(info)) {
+        info.insert("partial", true);
+        info.insert("wholeDuration", MadeBook::wholeDuration(info));
+    }
     info.insert("cover", QUrl::fromLocalFile(dir.filePath("cover.jpg")).toString());
     return info;
+}
+
+QString DownloadManager::serverId(const QString &itemId) const
+{
+    for (auto it = m_onServer.begin(); it != m_onServer.end(); ++it)
+        if (it->first == itemId && it->second == m_abs->serverUrl())
+            return it.key();
+    return {};
+}
+
+QString DownloadManager::localId(const QString &itemId) const
+{
+    const auto it = m_onServer.constFind(itemId);
+    return it != m_onServer.constEnd() && it->second == m_abs->serverUrl() ? it->first : itemId;
 }
 
 QVariantList DownloadManager::offlineItems() const
