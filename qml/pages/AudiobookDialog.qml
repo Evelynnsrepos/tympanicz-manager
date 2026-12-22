@@ -1,6 +1,6 @@
 // AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDFs via
-// Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local Piper model or Read4U), start/cancel, and
-// follow progress. The result appears under Downloads.
+// Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local
+// Piper model or Read4U with its settings), start/cancel, and follow progress. The result appears under Downloads.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -12,6 +12,7 @@ Popup {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(parent.width - 32, 560)
+    height: Math.min(implicitHeight, parent.height - 32)
     modal: true
     padding: Theme.spacing * 2
     background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.border }
@@ -25,66 +26,67 @@ Popup {
         anchors.fill: parent
         spacing: Theme.spacing
 
-        Text { text: qsTr("Make an audiobook"); color: Theme.text; font.bold: true; font.pixelSize: Theme.fontSize * 1.3 }
-        Text {
+        // The choices scroll when the window is too low for them; progress and the buttons stay.
+        Flickable {
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Theme.textMuted
-            text: qsTr("Every chapter of \"%1\" is spoken and saved on this device. It shows up under Downloads with chapters, ready to play offline.").arg(dlg.book ? dlg.book.title : Reader.title)
-        }
-        RowLayout {
-            TCheckBox {
-                autoExclusive: true
-                text: qsTr("System voice")
-                enabled: AudiobookMaker.systemVoiceCanSave && !dlg.needsRead4U
-                checked: AudiobookMaker.engine === "system"
-                onClicked: AudiobookMaker.engine = "system"
-            }
-            TCheckBox {
-                autoExclusive: true
-                text: qsTr("Piper")
-                enabled: !dlg.needsRead4U
-                checked: AudiobookMaker.engine === "piper"
-                onClicked: AudiobookMaker.engine = "piper"
-            }
-            TCheckBox {
-                autoExclusive: true
-                text: qsTr("Read4U")
-                checked: AudiobookMaker.engine === "read4u"
-                onClicked: AudiobookMaker.engine = "read4u"
-            }
-        }
-        GridLayout {
-            visible: AudiobookMaker.engine === "read4u"
-            Layout.fillWidth: true
-            columns: 3
-            Text { text: qsTr("Read4U program"); color: Theme.text }
-            TField { Layout.fillWidth: true; text: AudiobookMaker.r4uPath; onEditingFinished: AudiobookMaker.r4uPath = text }
-            TButton { text: qsTr("Browse…"); onClicked: r4uDialog.open() }
-            Text {
-                Layout.columnSpan: 3
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Theme.textMuted
-                text: qsTr("Uses the studio voice from Read4U's settings (cloned voices and German included). It also reads PDFs and finds their chapters. Everything runs on your computer.")
-            }
-        }
-        GridLayout {
-            visible: AudiobookMaker.engine === "piper"
-            Layout.fillWidth: true
-            columns: 3
-            Text { text: qsTr("Piper program"); color: Theme.text }
-            TField { Layout.fillWidth: true; text: AudiobookMaker.piperPath; onEditingFinished: AudiobookMaker.piperPath = text }
-            TButton { text: qsTr("Browse…"); onClicked: programDialog.open() }
-            Text { text: qsTr("Voice model"); color: Theme.text }
-            TField { Layout.fillWidth: true; text: AudiobookMaker.piperModel; placeholderText: "en_US-amy-medium.onnx"; onEditingFinished: AudiobookMaker.piperModel = text }
-            TButton { text: qsTr("Browse…"); onClicked: modelDialog.open() }
-            Text {
-                Layout.columnSpan: 3
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Theme.textMuted
-                text: qsTr("Get Piper and voices (an .onnx file plus its .onnx.json) from github.com/rhasspy/piper. Everything runs on your computer.")
+            Layout.fillHeight: true
+            implicitHeight: choices.implicitHeight
+            contentHeight: choices.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ColumnLayout {
+                id: choices
+                width: parent.width
+                spacing: Theme.spacing
+
+                Text { text: qsTr("Make an audiobook"); color: Theme.text; font.bold: true; font.pixelSize: Theme.fontSize * 1.3 }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Theme.textMuted
+                    text: qsTr("Every chapter of \"%1\" is spoken and saved on this device. It shows up under Downloads with chapters, ready to play offline.").arg(dlg.book ? dlg.book.title : Reader.title)
+                }
+                RowLayout {
+                    TCheckBox {
+                        autoExclusive: true
+                        text: qsTr("System voice")
+                        enabled: AudiobookMaker.systemVoiceCanSave && !dlg.needsRead4U
+                        checked: AudiobookMaker.engine === "system"
+                        onClicked: AudiobookMaker.engine = "system"
+                    }
+                    TCheckBox {
+                        autoExclusive: true
+                        text: qsTr("Piper")
+                        enabled: !dlg.needsRead4U
+                        checked: AudiobookMaker.engine === "piper"
+                        onClicked: AudiobookMaker.engine = "piper"
+                    }
+                    TCheckBox {
+                        autoExclusive: true
+                        text: qsTr("Read4U")
+                        checked: AudiobookMaker.engine === "read4u"
+                        onClicked: AudiobookMaker.engine = "read4u"
+                    }
+                }
+                Read4USettings { visible: AudiobookMaker.engine === "read4u"; Layout.fillWidth: true }
+                GridLayout {
+                    visible: AudiobookMaker.engine === "piper"
+                    Layout.fillWidth: true
+                    columns: 3
+                    Text { text: qsTr("Piper program"); color: Theme.text }
+                    TField { Layout.fillWidth: true; text: AudiobookMaker.piperPath; onEditingFinished: AudiobookMaker.piperPath = text }
+                    TButton { text: qsTr("Browse…"); onClicked: programDialog.open() }
+                    Text { text: qsTr("Voice model"); color: Theme.text }
+                    TField { Layout.fillWidth: true; text: AudiobookMaker.piperModel; placeholderText: "en_US-amy-medium.onnx"; onEditingFinished: AudiobookMaker.piperModel = text }
+                    TButton { text: qsTr("Browse…"); onClicked: modelDialog.open() }
+                    Text {
+                        Layout.columnSpan: 3
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: Theme.textMuted
+                        text: qsTr("Get Piper and voices (an .onnx file plus its .onnx.json) from github.com/rhasspy/piper. Everything runs on your computer.")
+                    }
+                }
             }
         }
         ProgressBar { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
@@ -101,6 +103,5 @@ Popup {
     }
 
     FileDialog { id: programDialog; title: qsTr("Piper program"); onAccepted: AudiobookMaker.piperPath = selectedFile.toString() }
-    FileDialog { id: r4uDialog; title: qsTr("Read4U program"); onAccepted: AudiobookMaker.r4uPath = selectedFile.toString() }
     FileDialog { id: modelDialog; title: qsTr("Piper voice model"); nameFilters: [qsTr("Piper voices (*.onnx)")]; onAccepted: AudiobookMaker.piperModel = selectedFile.toString() }
 }

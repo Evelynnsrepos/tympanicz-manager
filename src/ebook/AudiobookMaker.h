@@ -20,6 +20,7 @@ class QMediaRecorder;
 class QProcess;
 class QTextToSpeech;
 class QUrl;
+class Read4USetup;
 
 class AudiobookMaker : public QObject
 {
@@ -29,14 +30,13 @@ class AudiobookMaker : public QObject
     Q_PROPERTY(QString status READ status NOTIFY stateChanged)
     Q_PROPERTY(bool systemVoiceCanSave READ systemVoiceCanSave CONSTANT)
     // "system", "piper" or "read4u"; Piper needs the piper program and a voice model (.onnx + .onnx.json),
-    // Read4U only its r4u program (voices are set in Read4U's own config).
+    // Read4U only its r4u program (Read4USetup: where it is, whose voices it uses).
     Q_PROPERTY(QString engine READ engine WRITE setEngine NOTIFY settingsChanged)
     Q_PROPERTY(QString piperPath READ piperPath WRITE setPiperPath NOTIFY settingsChanged)
     Q_PROPERTY(QString piperModel READ piperModel WRITE setPiperModel NOTIFY settingsChanged)
-    Q_PROPERTY(QString r4uPath READ r4uPath WRITE setR4uPath NOTIFY settingsChanged)
 
 public:
-    AudiobookMaker(EbookReader *reader, DownloadManager *downloads, QObject *parent = nullptr);
+    AudiobookMaker(EbookReader *reader, DownloadManager *downloads, Read4USetup *r4u, QObject *parent = nullptr);
 
     Q_INVOKABLE void make();
     // A PDF on the server, without opening it: downloads it and lets Read4U find the chapters.
@@ -55,8 +55,6 @@ public:
     void setPiperPath(const QString &p);
     QString piperModel() const { return m_piperModel; }
     void setPiperModel(const QString &p);
-    QString r4uPath() const { return m_r4uPath; }
-    void setR4uPath(const QString &p);
 
 signals:
     void stateChanged();
@@ -68,8 +66,7 @@ private:
     void extract(const QString &pdf);
     void extracted(const QJsonObject &book);
     void start();
-    void run(const QString &program, const QStringList &args);   // starts m_proc
-    QString processError() const;                                // what m_proc said when it stopped
+    void newProcess(const QString &program);   // m_proc, not started yet; a missing program ends the book
     void nextChapter();
     void synthesizeSystem();
     void synthesizeProcess();   // piper or r4u: sentences on stdin, 16-bit mono PCM on stdout
@@ -82,13 +79,14 @@ private:
 
     EbookReader *m_reader;
     DownloadManager *m_downloads;
+    Read4USetup *m_r4u;
     QTextToSpeech *m_tts = nullptr;
     QProcess *m_proc = nullptr;
     QMediaCaptureSession *m_session = nullptr;
     QMediaRecorder *m_recorder = nullptr;
     QAudioBufferInput *m_input = nullptr;
 
-    QString m_engine, m_piperPath, m_piperModel, m_r4uPath, m_status, m_dir, m_id, m_title;
+    QString m_engine, m_piperPath, m_piperModel, m_status, m_dir, m_id, m_title;
     QString m_lang;   // of the book, for Read4U; empty = Read4U detects it
     QStringList m_titles;
     QList<QStringList> m_texts;   // sentences per chapter
