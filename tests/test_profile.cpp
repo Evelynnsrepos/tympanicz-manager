@@ -58,6 +58,9 @@ private slots:
         QVERIFY(!LocalDocs::syncable("set/abs/accounts"));
         QVERIFY(!LocalDocs::syncable("set/sync/server"));
         QVERIFY(!LocalDocs::syncable("theme/../evil.json"));
+        QVERIFY(LocalDocs::syncable("mix/abc.json"));
+        QVERIFY(!LocalDocs::syncable("mix/../evil.json"));
+        QVERIFY(!LocalDocs::syncable("media/abc.json"));
         LocalDocs::write("set/abs/server", "https://evil", false);   // ignored
         QVERIFY(!QSettings().contains("abs/server"));
     }

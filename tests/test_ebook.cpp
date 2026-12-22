@@ -6,7 +6,7 @@
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/TextBook.h"
-#include "ebook/ZipFile.h"
+#include "core/ZipFile.h"
 #include "abs/AbsClient.h"
 #include "sync/ProgressSync.h"
 

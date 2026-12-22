@@ -53,6 +53,10 @@ public:
     Q_INVOKABLE void openPlaylist(const QString &id, const QString &title);
     Q_INVOKABLE void search(const QString &query);
 
+    // Song search for other modules: answers with queue entries and leaves `songs` alone.
+    void find(const QString &query, std::function<void(bool ok, const QVariantList &)> done);
+    QString coverFor(const QString &itemId) const;
+
     // PlayerEngine info for "nd:<id>"; calls done with an empty map on failure.
     void resolve(const QString &itemId, std::function<void(const QVariantMap &)> done);
     // What DownloadManager::downloadDirect needs to save a song (original file + cover).

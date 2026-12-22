@@ -93,7 +93,7 @@ LIBRARY (L0)
 └─ ABS PLAYLIST DETAIL (L2): entries, reorder ○, remove, play, shuffle, delete playlist   ●
 
 MUSIC (L0)
-├─ Tabs (L1): MY MUSIC · YOUTUBE · GET MUSIC                        ●
+├─ Tabs (L1): MY MUSIC · MIXES · YOUTUBE · GET MUSIC                        ●
 ├─ MY MUSIC (Navidrome / Subsonic)
 │   ├─ Chips (L1): Albums · Artists ◆ · Playlists · Songs ◆
 │   ├─ Toolbar: search songs · Sort (newest, A–Z, artist, most played, recently played, random) · Play all · Shuffle   ●
@@ -101,6 +101,9 @@ MUSIC (L0)
 │   ├─ ARTIST DETAIL (L2): albums, top songs ◆
 │   ├─ PLAYLIST DETAIL (L2): tracks, play, shuffle, download, ○ keep offline toggle
 │   └─ Not connected: inline connect card (same component as Settings) ◆
+├─ MIXES (own playlists: music server and YouTube songs together)
+│   ├─ New playlist · Import from Spotify… (L3) · list of playlists   ●
+│   └─ MIX DETAIL (L2): rename, play, shuffle, find missing songs, move up, remove (Undo), delete (Undo)   ●
 ├─ YOUTUBE (Invidious)
 │   ├─ Search box, results list, Play all, item actions per result   ●
 │   └─ Not configured: inline instance card                          ●

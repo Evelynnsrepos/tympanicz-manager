@@ -17,7 +17,7 @@ Item {
 
     function openItem(itemId) { itemDialog.open(itemId) }
     function openNowPlaying() { stage.go("south") }
-    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, playlists: 1, stats: 5, youtube: 7, music: 7 })
+    readonly property var places: ({ home: 0, library: 1, downloads: 2, settings: 3, playlists: 1, stats: 5, mixes: 7, youtube: 7, music: 7 })
     Connections {
         target: Nav
         function onSearchRequested() { stage.go("north") }
@@ -26,7 +26,7 @@ Item {
         function onPlaceRequested(place) {
             stage.back()
             shell.page = shell.places[place] ?? shell.page
-            if (place === "youtube" || place === "music") musicPage.openTab(place === "youtube" ? "youtube" : "mine")
+            if (["music", "mixes", "youtube"].includes(place)) musicPage.openTab(place === "music" ? "mine" : place)
         }
     }
 

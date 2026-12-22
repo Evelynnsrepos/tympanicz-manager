@@ -27,54 +27,83 @@ void YouTubeSource::setInstance(const QString &url)
     emit instanceChanged();
 }
 
-void YouTubeSource::get(const QString &path, std::function<void(const QByteArray &)> ok)
+void YouTubeSource::request(const QString &path, std::function<void(const QString &, const QByteArray &)> done)
 {
-    if (m_instance.isEmpty()) {
-        setError(tr("Set an Invidious instance first"));
-        return;
-    }
     QNetworkRequest req(QUrl(m_instance + path));
     req.setTransferTimeout(20000);
     QNetworkReply *reply = m_net.get(req);
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError)
+            done(reply->errorString(), {});
+        else
+            done({}, reply->readAll());
+    });
+}
+
+void YouTubeSource::get(const QString &path, std::function<void(const QByteArray &)> done)
+{
+    if (m_instance.isEmpty()) {
+        setError(tr("Set an Invidious instance first"));
+        done({});
+        return;
+    }
     m_busy = true;
     emit busyChanged();
-    connect(reply, &QNetworkReply::finished, this, [this, reply, ok] {
-        reply->deleteLater();
+    request(path, [this, done](const QString &error, const QByteArray &data) {
         m_busy = false;
         emit busyChanged();
-        if (reply->error() != QNetworkReply::NoError) {
-            setError(tr("YouTube instance error: %1").arg(reply->errorString()));
-            ok({});
-            return;
-        }
-        setError({});
-        ok(reply->readAll());
+        setError(error.isEmpty() ? QString() : tr("YouTube instance error: %1").arg(error));
+        done(data);
     });
+}
+
+QString YouTubeSource::searchPath(const QString &query)
+{
+    QUrlQuery q;
+    q.addQueryItem("q", QString::fromUtf8(QUrl::toPercentEncoding(query)));   // QUrlQuery leaves '&' and '+' alone
+    q.addQueryItem("type", "video");
+    return "/api/v1/search?" + q.toString(QUrl::FullyEncoded);
+}
+
+QString YouTubeSource::coverFor(const QString &itemId) const
+{
+    return m_instance.isEmpty() ? QString() : m_instance + "/vi/" + itemId.mid(3) + "/mqdefault.jpg";
+}
+
+QVariantList YouTubeSource::entriesFrom(const QByteArray &data) const
+{
+    QVariantList out;
+    for (const QJsonValue &v : QJsonDocument::fromJson(data).array()) {
+        const QJsonObject o = v.toObject();
+        if (o.value("type").toString() != "video")
+            continue;
+        const QJsonArray thumbs = o.value("videoThumbnails").toArray();
+        QString cover = thumbs.isEmpty() ? QString() : thumbs.at(qMin(2, int(thumbs.size()) - 1)).toObject().value("url").toString();
+        if (cover.startsWith('/'))
+            cover.prepend(m_instance);
+        out.append(QVariantMap{{"itemId", "yt:" + o.value("videoId").toString()},
+                               {"episodeId", QString()},
+                               {"title", o.value("title").toString()},
+                               {"author", o.value("author").toString().remove(" - Topic")},
+                               {"duration", o.value("lengthSeconds").toDouble()},
+                               {"cover", cover}});
+    }
+    return out;
 }
 
 void YouTubeSource::search(const QString &query)
 {
-    QUrlQuery q;
-    q.addQueryItem("q", query);
-    q.addQueryItem("type", "video");
-    get("/api/v1/search?" + q.toString(QUrl::FullyEncoded), [this](const QByteArray &data) {
-        m_results.clear();
-        for (const QJsonValue &v : QJsonDocument::fromJson(data).array()) {
-            const QJsonObject o = v.toObject();
-            if (o.value("type").toString() != "video")
-                continue;
-            const QJsonArray thumbs = o.value("videoThumbnails").toArray();
-            QString cover = thumbs.isEmpty() ? QString() : thumbs.at(qMin(2, int(thumbs.size()) - 1)).toObject().value("url").toString();
-            if (cover.startsWith('/'))
-                cover.prepend(m_instance);
-            m_results.append(QVariantMap{{"itemId", "yt:" + o.value("videoId").toString()},
-                                         {"episodeId", QString()},
-                                         {"title", o.value("title").toString()},
-                                         {"author", o.value("author").toString().remove(" - Topic")},
-                                         {"duration", o.value("lengthSeconds").toDouble()},
-                                         {"cover", cover}});
-        }
+    get(searchPath(query), [this](const QByteArray &data) {
+        m_results = entriesFrom(data);
         emit resultsChanged();
+    });
+}
+
+void YouTubeSource::find(const QString &query, std::function<void(bool, const QVariantList &)> done)
+{
+    request(searchPath(query), [this, done](const QString &error, const QByteArray &data) {
+        done(error.isEmpty(), entriesFrom(data));
     });
 }
 

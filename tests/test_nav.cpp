@@ -33,10 +33,11 @@ private slots:
         QVERIFY(!ActionRules::keysFor(book, false, true).contains("addToPlaylist"));
         QVERIFY(ActionRules::keysFor(book, false, true).contains("removeDownload"));
         const QVariantMap yt { { "itemId", "yt:abc" }, { "author", "Someone" } };
-        QCOMPARE(ActionRules::keysFor(yt, true, false), QStringList({ "play", "playNext", "addToQueue" }));
+        QCOMPARE(ActionRules::keysFor(yt, true, false), QStringList({ "play", "playNext", "addToQueue", "addToPlaylist" }));
         const QVariantMap song { { "itemId", "nd:7" }, { "author", "Kestrel" } };
         QCOMPARE(ActionRules::kindOf(song), QString("track"));
         QVERIFY(!ActionRules::keysFor(song, true, false).contains("details"));
+        QVERIFY(ActionRules::keysFor(song, false, false).contains("addToPlaylist"));   // mixes work without Audiobookshelf
         QCOMPARE(ActionRules::kindOf({ { "itemId", "li_2" }, { "episodeId", "ep1" } }), QString("episode"));
     }
 };

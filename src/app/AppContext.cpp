@@ -7,6 +7,8 @@
 #include "account/SyncClient.h"
 #include "downloads/DownloadManager.h"
 #include "library/LibraryModel.h"
+#include "library/MixImporter.h"
+#include "library/MixPlaylists.h"
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/ProgressSync.h"
@@ -40,6 +42,7 @@
 #include <QQmlContext>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
 #include <utility>
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -77,6 +80,13 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         SecretStore::remove("spotify/refresh");
         QSettings().remove("spotify");
     }
+    m_mixes = new MixPlaylists(this);
+    m_mixImport = new MixImporter(m_mixes, m_navidrome, m_youtube, this);
+    m_mixes->setCoverLookup([this](const QString &id) {
+        return YouTubeSource::owns(id) ? m_youtube->coverFor(id) : m_navidrome->coverFor(id);
+    });
+    connect(m_navidrome, &NavidromeSource::accountChanged, m_mixes, &MixPlaylists::changed);   // covers
+    connect(m_youtube, &YouTubeSource::instanceChanged, m_mixes, &MixPlaylists::changed);
     m_readAloud = new ReadAloud(m_reader, this);
     m_r4u = new Read4USetup(this);
     m_maker = new AudiobookMaker(m_reader, m_downloads, m_r4u, this);
@@ -109,6 +119,11 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
                 m_theme->load(QSettings().value("theme/path", m_theme->path()).toString());
                 break;
             }
+        for (const QString &k : keys)
+            if (k.startsWith("mix/")) {
+                m_mixes->reload();
+                break;
+            }
     });
 
     m_library->setDownloadedCheck([this](const QString &id) { return m_downloads->isDownloaded(id); });
@@ -125,6 +140,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         connect(e, &PlayerEngine::progress, this,
                 [this](const QVariantMap &info, double t, double listened, bool finished) {
             m_sync->record(info, t, listened, finished);
+            if (listened > 0)
+                m_unplayable = 0;
             if (finished)
                 m_navidrome->scrobble(info.value("itemId").toString());
             // Made audiobooks stay: they can't be downloaded again.
@@ -148,6 +165,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
                 e->unload();   // Music's queue ended: it unloads and focus moves to Speech (§8)
         });
     }
+    connect(m_music, &PlayerEngine::failed, this, [this] { skipUnplayable(m_music->itemId()); });
     connect(m_abs, &AbsClient::sessionChanged, this, [this] {
         const QString key = m_abs->serverUrl() + '|' + m_abs->username();
         if (key == m_sessionKey)
@@ -217,6 +235,8 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
     ctx->setContextProperty("Actions", m_actions);
+    ctx->setContextProperty("Mixes", m_mixes);
+    ctx->setContextProperty("MixImport", m_mixImport);
 }
 
 void AppContext::exposeFocused()
@@ -242,27 +262,28 @@ void AppContext::playItem(const QString &itemId, const QString &episodeId)
 {
     for (PlayerEngine *e : {m_speech, m_music})
         if (e->itemId() == itemId && e->episodeId() == episodeId && e->loaded()) {
+            if (e == m_music)
+                ++m_songRequest;
             m_mixer->setFocus(e == m_music ? "music" : "speech");
             e->play();
             return;
         }
-    if (YouTubeSource::owns(itemId)) {
-        m_youtube->resolve(itemId, [this](const QVariantMap &info) {
-            if (!info.isEmpty())
+    if (YouTubeSource::owns(itemId) || NavidromeSource::owns(itemId)) {
+        const auto play = [this, itemId, request = ++m_songRequest](const QVariantMap &info) {
+            if (request != m_songRequest)
+                return;   // another song was picked while this one was looked up
+            if (info.isEmpty())
+                skipUnplayable(itemId);
+            else
                 loadAndTrack(info);
-        });
-        return;
-    }
-    if (NavidromeSource::owns(itemId)) {   // music server: a saved copy, else stream it
-        const QVariantMap local = m_downloads->localInfo(itemId, episodeId);
-        if (!local.isEmpty()) {
-            loadAndTrack(local);
-            return;
-        }
-        m_navidrome->resolve(itemId, [this](const QVariantMap &info) {
-            if (!info.isEmpty())
-                loadAndTrack(info);
-        });
+        };
+        const QVariantMap local = m_downloads->localInfo(itemId, episodeId);   // music server songs can be saved
+        if (!local.isEmpty())
+            play(local);
+        else if (YouTubeSource::owns(itemId))
+            m_youtube->resolve(itemId, play);
+        else
+            m_navidrome->resolve(itemId, play);
         return;
     }
     const auto start = [this, itemId, episodeId] {
@@ -334,6 +355,37 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
             queue->next(false);
         }
     }
+}
+
+void AppContext::skipUnplayable(const QString &itemId)
+{
+    const QVariantMap cur = m_musicQueue->current();
+    // Whether the queue got here on its own, so the next song must not pull Music to the front either.
+    const bool automatic = m_autoNext == itemId + '|' || (m_music->itemId() == itemId && m_mixer->focus() != "music");
+    m_autoNext.clear();
+    if (cur.value("itemId").toString() != itemId) {   // not from the queue, or already skipped
+        if (m_music->itemId() != itemId)
+            emit playFailed({}, false);
+        return;
+    }
+    if (m_unplayable == 0)
+        m_firstUnplayable = m_musicQueue->index();
+    // Every song in a row failing means nothing here plays (offline, say): stop where it began.
+    const QVariantMap next = ++m_unplayable < m_musicQueue->entries().size() ? m_musicQueue->next(false) : QVariantMap();
+    emit playFailed(cur.value("title").toString(), !next.isEmpty());
+    if (next.isEmpty()) {
+        m_unplayable = 0;
+        m_musicQueue->jumpTo(m_firstUnplayable);
+        if (automatic)
+            m_music->unload();
+        return;
+    }
+    if (automatic)
+        m_autoNext = next.value("itemId").toString() + '|';
+    QTimer::singleShot(0, this, [this, next, request = m_songRequest] {   // a long run of failures must not nest
+        if (request == m_songRequest)
+            playEntry(next);
+    });
 }
 
 void AppContext::updateNextQueued()

@@ -3,7 +3,7 @@
 #include "EbookReader.h"
 
 #include "abs/AbsClient.h"
-#include "ebook/ZipFile.h"
+#include "core/ZipFile.h"
 
 #include <QDateTime>
 #include <QDesktopServices>

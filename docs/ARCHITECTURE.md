@@ -26,12 +26,12 @@ Arrows point down only. A lower module never includes a higher one.
 
 | Module | Folder | Owns | Status |
 |---|---|---|---|
-| core | `src/core/` | `SecretStore` (OS keychain via QtKeychain: every token and password goes here, never into QSettings), `HomeNetwork` (LAN host check, http for typed LAN addresses); planned: shared types, logging | step 2 |
+| core | `src/core/` | `SecretStore` (OS keychain via QtKeychain: every token and password goes here, never into QSettings), `HomeNetwork` (LAN host check, http for typed LAN addresses), `ZipFile` (read-only zip access); planned: shared types, logging | step 2 |
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
-| library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models | step 2 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
+| library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models. `MixPlaylists` (`Mixes` in QML): the user's own playlists that mix music server and YouTube songs. `PlaylistFile` + `MixImporter` (`MixImport`): playlists from a Spotify data download, each song looked up in the music server, then on YouTube | step 2 |
 | downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup | step 2 |
 | sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
@@ -48,7 +48,7 @@ QML:
 | `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel); `Nav` (requests, links, toasts, the item menu), `ContextMenu`, `StateView` (loading/empty/offline/error, law FB1), `Banner`, `Toast` |
 | `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right) with hover peeks, the Stage (the page area plus stations: Now playing south, Search north; the page parks as a snapshot card), the player bar with the desk line, and the Wide docked column |
 | `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
-| `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, YouTube, Get music tabs), Downloads, Stats, Settings |
+| `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, Mixes, YouTube, Get music tabs), Downloads, Stats, Settings |
 | `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
@@ -73,7 +73,8 @@ One deck plays; the other is idle until a transition is needed.
   "one" (starting or playing one channel pauses the other) or "both"; "Play both" switches to both
   for the session. Each channel has its own `PlaybackQueue` (`queue/…` and `musicQueue/…`), its
   own volume (`mixer/volume/…`), and music ducks to `mixer/duckLevel` over 400 ms while Speech or
-  read-aloud plays. QML gets `SpeechQueue`, `MusicQueue` and `Mixer`; `App.playList/playNext/
+  read-aloud plays. A song that can't be played is skipped (`AppContext::skipUnplayable`), and the queue
+  goes back to where it was when nothing in it plays. QML gets `SpeechQueue`, `MusicQueue` and `Mixer`; `App.playList/playNext/
   addToQueue` pick the queue by kind. `crossStart` and `App.itemReplaced` drive the toasts.
 - An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
@@ -83,6 +84,9 @@ One deck plays; the other is idle until a transition is needed.
 
 - **Progress store**: `progress.json` in the app data dir (local records + pending uploads).
 - **SQLite** (`QtSql`) for the library cache, playlists, trims and history: added in step 4.
+- **Mixed playlists**: one JSON file each in `<AppData>/mixes/`: `{name, created, songs: [{itemId, title, author, album, duration}]}`.
+  Ids are `nd:`, `yt:`, or `want:<artist>|<title>` for an imported song that is not matched yet. Covers are never stored,
+  because music server links carry the login token. Synced as `mix/<file>.json`.
 - **Downloads** in the app data dir under `media/<serverId>/<itemId>/`.
 - **Settings** in `QSettings` (no secrets). Tokens and passwords in the OS keychain through `SecretStore`
   (QtKeychain, fetched by CMake): libsecret/KWallet on Linux, Credential Manager on Windows,

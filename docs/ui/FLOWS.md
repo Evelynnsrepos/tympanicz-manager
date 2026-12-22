@@ -273,6 +273,7 @@ Library filter "Ebooks"; Downloads.
    with "New playlist" at the top. "New playlist" swaps the sheet content to a name field
    (S2), then adds and closes.
 2. A toast says "Added to Road trip" with "Open".
+   Songs from the music server and YouTube go into the same playlists (Music › Mixes).
 3. Playlist detail: Play, Shuffle, entries (drag to reorder ○, swipe or Delete to remove with
    Undo), `⋯` › Delete playlist (asks first, A4).
 

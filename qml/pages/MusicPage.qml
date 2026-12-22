@@ -1,5 +1,5 @@
 // MusicPage: the Music destination (MAP.md): tabs My music (your Navidrome server: albums,
-// playlists, search, offline download), YouTube (YouTubePage) and Get music (GetMusicPage).
+// playlists, search, offline download), Mixes (MixesPage), YouTube (YouTubePage) and Get music (GetMusicPage).
 // Without a server the tab shows the same connect card as Settings › Connections.
 import QtQuick
 import QtQuick.Controls
@@ -8,14 +8,15 @@ import Tympanicz
 
 PageScaffold {
     id: page
-    property string tab: "mine"  // mine, youtube, get
+    property string tab: "mine"  // mine, mixes, youtube, get
     property int mode: 0         // 0 albums, 1 playlists
     property bool showingSongs: false
     function openTab(t) { tab = t }
     Connections { target: Nav; function onSongsRequested() { page.tab = "mine"; page.showingSongs = true } }
+    Connections { target: Nav; function onMixRequested(id) { page.tab = "mixes"; mixesPage.openId = id } }
 
     title: qsTr("Music")
-    tabs: [["mine", qsTr("My music")], ["youtube", qsTr("YouTube")], ["get", qsTr("Get music")]]
+    tabs: [["mine", qsTr("My music")], ["mixes", qsTr("Mixes")], ["youtube", qsTr("YouTube")], ["get", qsTr("Get music")]]
     currentTab: tab
     onTabActivated: (key) => tab = key
 
@@ -23,7 +24,7 @@ PageScaffold {
 
     StackLayout {
         anchors.fill: parent
-        currentIndex: ["mine", "youtube", "get"].indexOf(page.tab)
+        currentIndex: ["mine", "mixes", "youtube", "get"].indexOf(page.tab)
 
         // ---- My music ----
         ColumnLayout {
@@ -131,6 +132,9 @@ PageScaffold {
             }
 
         }
+
+        // ---- Mixes ----
+        MixesPage { id: mixesPage }
 
         // ---- YouTube ----
         YouTubePage {}

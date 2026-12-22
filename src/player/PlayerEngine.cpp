@@ -86,6 +86,7 @@ void PlayerEngine::wireDeck(int index)
             return;
         m_error = msg;
         emit errorChanged();
+        emit failed();
     });
 }
 

@@ -114,6 +114,7 @@ signals:
     // Emitted every 15 s while playing, and on pause/stop/finish.
     void progress(const QVariantMap &info, double currentTime, double timeListened, bool finished);
     void finished();
+    void failed();   // the item could not be loaded or stopped with an error
 
 private:
     struct Track { QUrl url; double start = 0; double length = 0; };

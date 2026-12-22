@@ -153,7 +153,7 @@ Built from one `ItemActions` model (law A1). Order is fixed; entries an item can
 | Play | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Play next | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Add to queue | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Add to playlist… | ✓ (ABS) | ✓ (ABS) | ✓ (music) | – | – |
+| Add to playlist… | ✓ (ABS) | ✓ (ABS) | ✓ (Mixes) | ✓ (Mixes) | – |
 | Read | ebooks | – | – | – | – |
 | Download / Remove download | ✓ | ✓ | ✓ | – | music only |
 | Mark finished / played ○ | ✓ | ✓ | – | – | – |

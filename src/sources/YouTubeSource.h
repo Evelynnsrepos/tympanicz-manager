@@ -28,6 +28,10 @@ public:
     QString error() const { return m_error; }
 
     Q_INVOKABLE void search(const QString &query);
+    // Search for other modules: answers with entries like `results`, and leaves results, busy and error alone.
+    void find(const QString &query, std::function<void(bool ok, const QVariantList &)> done);
+    // Cover of a video, on the instance in use now.
+    QString coverFor(const QString &itemId) const;
     // Builds PlayerEngine info for "yt:<id>"; calls done with an empty map on failure.
     void resolve(const QString &itemId, std::function<void(const QVariantMap &)> done);
 
@@ -41,7 +45,10 @@ signals:
     void errorChanged();
 
 private:
-    void get(const QString &path, std::function<void(const QByteArray &)> ok);
+    void request(const QString &path, std::function<void(const QString &error, const QByteArray &)> done);
+    void get(const QString &path, std::function<void(const QByteArray &)> done);   // shows busy and error; empty data on failure
+    static QString searchPath(const QString &query);
+    QVariantList entriesFrom(const QByteArray &searchResponse) const;
     void setError(const QString &e);
 
     QNetworkAccessManager m_net;

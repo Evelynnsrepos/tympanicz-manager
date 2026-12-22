@@ -175,6 +175,22 @@ void NavidromeSource::search(const QString &query)
     });
 }
 
+void NavidromeSource::find(const QString &query, std::function<void(bool, const QVariantList &)> done)
+{
+    call("search3", {{"query", query}, {"songCount", "50"}, {"albumCount", "0"}, {"artistCount", "0"}},
+         [this, done](const QVariantMap &body) {
+        QVariantList out;
+        for (const QVariant &v : body.value("searchResult3").toMap().value("song").toList())
+            out.append(entryFor(v.toMap()));
+        done(true, out);
+    }, [done] { done(false, {}); });
+}
+
+QString NavidromeSource::coverFor(const QString &itemId) const
+{
+    return signedIn() ? apiUrl("getCoverArt", {{"id", itemId.mid(3)}, {"size", "600"}}).toString() : QString();
+}
+
 QVariantMap NavidromeSource::entryFor(const QVariantMap &song)
 {
     const QString id = song.value("id").toString();
@@ -212,7 +228,7 @@ void NavidromeSource::resolve(const QString &itemId, std::function<void(const QV
         build(m_known.value(id));
         return;
     }
-    call("getSong", {{"id", id}}, [build](const QVariantMap &body) { build(body.value("song").toMap()); });
+    call("getSong", {{"id", id}}, [build](const QVariantMap &body) { build(body.value("song").toMap()); }, [done] { done({}); });
 }
 
 QVariantMap NavidromeSource::downloadSpec(const QVariantMap &entry) const

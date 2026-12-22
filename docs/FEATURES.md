@@ -66,6 +66,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
 - [x] Playlists (synced with the server): create, add, remove, play, shuffle
 - [x] Music: album and artist browsing (Albums tab, artists grouped with authors)
+- [x] Mixed playlists (Music › Mixes): music server and YouTube songs in one list; reorder, shuffle, undo, synced to your own server
+- [x] Import playlists from Spotify's data download; each song plays from your music server or YouTube
+- [x] Songs that can't be played are skipped
 - [x] Shuffle, repeat one, repeat all
 - [x] Crossfade between songs (0 to 12 s, only when something is queued next)
 - [ ] True gapless playback (preloading the next file on the idle deck)

@@ -14,11 +14,15 @@ qt_add_executable(tympanicz
     src/app/Tray.h src/app/Tray.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
+    src/core/ZipFile.h src/core/ZipFile.cpp
     src/account/Profile.h src/account/Profile.cpp
     src/account/LocalDocs.h src/account/LocalDocs.cpp
     src/account/SyncClient.h src/account/SyncClient.cpp
     src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
+    src/library/MixPlaylists.h src/library/MixPlaylists.cpp
+    src/library/MixImporter.h src/library/MixImporter.cpp
+    src/library/PlaylistFile.h src/library/PlaylistFile.cpp
     src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
@@ -29,7 +33,6 @@ qt_add_executable(tympanicz
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
-    src/ebook/ZipFile.h src/ebook/ZipFile.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
@@ -37,6 +40,7 @@ qt_add_executable(tympanicz
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
     src/sources/FetchClient.h src/sources/FetchClient.cpp
+    src/sources/SongMatch.h src/sources/SongMatch.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
     src/theme/ImagePalette.h src/theme/ImagePalette.cpp
     src/theme/ImageCache.h src/theme/ImageCache.cpp
@@ -125,6 +129,8 @@ qt_add_qml_module(tympanicz
         qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
         qml/pages/MusicPage.qml
+        qml/pages/MixesPage.qml
+        qml/pages/MixImportSheet.qml
         qml/pages/GetMusicPage.qml
         qml/pages/AudiobookDialog.qml
         qml/desktop/DesktopShell.qml
@@ -259,11 +265,17 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_queue PRIVATE src)
     target_link_libraries(test_queue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_queue COMMAND test_queue)
+    qt_add_executable(test_mixes tests/test_mixes.cpp src/library/MixPlaylists.cpp src/library/MixImporter.cpp
+        src/library/PlaylistFile.cpp src/core/ZipFile.cpp src/sources/SongMatch.cpp src/sources/NavidromeSource.cpp
+        src/sources/YouTubeSource.cpp)
+    target_include_directories(test_mixes PRIVATE src)
+    target_link_libraries(test_mixes PRIVATE Qt6::Network Qt6::Test ZLIB::ZLIB)
+    add_test(NAME test_mixes COMMAND test_mixes)
     qt_add_executable(test_lyrics tests/test_lyrics.cpp src/lyrics/Lyrics.cpp)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/ebook/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
