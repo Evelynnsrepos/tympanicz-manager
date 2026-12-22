@@ -18,6 +18,9 @@ theme file. That way each shell can bring its own look and switching shells swit
 - `{"theme": "signal"}` on its own switches to Signal and keeps Signal's own colors.
 - `{"theme": "forest", "primary": "#...", "surface": "#...", ...}` switches to Forest and recolors
   it with the shell's colors.
+- **Material Pink** (`"material-pink"`) is made for Noctalia: Material You shapes (rounded tiles,
+  pill buttons, wavy progress, the desktop's own UI font, calm motion) on a pink Material 3 dark
+  palette, which the shell's live colors replace when the file has them.
 
 Tympanicz switches theme only when the file's `"theme"` changes, so a theme you pick by hand stays
 until the shell picks a different one. At start-up it applies whatever the file says.

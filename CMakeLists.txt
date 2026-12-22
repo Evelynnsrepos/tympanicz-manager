@@ -156,6 +156,7 @@ qt_add_qml_module(tympanicz
         themes/glass.json
         themes/forest.json
         themes/signal.json
+        themes/material-pink.json
         fonts/SofiaSansExtraCondensed-Regular.ttf
         fonts/SofiaSansExtraCondensed-SemiBold.ttf
         fonts/SofiaSansExtraCondensed-Bold.ttf

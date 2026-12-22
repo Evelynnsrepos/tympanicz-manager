@@ -74,6 +74,11 @@ G = {
  "motionStyle": "signal" if sec("motion").get("style") == "signal" else "glide",
  "monoFamily": sec("font").get("mono") or sec("font").get("family", ""), "underscore": sec("type").get("underscore", False),
 }
+# Like ThemeEngine::fontFamily(): no family means the desktop UI font, not Qt's last resort.
+G["fontFamily"] = G["fontFamily"] or QFontDatabase.systemFont(QFontDatabase.GeneralFont).family()
+G["displayFamily"] = G["displayFamily"] or G["fontFamily"]
+G["monoFamily"] = G["monoFamily"] or G["fontFamily"]
+
 TYPES = {bool: bool, int: int, float: float, str: str, QColor: QColor, list: "QVariantList", dict: "QVariantMap"}
 attrs = {"changed": Signal(), "statusChanged": Signal(), "availableChanged": Signal()}
 for k, v in G.items():
