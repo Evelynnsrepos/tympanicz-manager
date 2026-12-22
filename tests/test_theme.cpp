@@ -1,10 +1,15 @@
 // Unit tests for theme helpers: palette extraction from images, Imgur link normalisation, shell
-// color files (Noctalia/matugen template, Noctalia palettes, pywal) and themes from GitHub links.
+// color files (Noctalia/matugen template, Noctalia palettes, pywal), themes from GitHub links and
+// the see-through window setting.
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "theme/ImageCache.h"
 #include "theme/ImagePalette.h"
 #include "theme/ShellColors.h"
+#include "theme/ThemeEngine.h"
 #include "theme/ThemeInstaller.h"
 
 // JSON samples are written with single quotes to stay readable.
@@ -85,6 +90,23 @@ private slots:
     {
         QVERIFY(ShellColors::parse("not json").isEmpty());
         QVERIFY(ShellColors::parse(json("{'primary':'#ff0000'}")).isEmpty());   // no background: nothing to follow
+    }
+    void seeThroughWindow()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QTemporaryDir dir;
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
+        QCoreApplication::setOrganizationName("tympanicz-test");
+        ThemeEngine t;
+        QVERIFY(t.load(":/qt/qml/Tympanicz/themes/default-light.json"));
+        QVERIFY(t.seeThroughWindow());            // on by default...
+        QCOMPARE(t.windowOpacity(), 0.9);         // ...even for a theme that says 1.0
+        t.setToken("effects", "windowOpacity", 0.5);
+        QCOMPARE(t.windowOpacity(), 0.5);         // a clearer theme stays as it is
+        t.setSeeThroughWindow(false);
+        QCOMPARE(t.windowOpacity(), 1.0);
+        QVERIFY(!ThemeEngine().seeThroughWindow());   // remembered
     }
     void themeLinks_data()
     {

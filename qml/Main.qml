@@ -28,7 +28,7 @@ ApplicationWindow {
     // content so windowOpacity makes only the backdrop see-through.
     Item {
         anchors.fill: parent
-        opacity: Theme.windowOpacity
+        opacity: Ui.phone ? 1 : Theme.windowOpacity   // phones have no desktop behind the window
         Rectangle { anchors.fill: parent; color: Theme.background }
         GridBackdrop { anchors.fill: parent; visible: Theme.grid }
         Image {

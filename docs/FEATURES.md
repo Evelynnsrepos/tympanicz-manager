@@ -34,7 +34,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Theme files: colors, transparency, blur, fonts, radius, spacing
 - [x] Background image from a file or link (Imgur page links work), with fit, blur and dimming
 - [x] Generate the whole color scheme from the background image
-- [x] Translucent panels over the image; translucent window
+- [x] Translucent panels over the image
+- [x] Slightly see-through window on desktop in every theme, on by default (Settings › Appearance turns it off)
 - [x] In-app theme editor with live preview; save, import and export themes
 - [x] Install, update and remove themes by pasting a GitHub link ([THEMES.md](THEMES.md))
 - [x] Design language ([design-language.md](design-language.md)): Forest theme, wave backdrop, spinning disc mini player, wavy progress

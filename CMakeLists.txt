@@ -252,7 +252,7 @@ if(TYMPANICZ_TESTS)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     qt_add_executable(test_theme tests/test_theme.cpp
         src/theme/ImagePalette.cpp src/theme/ImageCache.cpp src/theme/ShellColors.cpp
-        src/theme/ThemeInstaller.cpp)
+        src/theme/ThemeInstaller.cpp src/theme/ThemeEngine.cpp)
     qt_add_resources(test_theme theme_defaults PREFIX "/qt/qml/Tympanicz"
         FILES themes/default-dark.json themes/default-light.json)
     target_include_directories(test_theme PRIVATE src)

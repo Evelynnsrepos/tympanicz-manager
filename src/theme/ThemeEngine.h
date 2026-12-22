@@ -56,6 +56,8 @@ class ThemeEngine : public QObject
     Q_PROPERTY(bool underscore READ underscore NOTIFY changed)     // titles and nav use _ for spaces
     Q_PROPERTY(qreal glow READ glow NOTIFY changed)              // accent glow strength 0..1
     Q_PROPERTY(qreal windowOpacity READ windowOpacity NOTIFY changed)
+    // App setting (QSettings ui/seeThroughWindow, on by default): every theme lets the desktop show through.
+    Q_PROPERTY(bool seeThroughWindow READ seeThroughWindow WRITE setSeeThroughWindow NOTIFY changed)
     Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity NOTIFY changed)
     Q_PROPERTY(int blurRadius READ blurRadius NOTIFY changed)
     Q_PROPERTY(bool shadow READ shadow NOTIFY changed)
@@ -148,6 +150,8 @@ public:
     bool underscore() const;
     qreal glow() const;
     qreal windowOpacity() const;
+    bool seeThroughWindow() const;
+    void setSeeThroughWindow(bool on);
     qreal surfaceOpacity() const;
     int blurRadius() const;
     bool shadow() const;
