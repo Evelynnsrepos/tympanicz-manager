@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Enforces AGENTS.md rules: source files (C++, QML, JS, Python, ...) <= 660 lines (600 +10%) and a header comment on line 1,
-# plus the UI laws that a grep can check (docs/ui/LAWS.md).
+# plus the UI laws that a grep can check (docs/ui/LAWS.md) and the version in the package manifests.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
@@ -20,4 +20,9 @@ if grep -rnE "duration: *[0-9]" qml; then echo "BARE DURATION in QML (use Motion
 if grep -rnE "(^|[^A-Za-z])(ComboBox|CheckBox|Slider|Switch) *\{" qml --include=*.qml | grep -v "^qml/components/"; then
   echo "STOCK CONTROL outside qml/components (use TComboBox, TCheckBox, Level, TSwitch)"; fail=1
 fi
+# The Homebrew cask and Scoop manifest carry the app version: they must match CMakeLists.txt.
+version=$(sed -n 's/^project(tympanicz VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+for f in Casks/tympanicz.rb bucket/tympanicz.json; do
+  if ! grep -qE "version\"?:? \"$version\"" "$f"; then echo "VERSION is not $version: $f"; fail=1; fi
+done
 exit $fail
