@@ -35,15 +35,14 @@ jobs:
   install:
     runs-on: ubuntu-latest
     env:
-      TYMPANICZ_REPO: ${{ github.server_url }}/${{ github.repository }}
       TYMPANICZ_BRANCH: ${{ github.head_ref || github.ref_name }}
       TYMPANICZ_USER: ci
       TYMPANICZ_PASSWORD: 'ci pa"ss $1 word'
     steps:
       - uses: actions/checkout@v4
-      - run: sudo -E bash server/install.sh
+      - run: sudo env "TYMPANICZ_BRANCH=$TYMPANICZ_BRANCH" "TYMPANICZ_USER=$TYMPANICZ_USER" "TYMPANICZ_PASSWORD=$TYMPANICZ_PASSWORD" bash server/install.sh
       - name: Run it again (update)
-        run: sudo -E bash server/install.sh
+        run: sudo env "TYMPANICZ_BRANCH=$TYMPANICZ_BRANCH" "TYMPANICZ_USER=$TYMPANICZ_USER" "TYMPANICZ_PASSWORD=$TYMPANICZ_PASSWORD" bash server/install.sh
       - name: Every service answers
         run: |
           sudo docker compose --project-directory /opt/tympanicz-manager/server ps
