@@ -16,6 +16,11 @@ private slots:
             QVariantMap{{"type", "audio/mp4; codecs=mp4a"}, {"bitrate", 128000}, {"url", "aac"}},
             QVariantMap{{"type", "audio/mp4; codecs=mp4a"}, {"bitrate", 48000}, {"url", "aac-low"}}};
         QCOMPARE(YouTubeSource::bestAudioUrl(f), QString("aac"));
+        YouTubeSource yt;
+        yt.setInstance("192.168.178.20:3000/");
+        QCOMPARE(yt.instance(), QString("http://192.168.178.20:3000"));
+        yt.setInstance("inv.example.org");
+        QCOMPARE(yt.instance(), QString("https://inv.example.org"));
         QVERIFY(YouTubeSource::owns("yt:abc"));
         QVERIFY(!YouTubeSource::owns("li_123"));
     }
