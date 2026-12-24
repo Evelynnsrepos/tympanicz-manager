@@ -345,7 +345,8 @@ void ShelfUploader::find(const QString &id, int attempt)
         const QString path = (author.isEmpty() ? QString() : author + '/') + shelf.value("title").toString();
         if (attempt == 3 && m_admin)   // no luck so far: this library may not watch its folders
             m_abs->postJson("/api/libraries/" + library + "/scan", QJsonDocument(QJsonObject()), {}, [](int, const QString &) {});
-        const QString title = MadeBook(folderOf(id)).meta().value("title").toString();
+        // Some servers name a book by its folder, which leaves out signs like : and ", so every other try asks for that name.
+        const QString title = attempt % 2 ? shelf.value("title").toString() : MadeBook(folderOf(id)).meta().value("title").toString();
         m_abs->getJson("/api/libraries/" + library + "/search?limit=50&q=" + QUrl::toPercentEncoding(title),
                        [=](const QJsonDocument &doc) {
             for (const QJsonValue &b : doc.object().value("book").toArray()) {
