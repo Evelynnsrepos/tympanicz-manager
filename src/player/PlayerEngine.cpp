@@ -64,7 +64,7 @@ void PlayerEngine::wireDeck(int index)
         if (index != m_active)
             return;
         emit bufferingChanged();
-        if ((st == QMediaPlayer::LoadedMedia || st == QMediaPlayer::BufferedMedia) && m_pendingSeekMs >= 0) {
+        if ((st == QMediaPlayer::LoadedMedia || st == QMediaPlayer::BufferedMedia) && m_pendingSeekMs >= 0 && m_error.isEmpty()) {
             deck().setPosition(m_pendingSeekMs);
             m_pendingSeekMs = -1;
             if (m_pendingPlay)
@@ -84,12 +84,33 @@ void PlayerEngine::wireDeck(int index)
         }
     });
     connect(d, &QMediaPlayer::errorOccurred, this, [this, index](QMediaPlayer::Error, const QString &msg) {
-        if (index != m_active)
-            return;
-        m_error = msg;
-        emit errorChanged();
-        emit failed();
+        if (index == m_active && m_error.isEmpty())   // one broken connection reports dozens of errors
+            fail(msg.isEmpty() ? tr("This can't be played") : msg);
     });
+}
+
+void PlayerEngine::fail(const QString &message)
+{
+    m_error = message;
+    emit errorChanged();
+    // The connection broke off while playing: what is buffered plays on, so get the rest from there. Once per place.
+    if (m_pendingSeekMs < 0 && deck().mediaStatus() != QMediaPlayer::InvalidMedia && !m_tracks.value(m_track).url.isLocalFile()
+        && qAbs(position() - m_retriedAt) > 5) {
+        m_retriedAt = position();
+        QTimer::singleShot(1000, this, [this, track = m_track, id = itemId()] {
+            if (!m_error.isEmpty() && m_track == track && itemId() == id)
+                openTrack(m_track, position() - m_tracks[m_track].start, playing());
+        });
+        return;
+    }
+    const double at = position();
+    if (playing())
+        reportProgress();
+    m_switching = true;   // stopping puts the position back to 0, which is no place to save
+    deck().stop();
+    m_switching = false;
+    m_pendingSeekMs = qint64((at - m_tracks.value(m_track).start) * 1000);   // play() tries again from here
+    emit failed();
 }
 
 void PlayerEngine::load(const QVariantMap &info, bool autoplay)
@@ -97,9 +118,10 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
     if (m_handingOff)
         takeOverFromHandoff();   // old deck keeps fading out, the new item starts on the other one
     else if (loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
-        stop();
+        stopDecks();   // the sleep timer goes on: it is for the evening, not for one song
     cancelCrossfade();
     m_finished = false;
+    m_retriedAt = -1000;
     m_rushing = false;
     m_waiting = false;
     m_info = info;
@@ -190,9 +212,13 @@ void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
     m_pendingSeekMs = -1;
     m_switching = true;    // stopping here is no place to save
     deck().stop();
+    if (deck().source() == m_tracks[index].url)
+        deck().setSource({});   // setting the same address again does nothing, also after an error
     m_switching = false;
     m_pendingSeekMs = qMax<qint64>(0, qint64(offsetInTrack * 1000));
     m_pendingPlay = autoplay;
+    m_error.clear();
+    emit errorChanged();
     deck().setSource(m_tracks[index].url);
     deck().setPlaybackRate(m_rate);
     if (m_pendingSeekMs == 0) {
@@ -207,8 +233,14 @@ void PlayerEngine::play()
 {
     if (!loaded())
         return;
+    if (m_handingOff)
+        stopSongFade();   // the same song again (repeat): it must not go on fading out
     if (m_finished)
         seek(0);
+    if (!m_error.isEmpty()) {   // the file didn't open or broke off: get it again, from the same place
+        openTrack(m_track, position() - m_tracks[m_track].start, true);
+        return;
+    }
     const bool atEnd = !m_finished && deck().mediaStatus() == QMediaPlayer::EndOfMedia;
     if (atEnd && m_track + 1 < m_tracks.size())
         openTrack(m_track + 1, 0, true);   // made while paused at the end
@@ -221,6 +253,8 @@ void PlayerEngine::play()
 void PlayerEngine::pause()
 {
     cancelCrossfade();
+    stopSongFade();
+    m_pendingPlay = false;   // still loading: stay paused when it's ready
     if (m_waiting)
         setWaiting(false);   // already stopped, at the end
     else
@@ -232,7 +266,14 @@ void PlayerEngine::stop()
 {
     if (!loaded())
         return;
+    stopDecks();
+    m_sleep.cancel();
+}
+
+void PlayerEngine::stopDecks()
+{
     cancelCrossfade();
+    stopSongFade();
     setWaiting(false);
     if (playing())
         deck().pause();   // triggers a final progress report
@@ -240,7 +281,6 @@ void PlayerEngine::stop()
         d.stop();
         d.setSource({});
     }
-    m_sleep.cancel();
 }
 
 void PlayerEngine::unload()

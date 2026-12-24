@@ -303,10 +303,10 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
-    qt_add_executable(test_player tests/test_player.cpp src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+    qt_add_executable(test_player tests/test_player.cpp tests/FakeServer.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
         src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_player PRIVATE src)
-    target_link_libraries(test_player PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Test)
+    target_link_libraries(test_player PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_player COMMAND test_player)
     set_tests_properties(test_player PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_mixer tests/test_mixer.cpp)

@@ -5,7 +5,6 @@
 
 #include <QSettings>
 #include <QtGlobal>
-#include <memory>
 #include <utility>
 
 void PlayerEngine::cancelCrossfade()
@@ -13,6 +12,7 @@ void PlayerEngine::cancelCrossfade()
     if (!m_crossfading)
         return;
     m_xfade.stop();
+    disconnect(m_xfadeLoad);
     m_deck[1 - m_active].pause();
     m_crossfading = false;
     applyVolume();
@@ -90,13 +90,12 @@ void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
     }
     next.setSource(m_tracks[track].url);
     // One-shot: wait for the idle deck to load before starting the fade.
-    auto conn = std::make_shared<QMetaObject::Connection>();
-    *conn = connect(&next, &QMediaPlayer::mediaStatusChanged, this, [this, conn, startFade](QMediaPlayer::MediaStatus st) {
+    m_xfadeLoad = connect(&next, &QMediaPlayer::mediaStatusChanged, this, [this, startFade](QMediaPlayer::MediaStatus st) {
         if (st == QMediaPlayer::LoadedMedia || st == QMediaPlayer::BufferedMedia) {
-            disconnect(*conn);
+            disconnect(m_xfadeLoad);
             startFade();
         } else if (st == QMediaPlayer::InvalidMedia) {
-            disconnect(*conn);
+            disconnect(m_xfadeLoad);
             m_crossfading = false;   // fall back to a plain cut
         }
     });
@@ -172,6 +171,19 @@ void PlayerEngine::startHandoff()
     m_finished = true;
     reportProgress(true);
     emit finished();
+}
+
+// Ends the song fade at once: the old song stops, whether or not the next one has taken over.
+void PlayerEngine::stopSongFade()
+{
+    if (m_fadeOut.state() == QAbstractAnimation::Running) {
+        m_fadeOut.stop();
+        if (!m_handingOff)
+            m_deck[1 - m_active].stop();
+    }
+    m_handingOff = false;
+    m_fadeIn.stop();
+    applyVolume();
 }
 
 void PlayerEngine::takeOverFromHandoff()

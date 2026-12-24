@@ -68,7 +68,7 @@ void SleepTimer::setChapterRemaining(double seconds)
 {
     if (!m_active || !m_endOfChapter)
         return;
-    if (m_fade > 0 && seconds < m_fade)
+    if (m_fade > 0)   // also when there is more left again (seeked back): the volume has to come back too
         emit volumeFactor(qBound(0.0, seconds / m_fade, 1.0));
     if (seconds <= 0.5)
         finish();
