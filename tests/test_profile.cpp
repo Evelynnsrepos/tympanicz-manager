@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "account/LocalDocs.h"
@@ -80,6 +81,32 @@ private slots:
         QVERIFY(LocalDocs::fingerprint(1) != LocalDocs::fingerprint("1"));
     }
 
+    void settingsLookTheSameAfterARestart()
+    {
+        const QVariantMap values{{"player/skipBack", 15}, {"rate/book", 1.25}, {"cleanup/on", true},
+                                 {"trims/none/", QVariantList()},
+                                 {"trims/one/", QVariantList{QVariantMap{{"start", 1.5}, {"end", 3}}}}};
+        QHash<QString, QString> before;
+        for (auto it = values.begin(); it != values.end(); ++it) {
+            QSettings().setValue(it.key(), it.value());
+            before.insert(it.key(), LocalDocs::fingerprint(LocalDocs::read("set/" + it.key())));
+        }
+        // What a settings file gives back in a new process: another file name, so nothing is shared in memory.
+        QTemporaryDir dir;
+        {
+            QSettings file(dir.filePath("a.ini"), QSettings::IniFormat);
+            for (auto it = values.begin(); it != values.end(); ++it)
+                file.setValue(it.key(), it.value());
+        }
+        QVERIFY(QFile::copy(dir.filePath("a.ini"), dir.filePath("b.ini")));
+        const QSettings fresh(dir.filePath("b.ini"), QSettings::IniFormat);
+        for (auto it = values.begin(); it != values.end(); ++it)
+            QSettings().setValue(it.key(), fresh.value(it.key()));
+        for (auto it = values.begin(); it != values.end(); ++it)
+            QVERIFY2(LocalDocs::fingerprint(LocalDocs::read("set/" + it.key())) == before.value(it.key()), qPrintable(it.key()));
+        QCOMPARE(QSettings().value("rate/book").toDouble(), 1.25);
+    }
+
     void urlRules()
     {
         QVERIFY(SyncClient::acceptableUrl("https://sync.example.com"));
@@ -92,6 +119,11 @@ private slots:
         QCOMPARE(HomeNetwork::withScheme("192.168.178.60:13378"), QString("http://192.168.178.60:13378"));
         QCOMPARE(HomeNetwork::withScheme("abs.example.com/audiobookshelf"), QString("https://abs.example.com/audiobookshelf"));
         QCOMPARE(HomeNetwork::withScheme("http://abs.example.com"), QString("http://abs.example.com"));
+        QCOMPARE(HomeNetwork::withScheme("Http://nas:80/Path"), QString("http://nas:80/Path"));
+        QCOMPARE(HomeNetwork::withScheme("100.101.2.3:4533"), QString("http://100.101.2.3:4533"));   // Tailscale
+        QCOMPARE(HomeNetwork::withScheme("[fd00::1]:4533"), QString("http://[fd00::1]:4533"));
+        QCOMPARE(HomeNetwork::withScheme("server.tail1234.ts.net"), QString("https://server.tail1234.ts.net"));
+        QVERIFY(!SyncClient::acceptableUrl("http://100.200.1.1"));
     }
 
     void wipeRemovesEverything()
