@@ -34,6 +34,18 @@ QVariantList Lyrics::parseLrc(const QString &lrc)
     return out;
 }
 
+QUrl Lyrics::lookupUrl(const QString &title, const QString &artist, double durationSeconds)
+{
+    QUrl url("https://lrclib.net/api/get");
+    QUrlQuery q;   // leaves '&' and '+' alone, so names are encoded here
+    q.addQueryItem("track_name", QString::fromLatin1(QUrl::toPercentEncoding(title)));
+    q.addQueryItem("artist_name", QString::fromLatin1(QUrl::toPercentEncoding(artist)));
+    if (durationSeconds > 0)
+        q.addQueryItem("duration", QString::number(qRound(durationSeconds)));
+    url.setQuery(q);
+    return url;
+}
+
 void Lyrics::fetch(const QString &title, const QString &artist, double durationSeconds)
 {
     const QString key = title + '|' + artist;
@@ -45,34 +57,36 @@ void Lyrics::fetch(const QString &title, const QString &artist, double durationS
     m_status = tr("Looking for lyrics…");
     emit changed();
 
-    QUrl url("https://lrclib.net/api/get");
-    QUrlQuery q;
-    q.addQueryItem("track_name", title);
-    q.addQueryItem("artist_name", artist);
-    if (durationSeconds > 0)
-        q.addQueryItem("duration", QString::number(qRound(durationSeconds)));
-    url.setQuery(q);
-    QNetworkRequest req(url);
+    QNetworkRequest req(lookupUrl(title, artist, durationSeconds));
+    req.setTransferTimeout(20000);
     req.setHeader(QNetworkRequest::UserAgentHeader, "Tympanicz (https://github.com/Evelynnsrepos/tympanicz-manager)");
     QNetworkReply *reply = m_net.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, key] {
         reply->deleteLater();
         if (key != m_key)
             return;
-        const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
-        const QString synced = o.value("syncedLyrics").toString();
-        const QString plain = o.value("plainLyrics").toString();
-        if (!synced.isEmpty()) {
-            m_lines = parseLrc(synced);
-            m_synced = true;
-        } else {
-            for (const QString &l : plain.split('\n'))
-                m_lines.append(QVariantMap{{"time", -1}, {"text", l}});
+        const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() != QNetworkReply::NoError && code != 404) {   // 404 = it doesn't have this song
+            m_key.clear();   // so the next look tries again
+            m_status = tr("Can't reach the lyrics service");
+            emit changed();
+            return;
         }
-        m_status = m_lines.isEmpty() ? (o.value("instrumental").toBool() ? tr("Instrumental") : tr("No lyrics found"))
-                                     : QString();
-        emit changed();
+        show(reply->readAll());
     });
+}
+
+void Lyrics::show(const QByteArray &answer)
+{
+    const QJsonObject o = QJsonDocument::fromJson(answer).object();
+    const QString plain = o.value("plainLyrics").toString();
+    m_lines = parseLrc(o.value("syncedLyrics").toString());
+    m_synced = !m_lines.isEmpty();
+    if (!m_synced && !plain.trimmed().isEmpty())
+        for (const QString &l : plain.split('\n'))
+            m_lines.append(QVariantMap{{"time", -1}, {"text", l}});
+    m_status = !m_lines.isEmpty() ? QString() : o.value("instrumental").toBool() ? tr("Instrumental") : tr("No lyrics found");
+    emit changed();
 }
 
 int Lyrics::lineAt(double seconds) const
