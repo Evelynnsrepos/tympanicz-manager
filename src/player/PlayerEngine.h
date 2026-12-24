@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QMediaPlayer>
 #include <QObject>
+#include <array>
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QVariantList>
@@ -106,6 +107,8 @@ public:
     // Set by the app: true when the queue has something after this item.
     void setNextQueued(bool on) { m_nextQueued = on; }
 
+    std::array<const QMediaPlayer *, 2> decks() const { return {&m_deck[0], &m_deck[1]}; }   // for tests
+
 signals:
     void itemChanged();
     void playingChanged();
@@ -130,7 +133,9 @@ private:
     void setTimeline(const QVariantMap &info);
     bool partial() const { return m_info.value("partial").toBool(); }
     void setWaiting(bool on);
+    void stopDecks();
     void openTrack(int index, double offsetInTrack, bool autoplay);
+    void fail(const QString &message);
     void updateChapter();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
@@ -147,12 +152,14 @@ private:
     void checkHandoff(double pos);
     void startHandoff();
     void takeOverFromHandoff();
+    void stopSongFade();
 
     AudioCleanup m_cleanup;   // before the decks: they hold pointers into it
     QMediaPlayer m_deck[2];
     QAudioOutput m_out[2];
     int m_active = 0;
     QVariantAnimation m_xfade;
+    QMetaObject::Connection m_xfadeLoad;   // while the idle deck loads the audio after a cut
     bool m_crossfading = false;
     QVariantAnimation m_fadeOut, m_fadeIn;   // song crossfade: old deck out, new deck in
     bool m_handingOff = false, m_nextQueued = false;
@@ -174,5 +181,6 @@ private:
     bool m_pendingPlay = false;
     double m_duration = 0, m_rate = 1.0, m_volume = 1.0, m_fade = 1.0, m_duck = 1.0;
     int m_skipBack = 10, m_skipForward = 30;
+    double m_retriedAt = -1000;   // where the last broken connection was opened again
     QString m_error;
 };
