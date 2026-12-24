@@ -1,0 +1,16 @@
+{
+    "version": "0.5.1",
+    "description": "Audiobookshelf client for audiobooks, podcasts, ebooks and music",
+    "homepage": "https://github.com/Evelynnsrepos/tympanicz-manager",
+    "license": "Unknown",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Evelynnsrepos/tympanicz-manager/releases/latest/download/tympanicz-windows-x64.zip"
+        }
+    },
+    "bin": "Tympanicz.exe",
+    "shortcuts": [["Tympanicz.exe", "Tympanicz"]],
+    "suggest": {
+        "Visual C++ runtime": "extras/vcredist2022"
+    }
+}

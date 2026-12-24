@@ -1,9 +1,12 @@
-# Builds the Flatpak and publishes an OSTree repo to GitHub Pages so `flatpak update` gets new builds.
+# Publishes the package repos to GitHub Pages: Flatpak (OSTree, at the root), apt/, rpm/ and arch/.
+# The weekly run rebuilds against the distros' current Qt.
 name: Flatpak
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
 
 permissions:
   contents: read
@@ -15,6 +18,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  packages:
+    uses: ./.github/workflows/packages.yml
+
   flatpak:
     runs-on: ubuntu-latest
     container:
@@ -43,18 +49,29 @@ jobs:
           <pre>flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
           flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
           flatpak update</pre>
+          <p>apt, dnf, pacman, Nix, Homebrew and Scoop: <a href="https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md">install guide</a></p>
           HTML
           touch repo/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
+          name: repo-flatpak
           path: repo
+          include-hidden-files: true
 
   deploy:
-    needs: flatpak
+    needs: [packages, flatpak]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: repo-*
+          path: repo
+          merge-multiple: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo
       - id: deployment
         uses: actions/deploy-pages@v4

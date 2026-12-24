@@ -1,0 +1,25 @@
+# Arch package, built from the checkout it sits in: cd packaging/arch && makepkg -si
+# Maintainer: Evelynn <154495669+Evelynnsrepos@users.noreply.github.com>
+pkgname=tympanicz
+pkgver=$(sed -n 's/^project(tympanicz VERSION \([0-9.]*\).*/\1/p' "${BASH_SOURCE[0]%/*}/../../CMakeLists.txt")
+pkgrel=${PKGREL:-1}
+pkgdesc='Audiobookshelf client for audiobooks, podcasts, ebooks and music'
+arch=(x86_64)
+url=https://github.com/Evelynnsrepos/tympanicz-manager
+license=(LicenseRef-proprietary OFL-1.1)
+depends=(qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-speech qtkeychain-qt6 zlib glibc gcc-libs hicolor-icon-theme)
+makedepends=(cmake ninja)
+optdepends=('qt6-wayland: Wayland support'
+            'speech-dispatcher: read books aloud'
+            'org.freedesktop.secrets: keep logins in the keyring')
+options=(!debug)
+
+build() {
+    cmake -S "$startdir/../.." -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+        -DTYMPANICZ_SYSTEM_KEYCHAIN=ON
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}
