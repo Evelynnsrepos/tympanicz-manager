@@ -65,6 +65,8 @@ signals:
     void errorChanged();
 
 private:
+    void useAccount();
+    void download(const QString &itemId, const QString &file, const std::function<void(const QString &)> &done);
     bool loadEpub(const QString &file);
     void setError(const QString &e);
     void setBusy(bool b);
@@ -79,5 +81,6 @@ private:
     double m_startFraction = 0, m_fraction = 0;
     bool m_busy = false;
     QTimer m_pushTimer;         // debounces progress uploads while scrolling
+    QString m_unsentKey;        // where m_unsent is kept, one place per login
     QVariantMap m_unsent;       // itemId -> progress not yet confirmed by the server (QSettings)
 };

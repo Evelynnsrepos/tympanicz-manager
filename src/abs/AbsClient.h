@@ -7,6 +7,8 @@
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 #include <functional>
 
@@ -33,6 +35,8 @@ public:
     QString serverUrl() const { return m_server; }
     QString username() const { return m_username; }
     QString token() const { return m_token; }
+    // Which login this is, also while signed out of it. Empty before the first one.
+    QString accountId() const { return m_server.isEmpty() ? QString() : m_server + '|' + m_username; }
     QString error() const { return m_error; }
     QVariantList libraries() const { return m_libraries; }
 
@@ -51,6 +55,7 @@ public:
     Q_INVOKABLE void fetchItem(const QString &itemId);
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString mediaUrl(const QString &contentUrl) const;   // adds server + token
+    QUrl trackUrl(const QString &sessionId, const QVariantMap &track) const;   // one of a playback session's audioTracks
 
     // Bookmarks are stored on the server per user: [{libraryItemId, title, time, createdAt}]
     Q_INVOKABLE QVariantList bookmarksFor(const QString &itemId) const;
@@ -92,9 +97,12 @@ public:
     // calls done, also when offline or on error so callers can always continue.
     void fetchProgress(const QString &itemId, const QString &episodeId, std::function<void()> done);
     void updateProgress(const QString &itemId, const QString &episodeId, const QVariantMap &progress,
-                        std::function<void(bool ok)> done = {});
+                        std::function<void(int status)> done = {});   // 200 = saved, 0 = server not reached
+    // Calls done with a token that has just worked, for addresses that carry it (mediaUrl).
+    void freshToken(std::function<void()> done);
 
 signals:
+    void aboutToSwitch();   // the old account is still in place: last chance to save something to it
     void sessionChanged();
     void onlineChanged();
     void busyChanged();
@@ -118,9 +126,11 @@ private:
     void request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
                  Handler onOk, ErrorHandler onError = {}, bool retry = true);
     // Audiobookshelf 2.26+ access tokens expire; trade the refresh token for new ones.
-    // done gets 200 (new tokens), 0 (server unreachable) or the server's error status.
+    // done gets 200 (new tokens), 401 (refused: sign in again) or 0 (no usable answer).
     void refreshSession(std::function<void(int status)> done);
+    void useAccount(const QString &server, const QString &username, const QString &token, const QString &refresh);
     void applyUser(const QVariantMap &user);
+    void dropBookmark(const QString &itemId, double time);
     void authorize();
     void setError(const QString &e);
     void setOnline(bool on);
@@ -133,6 +143,8 @@ private:
     QVariantList m_libraries, m_bookmarks, m_playlists;
     QVariantMap m_stats;
     QHash<QString, QVariantMap> m_progress;   // key: itemId or itemId/episodeId
+    QTimer m_retry{this};                         // looks for the server again while it can't be reached
     int m_pending = 0;
+    int m_accountNr = 0;                      // goes up at every change of account, so late answers are known
     bool m_online = true;
 };

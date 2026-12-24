@@ -69,7 +69,8 @@ private:
     struct Job {
         QString itemId, episodeId;
         QVariantMap meta;            // written to meta.json when complete
-        QStringList urls, files;     // remaining files to fetch
+        QStringList urls, files;     // remaining files to fetch; a url starting with / is on Audiobookshelf
+        int id = 0;
     };
 
     static QString key(const QString &itemId, const QString &episodeId);
@@ -77,7 +78,9 @@ private:
     void prepare(const QVariantMap &item, const QString &episodeId);
     void startNext();
     void beginFiles();
+    bool stillCurrent(int id) const;
     void fetchNextFile();
+    void fetch(const QUrl &url);
     void finishJob();
     void failJob(const QString &message);
     void setError(const QString &e);
@@ -86,6 +89,7 @@ private:
     QNetworkAccessManager m_net;
     QDir m_root;
     QList<Job> m_jobs;               // m_jobs.first() is active when m_active
+    int m_lastJob = 0;
     bool m_active = false;
     QPointer<QNetworkReply> m_reply;
     QFile m_file;

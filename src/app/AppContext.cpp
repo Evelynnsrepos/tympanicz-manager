@@ -171,6 +171,16 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         });
     }
     connect(m_music, &PlayerEngine::failed, this, [this] { skipUnplayable(m_music->itemId()); });
+    // The server forgets a playback session when it restarts or after a long pause: ask for a new one, once.
+    connect(m_speech, &PlayerEngine::failed, this, [this] {
+        if (m_speech->sessionId().isEmpty() || m_speech->sessionId() == m_renewedSession)
+            return;
+        m_renewing = true;
+        m_abs->startPlayback(m_speech->itemId(), m_speech->episodeId());
+    });
+    connect(m_abs, &AbsClient::playbackFailed, this, [this] { m_renewing = false; });
+    // Both channels stop and unload (§8), while the place can still be saved to the old account.
+    connect(m_abs, &AbsClient::aboutToSwitch, m_mixer, &ChannelMixer::unloadAll);
     connect(m_abs, &AbsClient::sessionChanged, this, [this] {
         const QString key = m_abs->serverUrl() + '|' + m_abs->username();
         if (key == m_sessionKey)
@@ -178,7 +188,6 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         m_sessionKey = key;
         m_addingAccount = false;
         emit addingAccountChanged();
-        m_mixer->unloadAll();   // both channels stop and unload (§8)
         m_library->setLibraryId({});   // librariesChanged picks the new account's library
     });
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
@@ -354,7 +363,7 @@ void AppContext::playFromSession(const QVariantMap &session)
     QVariantList tracks;
     for (const QVariant &v : session.value("audioTracks").toList()) {
         const QVariantMap t = v.toMap();
-        tracks.append(QVariantMap{{"url", QUrl(m_abs->mediaUrl(t.value("contentUrl").toString()))},
+        tracks.append(QVariantMap{{"url", m_abs->trackUrl(session.value("id").toString(), t)},
                                   {"startOffset", t.value("startOffset")}, {"duration", t.value("duration")}});
     }
     const QVariantMap info{
@@ -364,6 +373,8 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"mediaType", session.value("mediaType")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
+    if (std::exchange(m_renewing, false))
+        m_renewedSession = session.value("id").toString();   // when this one fails too, it isn't the session
     loadAndTrack(info);
 }
 
@@ -397,7 +408,6 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
         queue->playNext(entry);
         if (queue->current().value("itemId") != itemId)
             queue->next(false);
-        }
     }
 }
 
@@ -534,21 +544,21 @@ void AppContext::deleteAllData()
 {
     m_speech->stop();
     m_music->stop();
+    m_mixImport->stop();
     m_abs->forgetAll();   // needs the account list, so before the settings are cleared
     m_accountSync->forgetSecrets();
+    m_navidrome->signOut();
+    m_fetch->configure({}, {});
     m_profile->wipe();
     // Wipe again on the way out, in case a module saved something while shutting down.
     connect(qApp, &QCoreApplication::aboutToQuit, m_profile, &Profile::wipe);
     QCoreApplication::exit(0);
 }
 
-    m_mixImport->stop();
 bool AppContext::setupDone() const { return QSettings().value("app/setupDone", false).toBool(); }
 
 void AppContext::setSetupDone(bool done)
 {
-    m_navidrome->signOut();
-    m_fetch->configure({}, {});
     if (done == setupDone())
         return;
     QSettings().setValue("app/setupDone", done);
