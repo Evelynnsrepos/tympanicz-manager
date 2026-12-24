@@ -26,6 +26,8 @@ public:
 
     // Parses LRC text ("[mm:ss.xx] line") into lines; exposed for tests.
     static QVariantList parseLrc(const QString &lrc);
+    static QUrl lookupUrl(const QString &title, const QString &artist, double durationSeconds);
+    void show(const QByteArray &answer);   // LRCLIB's JSON
 
 signals:
     void changed();
