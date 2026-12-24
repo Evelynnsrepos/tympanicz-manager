@@ -1,8 +1,9 @@
-# CI: unit tests for the music downloader service (server/fetch) and the Spotify export script.
+# CI: unit tests for the music downloader service (server/fetch) and the Spotify export script, and a
+# real run of server/install.sh with every service.
 name: Music server
 on:
   push:
-    branches: [main]
+    branches: [main, unstable]
     paths: ['server/**', 'tools/**', '.github/workflows/music-server.yml']
   pull_request:
     paths: ['server/**', 'tools/**', '.github/workflows/music-server.yml']
@@ -20,4 +21,41 @@ jobs:
         working-directory: server/fetch
       - run: python -m unittest discover -v
         working-directory: tools/spotify-export
-      - run: docker build -t tympanicz-fetch server/fetch
+      - run: shellcheck server/install.sh
+
+  # The Docker part of the script on the system it is made for.
+  debian:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: apt-get update -q && apt-get install -yq curl ca-certificates
+      - run: curl -fsSL https://get.docker.com | sh
+      - run: docker compose version && docker buildx version
+
+  install:
+    runs-on: ubuntu-latest
+    env:
+      TYMPANICZ_REPO: ${{ github.server_url }}/${{ github.repository }}
+      TYMPANICZ_BRANCH: ${{ github.head_ref || github.ref_name }}
+      TYMPANICZ_USER: ci
+      TYMPANICZ_PASSWORD: 'ci pa"ss $1 word'
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo -E bash server/install.sh
+      - name: Run it again (update)
+        run: sudo -E bash server/install.sh
+      - name: Every service answers
+        run: |
+          sudo docker compose --project-directory /opt/tympanicz-manager/server ps
+          get() { curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "$@"; echo; }
+          get localhost:13378/status | grep '"isInit":true'
+          get localhost:4533/ping
+          get localhost:8765/health | grep true
+          get localhost:8787/api/v1/info | grep tympanicz-sync
+          get 'localhost:3000/api/v1/search?q=daft+punk&type=video' | head -c 300
+          get -X POST -H 'Content-Type: application/json' -d '{"username":"ci","password":"ci pa\"ss $1 word"}' localhost:13378/login | grep -c '"username":"ci"'
+          sudo systemctl start tympanicz-youtube.service
+          systemctl list-timers tympanicz-youtube.timer --no-pager
+      - name: Logs
+        if: failure()
+        run: sudo docker compose --project-directory /opt/tympanicz-manager/server logs --tail 60
