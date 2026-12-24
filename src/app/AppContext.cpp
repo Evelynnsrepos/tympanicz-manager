@@ -308,7 +308,9 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
         if (m_downloads->localId(e->itemId()) == m_downloads->localId(itemId) && e->episodeId() == episodeId && e->loaded()) {
             if (e == m_music)
                 ++m_songRequest;
-            m_mixer->setFocus(e == m_music ? "music" : "speech");
+            if (m_autoNext != e->itemId() + '|' + episodeId)   // repeating in the background stays there
+                m_mixer->setFocus(e == m_music ? "music" : "speech");
+            m_autoNext.clear();
             e->play();
             return;
         }
@@ -392,10 +394,8 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
         // Played directly from the library: slot it in after the current entry of its channel's queue.
         const QVariantMap entry{{"itemId", itemId}, {"episodeId", episodeId},
                                 {"title", info.value("title")}, {"author", info.value("author")}};
-        if (queue->index() < 0) {
-            queue->add(entry);
-        } else {
-            queue->playNext(entry);
+        queue->playNext(entry);
+        if (queue->current().value("itemId") != itemId)
             queue->next(false);
         }
     }
@@ -434,10 +434,8 @@ void AppContext::skipUnplayable(const QString &itemId)
 
 void AppContext::updateNextQueued()
 {
-    for (auto [e, q] : {std::pair{m_speech, m_speechQueue}, std::pair{m_music, m_musicQueue}}) {
-        const bool more = q->repeat() != "one" && (q->index() + 1 < q->entries().size() || q->repeat() == "all");
-        e->setNextQueued(more);
-    }
+    for (auto [e, q] : {std::pair{m_speech, m_speechQueue}, std::pair{m_music, m_musicQueue}})
+        e->setNextQueued(q->hasNext());
 }
 
 void AppContext::playEntry(const QVariantMap &entry)
