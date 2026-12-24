@@ -104,6 +104,7 @@ void PlayerEngine::fail(const QString &message)
         return;
     }
     const double at = position();
+    m_pendingPlay |= playing();
     if (playing())
         reportProgress();
     m_switching = true;   // stopping puts the position back to 0, which is no place to save

@@ -104,6 +104,8 @@ public:
     void setSongCrossfade(int s);
     // Set by ChannelMixer: extra volume factor (0..1) that lowers music under spoken word.
     void setDuck(double f) { m_duck = f; applyVolume(); }
+    // After failed(): whether it was playing or about to, rather than paused.
+    bool wasToPlay() const { return m_pendingPlay; }
     // Set by the app: true when the queue has something after this item.
     void setNextQueued(bool on) { m_nextQueued = on; }
 

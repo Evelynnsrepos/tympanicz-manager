@@ -82,7 +82,9 @@ void AbsClient::request(const QByteArray &verb, const QString &path, const QJson
                 onError(0, tr("You switched to another account"));
             return;
         }
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status >= 502 && status <= 504)
+            status = 0;   // a reverse proxy answering for a server that is down
         const QByteArray data = reply->readAll();
         if (reply->error() == QNetworkReply::NoError) {
             setOnline(true);
