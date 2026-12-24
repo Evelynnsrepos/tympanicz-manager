@@ -2,6 +2,8 @@
 // (audio is proxied by the instance so the stream URL works from any device).
 #include "YouTubeSource.h"
 
+#include "core/HomeNetwork.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,8 +22,8 @@ void YouTubeSource::setInstance(const QString &url)
     QString u = url.trimmed();
     while (u.endsWith('/'))
         u.chop(1);
-    if (!u.isEmpty() && !u.startsWith("http"))
-        u.prepend("https://");
+    if (!u.isEmpty())
+        u = HomeNetwork::withScheme(u);   // your own server at home: plain http
     m_instance = u;
     QSettings().setValue("youtube/instance", u);
     emit instanceChanged();
