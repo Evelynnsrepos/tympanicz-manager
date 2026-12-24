@@ -41,7 +41,7 @@ QtObject {
         property var chapters: []; property var trims: []; property QtObject sleep: m.sleepObj; property real rate: 1
         function pause() {} function toggle() {} }
 
-    property QtObject m_App: QtObject { property bool addingAccount: false; property bool setupDone: true; property bool taskbarRight: false
+    property QtObject m_App: QtObject { property bool addingAccount: false; property bool loginsWontLast: false; property bool setupDone: true; property bool taskbarRight: false
         signal itemReplaced(var previous); signal playFailed(string title, bool skipped)
         function formatTime(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60
             return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
