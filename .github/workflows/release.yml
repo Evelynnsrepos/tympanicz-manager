@@ -1,5 +1,5 @@
 # Release: on a v* tag, or a push to the `release` branch (tag v<CMake project version>), builds Windows (zip) and macOS (dmg) packages plus the Android APK and
-# publishes them as a GitHub release. Linux users install through the Flatpak remote.
+# publishes them as a GitHub release. Linux users install from the package repos (flatpak.yml).
 name: Release
 on:
   push:
@@ -68,7 +68,7 @@ jobs:
             tympanicz-macos.dmg
             tympanicz-android-arm64.apk
           body: |
-            **Linux:** `flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo` then `flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz` (updates come with `flatpak update`).
+            **Linux:** apt, dnf, pacman, Nix and Flatpak, see the [install guide](https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md).
             **Windows:** unzip and run `Tympanicz.exe`.
             **macOS:** open the dmg and drag Tympanicz to Applications. It isn't notarized yet, so right-click > Open the first time.
             **Android:** install the APK (debug-signed, allow installs from unknown sources).

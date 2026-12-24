@@ -1,0 +1,6 @@
+# dnf repo for Fedora: copy to /etc/yum.repos.d/
+[tympanicz]
+name=Tympanicz
+baseurl=https://evelynnsrepos.github.io/tympanicz-manager/rpm/fedora-$releasever
+enabled=1
+gpgcheck=0

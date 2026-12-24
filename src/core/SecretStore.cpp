@@ -4,7 +4,11 @@
 
 #include <QEventLoop>
 #include <QLoggingCategory>
+#if __has_include(<qt6keychain/keychain.h>)
+#include <qt6keychain/keychain.h>   // the system's copy
+#else
 #include <qtkeychain/keychain.h>
+#endif
 #ifdef Q_OS_ANDROID
 #include <QCryptographicHash>
 #include <QSettings>

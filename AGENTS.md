@@ -99,20 +99,24 @@ New syncable settings go into the allow-list in `src/account/LocalDocs.cpp`.
 
 ## Releasing
 
-Bump `project(tympanicz VERSION x.y.z)` in CMakeLists.txt, then push main to the `release` branch
+Bump `project(tympanicz VERSION x.y.z)` in CMakeLists.txt and `version` in `Casks/tympanicz.rb` and
+`bucket/tympanicz.json` (`scripts/check-rules.sh` checks they match), then push main to the `release` branch
 (`git push origin main:release`) or push a `vx.y.z` tag. `release.yml` builds Windows, macOS and Android
 packages and publishes the GitHub release `vx.y.z`.
 
-## Installing from the Flatpak repo
+## Packages
 
-Every push to `main` publishes a Flatpak repo to GitHub Pages:
+User guide: [docs/INSTALL.md](docs/INSTALL.md). How the pieces fit: "Packaging" in ARCHITECTURE.md.
+Every push to `main` (and a weekly run) publishes the Flatpak, apt, dnf and pacman repos to GitHub Pages.
+Build and test one distro's package locally, in clean containers:
 
 ```sh
-flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz \
-  https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
-flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
-flatpak update   # picks up new builds
+docker run --rm -v "$PWD":/src debian:13 /src/packaging/linux/build-repo.sh /src/build-repo
+docker run --rm -v "$PWD":/src:ro debian:13 /src/packaging/linux/test-repo.sh /src/build-repo
 ```
+
+A new Qt module or QML import also goes into `packaging/linux/Packages.cmake`, `build-repo.sh`,
+`packaging/arch/PKGBUILD` and `packaging/nix/package.nix`.
 
 ## Privacy rules (GDPR / DSGVO)
 

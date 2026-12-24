@@ -109,24 +109,19 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 ## 📦 Install
 
-### Linux (Flatpak)
+| | |
+|---|---|
+| **apt** (Debian 13, Ubuntu 26.04) | [add the repo](docs/INSTALL.md#apt), then `sudo apt install tympanicz` |
+| **dnf** (Fedora) | [add the repo](docs/INSTALL.md#dnf), then `sudo dnf install tympanicz` |
+| **pacman** (Arch) | [add the repo](docs/INSTALL.md#pacman), then `sudo pacman -Syu tympanicz` |
+| **Nix** | `nix run github:Evelynnsrepos/tympanicz-manager` |
+| **Flatpak** (any Linux) | [add the repo](docs/INSTALL.md#flatpak), then `flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz` |
+| **Homebrew** (macOS) | [add the tap](docs/INSTALL.md#homebrew), then `brew install --cask tympanicz` |
+| **Scoop** (Windows) | [add the bucket](docs/INSTALL.md#scoop), then `scoop install tympanicz` |
 
-```sh
-flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz \
-  https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
-flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
-```
+Every push to `main` publishes new Linux packages. The full commands are in the [install guide](docs/INSTALL.md).
 
-Every push to `main` publishes a new build, so `flatpak update` keeps you current.
-
-Read4U and Piper run outside the Flatpak. To let Tympanicz start them, allow it once, then restart the app.
-This lets the app run any program on your computer, so it is off unless you turn it on:
-
-```sh
-flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz
-```
-
-### Windows, macOS, Android
+### Direct downloads
 
 Grab the latest package from [**Releases**](https://github.com/Evelynnsrepos/tympanicz-manager/releases):
 the Windows zip, the macOS dmg or the Android APK.
