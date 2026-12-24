@@ -366,7 +366,7 @@ void AppContext::playFromSession(const QVariantMap &session)
         tracks.append(QVariantMap{{"url", m_abs->trackUrl(session.value("id").toString(), t)},
                                   {"startOffset", t.value("startOffset")}, {"duration", t.value("duration")}});
     }
-    const QVariantMap info{
+    QVariantMap info{
         {"itemId", itemId}, {"episodeId", episodeId}, {"sessionId", session.value("id")},
         {"title", session.value("displayTitle")}, {"author", session.value("displayAuthor")},
         {"cover", m_abs->coverUrl(itemId)}, {"duration", session.value("duration")},
@@ -378,6 +378,11 @@ void AppContext::playFromSession(const QVariantMap &session)
     loadAndTrack(info);
 }
 
+        info.insert("currentTime", m_speech->position());
+        info.insert("trims", m_speech->trims());
+        m_speech->load(info, m_speech->wasToPlay());
+        return;
+    }
 void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();

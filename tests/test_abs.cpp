@@ -109,6 +109,15 @@ private slots:
         QTRY_VERIFY(!abs.libraries().isEmpty());
         QVERIFY(!retry->isActive());
     }
+    void aProxyWithoutItsServerIsOffline()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        m_files["/api/libraries"] = {502, "<html>Bad Gateway</html>"};
+        abs.fetchLibraries();
+        QTRY_VERIFY(!abs.online());
+        QVERIFY(abs.loggedIn());
+    }
     void aBrokenRefreshIsNotASignOut_data()
     {
         QTest::addColumn<int>("status");
