@@ -190,6 +190,9 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         emit addingAccountChanged();
         m_library->setLibraryId({});   // librariesChanged picks the new account's library
     });
+    connect(m_abs, &AbsClient::sessionChanged, this, &AppContext::loginsWontLastChanged);
+    connect(m_navidrome, &NavidromeSource::accountChanged, this, &AppContext::loginsWontLastChanged);
+    connect(m_fetch, &FetchClient::configChanged, this, &AppContext::loginsWontLastChanged);
     connect(m_abs, &AbsClient::playbackStarted, this, &AppContext::playFromSession);
     connect(m_abs, &AbsClient::librariesChanged, this, [this] {
         const QVariantList libs = m_abs->libraries();
@@ -373,16 +376,16 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"mediaType", session.value("mediaType")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
-    if (std::exchange(m_renewing, false))
+    if (std::exchange(m_renewing, false) && itemId == m_speech->itemId() && episodeId == m_speech->episodeId()) {
         m_renewedSession = session.value("id").toString();   // when this one fails too, it isn't the session
-    loadAndTrack(info);
-}
-
         info.insert("currentTime", m_speech->position());
         info.insert("trims", m_speech->trims());
         m_speech->load(info, m_speech->wasToPlay());
         return;
     }
+    loadAndTrack(info);
+}
+
 void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
@@ -560,6 +563,7 @@ void AppContext::deleteAllData()
     QCoreApplication::exit(0);
 }
 
+bool AppContext::loginsWontLast() const { return SecretStore::unsaved(); }
 bool AppContext::setupDone() const { return QSettings().value("app/setupDone", false).toBool(); }
 
 void AppContext::setSetupDone(bool done)

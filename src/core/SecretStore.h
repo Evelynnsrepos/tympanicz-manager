@@ -10,4 +10,5 @@ namespace SecretStore {
 QString read(const QString &key);
 bool write(const QString &key, const QString &value);   // false if the keychain refused
 void remove(const QString &key);
+bool unsaved();   // the last login could not be stored (no keyring running, or it refused): it's gone after a restart
 }
