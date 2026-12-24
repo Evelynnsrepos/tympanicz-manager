@@ -38,6 +38,12 @@ bool isWant(const QString &itemId) { return itemId.startsWith("want:"); }
 
 MixPlaylists::MixPlaylists(QObject *parent) : QObject(parent) { reload(); }
 
+MixPlaylists::~MixPlaylists()
+{
+    blockSignals(true);   // whoever listens is going away too
+    flush();
+}
+
 QString MixPlaylists::wantId(const QVariantMap &song)
 {
     return "want:" + song.value("author").toString() + '|' + song.value("title").toString();

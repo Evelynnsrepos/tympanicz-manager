@@ -544,6 +544,7 @@ void AppContext::deleteAllData()
     QCoreApplication::exit(0);
 }
 
+    m_mixImport->stop();
 bool AppContext::setupDone() const { return QSettings().value("app/setupDone", false).toBool(); }
 
 void AppContext::setSetupDone(bool done)

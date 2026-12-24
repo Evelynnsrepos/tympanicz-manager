@@ -22,7 +22,6 @@ class MixImporter : public QObject
 
 public:
     MixImporter(MixPlaylists *mixes, NavidromeSource *navidrome, YouTubeSource *youtube, QObject *parent = nullptr);
-    ~MixImporter() override;
 
     QVariantList playlists() const;
     QString error() const { return m_error; }
