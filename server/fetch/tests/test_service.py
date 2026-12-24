@@ -1,5 +1,6 @@
 # End-to-end test of the API + worker with a fake yt-dlp runner and fake Navidrome (no network, no downloads).
 import json
+import socket
 import tempfile
 import threading
 import time
@@ -110,12 +111,28 @@ class Service(unittest.TestCase):
         job = self.wait_finished(r["id"])
         self.assertEqual([i["state"] for i in job["items"]], ["done", "done"])
         self.assertEqual(job["items"][0]["title"], "Uprising")  # list tags win over YouTube's
+        self.assertEqual((job["items"][1]["artist"], job["items"][1]["title"]), ("nonsense", "nothing"))  # picked ones too
         self.assertEqual(len(self.nd.playlists["Mix"]), 2)
 
     def test_bad_input(self):
         self.assertEqual(self.call("POST", "/jobs", {"url": "file:///etc/passwd"})[0], 400)
         self.assertEqual(self.call("POST", "/jobs", {"url": "https://x.y", "preset": "flac"})[0], 400)
         self.assertEqual(self.call("POST", "/import/spotify", {"export": {}})[0], 400)
+
+    def test_wrong_types_get_an_answer(self):
+        yt = "https://www.youtube.com/watch?v=abc"
+        for path, body in [("/jobs", {"url": yt, "playlistName": 5}), ("/jobs", {"url": [yt]}), ("/jobs", {"text": 7}),
+                           ("/jobs", {"text": "a - b", "label": 7}), ("/jobs", {"url": yt, "preset": ["m4a"]}),
+                           ("/subscriptions", {"url": yt, "intervalHours": "soon"}), ("/subscriptions", {"url": 3}),
+                           ("/import/spotify", {"export": {"format": "tympanicz-import/1", "playlists": [3]}}),
+                           ("/jobs/99999999999999999999999/cancel", {})]:
+            self.assertEqual(self.call("POST", path, body)[0], 400, (path, body))
+        self.assertEqual(self.call("GET", "/jobs")[1]["jobs"], [])
+        with socket.create_connection(self.srv.server_address, timeout=5) as s:
+            s.sendall(f"POST /jobs HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: -1\r\n\r\n".encode())
+            self.assertIn(b" 400 ", s.recv(100))
+        self.call("POST", "/subscriptions", {"url": yt, "intervalHours": float("nan")})
+        self.assertEqual(self.call("GET", "/subscriptions")[1]["subscriptions"][0]["interval_hours"], 1.0)
 
 
 if __name__ == "__main__":

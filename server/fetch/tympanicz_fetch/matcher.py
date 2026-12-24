@@ -6,7 +6,8 @@ from difflib import SequenceMatcher
 from .titles import clean_channel, clean_title
 
 ACCEPT_SCORE = 0.72  # at or above: download without asking
-_VARIANTS = ("live", "cover", "remix", "karaoke", "instrumental", "sped up", "slowed", "nightcore", "8d")
+# Whole words: "Alive" and "Discovery" are not live versions or covers.
+_VARIANTS = re.compile(r"\b(live|cover|remix|karaoke|instrumental|sped up|slowed|nightcore|8d)\b", re.I)
 
 
 def _norm(text):
@@ -42,8 +43,8 @@ def score(want, cand):
         total += 0.08
     if (cand.get("channel") or "").endswith("- Topic"):
         total += 0.05  # YouTube Music auto-generated "song" upload: clean audio, right tags
-    wanted = (want["title"] + " " + want.get("artist", "")).lower()
-    if any(v in title.lower() and v not in wanted for v in _VARIANTS):
+    wanted = want["title"] + " " + (want.get("artist") or "")
+    if {v.lower() for v in _VARIANTS.findall(title)} - {v.lower() for v in _VARIANTS.findall(wanted)}:
         total -= 0.35
     return max(0.0, min(1.0, total))
 
