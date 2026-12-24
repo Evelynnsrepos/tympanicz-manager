@@ -118,7 +118,7 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
         emit accountChanged();
         loadAlbums();
         loadPlaylists();
-    }, [=, this] {   // wrong login or unreachable: nothing is saved, and an earlier login stays
+    }, [=] {   // wrong login or unreachable: nothing is saved, and an earlier login stays
         m_url = oldUrl;
         m_user = oldUser;
         m_salt = oldSalt;
@@ -146,7 +146,7 @@ void NavidromeSource::loadAlbums(const QString &sort) { loadAlbumPage(sort, 0, +
 void NavidromeSource::loadAlbumPage(const QString &sort, int offset, int run)
 {
     call("getAlbumList2", {{"type", sort}, {"size", "500"}, {"offset", QString::number(offset)}},
-         [=, this](const QVariantMap &body) {
+         [=](const QVariantMap &body) {
         if (run != m_albumRun)
             return;   // sorted another way, or signed out, in the meantime
         if (offset == 0)
