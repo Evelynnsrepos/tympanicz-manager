@@ -1,18 +1,88 @@
-# Runs tympanicz-fetch next to your existing Navidrome. Copy .env.example to .env and fill it in,
-# then: docker compose up -d --build
+# Everything Tympanicz plays from, on one server: Audiobookshelf, Navidrome, the music downloader,
+# Invidious (YouTube) and the sync server. install.sh fills in .env and starts it; see README.md.
 services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:13378:80"]
+    volumes:
+      - ${MEDIA_FOLDER:-/srv/tympanicz}/audiobooks:/audiobooks
+      - ${MEDIA_FOLDER:-/srv/tympanicz}/podcasts:/podcasts
+      - ${DATA_FOLDER:-.}/audiobookshelf/config:/config
+      - ${DATA_FOLDER:-.}/audiobookshelf/metadata:/metadata
+
+  navidrome:
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:4533:4533"]
+    environment:
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"   # no usage statistics to the Navidrome project
+    volumes:
+      - ${MUSIC_FOLDER:-/srv/tympanicz/music}:/music:ro
+      - ${DATA_FOLDER:-.}/navidrome:/data
+
   fetch:
     build: ./fetch
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"   # files get your user, so Navidrome can read them
-    ports:
-      - "8765:8765"
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8765:8765"]
     environment:
       FETCH_TOKEN: ${FETCH_TOKEN}
-      NAVIDROME_URL: ${NAVIDROME_URL}
+      NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
       NAVIDROME_USER: ${NAVIDROME_USER}
       NAVIDROME_PASSWORD: ${NAVIDROME_PASSWORD}
       YTDLP_COOKIES: /data/cookies.txt     # optional, for age-restricted videos
     volumes:
-      - ${MUSIC_FOLDER}:/music             # the same folder Navidrome (and ABS, if you like) reads
-      - ./fetch-data:/data
+      - ${MUSIC_FOLDER:-/srv/tympanicz/music}:/music
+      - ${DATA_FOLDER:-.}/fetch-data:/data
+
+  sync:
+    build: .
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:8787:8787"]
+    volumes:
+      - ${DATA_FOLDER:-.}/sync:/data
+
+  # Invidious, its video helper and its database, set up as on https://docs.invidious.io/installation/
+  invidious:
+    image: quay.io/invidious/invidious:latest
+    restart: unless-stopped
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3000:3000"]
+    environment:
+      INVIDIOUS_CONFIG: |
+        db: {dbname: invidious, user: kemal, password: kemal, host: invidious-db, port: 5432}
+        check_tables: true
+        invidious_companion:
+          - private_url: "http://companion:8282/companion"
+        invidious_companion_key: "${INVIDIOUS_COMPANION_KEY:-}"
+        hmac_key: "${INVIDIOUS_HMAC_KEY:-}"
+        registration_enabled: false
+    depends_on:
+      invidious-db: {condition: service_healthy}
+
+  companion:
+    image: quay.io/invidious/invidious-companion:latest
+    restart: unless-stopped
+    environment:
+      SERVER_SECRET_KEY: ${INVIDIOUS_COMPANION_KEY:-}
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["companion-cache:/var/tmp/youtubei.js"]
+
+  invidious-db:   # only reachable from the containers above, holds nothing but Invidious's cache
+    image: postgres:14
+    restart: unless-stopped
+    environment: {POSTGRES_DB: invidious, POSTGRES_USER: kemal, POSTGRES_PASSWORD: kemal}
+    volumes: ["invidious-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kemal -d invidious"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  companion-cache:
+  invidious-db:

@@ -171,7 +171,8 @@ Not part of the app build; Python, tested by `.github/workflows/music-server.yml
 
 | Part | Folder | Owns |
 |---|---|---|
-| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome) |
+| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome), `first_run` (logins and libraries on a new server) |
+| Whole server | `server/install.sh`, `server/docker-compose.yml` | Sets up and updates Audiobookshelf, Navidrome, tympanicz-fetch, Invidious and tympanicz-sync on one machine |
 | Spotify export | `tools/spotify-export/` | Standalone script: Spotify Web API or data-download zip -> `tympanicz-import/1` JSON |
 
 ## Packaging and releases

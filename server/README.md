@@ -1,6 +1,82 @@
 # Self-hosted servers
 
-Two optional services live here. Both run on your own machine.
+Everything Tympanicz plays from, on your own machine. The first part sets it all up in one go; the
+rest describes the two services made for Tympanicz, for running them on their own.
+
+## Everything at once
+
+`install.sh` sets up Audiobookshelf (audiobooks, podcasts, ebooks), Navidrome (music), the music
+downloader, Invidious (YouTube) and the sync server. It is made for a fresh **Debian 13** (no
+desktop, with "SSH server" ticked in the installer). Other systems with Docker work too.
+
+You need a 64-bit machine (x86 or ARM) with 4 GB of memory and 30 GB of disk, plus room for your
+books and music. **Keep it at home if you can:** YouTube often blocks the addresses of rented servers
+("Sign in to confirm you're not a bot"), and then neither downloads nor Invidious work.
+
+1. Give the server a fixed address in your router (on a FRITZ!Box: Home Network > Network > edit the
+   device > always assign the same IPv4 address). The app remembers that address.
+2. On the server:
+
+   ```sh
+   sudo apt install -y curl
+   curl -fsSLO https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/server/install.sh
+   sudo bash install.sh
+   ```
+
+3. Pick a username and password when it asks. At the end it prints the address of each service, the
+   token and the invite code. Enter them in Tympanicz under Settings > Connections and
+   Settings > Account & data.
+
+Run the same script again to update everything. It keeps your data and settings. The parts that talk to
+YouTube also update themselves every night at 04:30, because YouTube changes often.
+
+| What | Where |
+|---|---|
+| Your files | `/srv/tympanicz/audiobooks/<Author>/<Title>/`, `podcasts/`, `music/` |
+| Databases and settings | `/srv/tympanicz/data` |
+| Passwords, addresses, folders | `/opt/tympanicz-manager/server/.env` (run the script again after a change) |
+| Logs | `cd /opt/tympanicz-manager/server && sudo docker compose logs -f` |
+
+If you change your Navidrome password later, change it in `.env` too: the downloader signs in with it.
+
+**Making audiobooks** (Read4U) runs on your computer, not here. The finished books upload to
+Audiobookshelf by themselves.
+
+### Away from home
+
+Don't open these ports in your router: they speak plain http, and the app refuses that outside your home
+network. [Tailscale](https://tailscale.com) gives your own devices a private https address instead. Turn
+on MagicDNS and HTTPS certificates in its admin page (DNS), install it on the server and your devices, then:
+
+```sh
+curl -fsSL https://tailscale.com/install.sh | sudo sh
+sudo tailscale up
+for p in 13378 4533 8765 3000 8787; do sudo tailscale serve --bg --https=$((p + 10000)) http://127.0.0.1:$p; done
+tailscale serve status
+```
+
+The addresses are then `https://<server>.<tailnet>.ts.net` with these ports: Audiobookshelf 23378,
+Navidrome 14533, Get music 18765, YouTube 13000, sync 18787. They work at home too, so you can use only
+these. On a rented server this is the only way in: the script opens nothing to the internet there.
+
+### Backup
+
+```sh
+cd /opt/tympanicz-manager/server
+sudo docker compose stop
+sudo tar czf /root/tympanicz-$(date +%F).tar.gz .env -C /srv/tympanicz data
+sudo docker compose start
+```
+
+Copy that file to another machine. It has your password in it. Books and music are not in it.
+
+### Moving from another machine
+
+Copy your files into the folders above, then `sudo chown -R 1000:1000 /srv/tympanicz/{audiobooks,podcasts,music}`
+(use your own ids if `id` shows others) and scan the libraries. To keep your sync account, stop the old
+sync server and copy its `tympanicz-sync.sqlite` to `/srv/tympanicz/data/sync/` while the new one is stopped.
+Listening progress in Audiobookshelf and playlists in Navidrome live in their own databases, which only
+fit if the files keep their old paths; plan that part before you start using the new server.
 
 ## Sync server (tympanicz-sync)
 
@@ -72,8 +148,8 @@ On the machine that has the music folder (needs Docker):
 git clone https://github.com/Evelynnsrepos/tympanicz-manager
 cd tympanicz-manager/server
 cp .env.example .env
-nano .env          # set FETCH_TOKEN, MUSIC_FOLDER, Navidrome login, PUID/PGID
-docker compose up -d --build
+nano .env          # set FETCH_TOKEN, MUSIC_FOLDER, NAVIDROME_URL and login, PUID/PGID
+docker compose up -d --build --no-deps fetch
 curl http://localhost:8765/health    # {"ok": true}
 ```
 
