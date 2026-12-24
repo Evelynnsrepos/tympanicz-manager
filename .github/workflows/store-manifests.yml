@@ -1,0 +1,26 @@
+# Installs the current release through the Homebrew cask (Casks/) and the Scoop manifest (bucket/).
+name: Homebrew and Scoop
+on:
+  push:
+    branches: [main, unstable]
+    paths: ['Casks/**', 'bucket/**', '.github/workflows/store-manifests.yml']
+
+jobs:
+  homebrew:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew tap evelynnsrepos/tympanicz "$PWD"
+      - run: brew install --cask evelynnsrepos/tympanicz/tympanicz
+      - run: test -x /Applications/tympanicz.app/Contents/MacOS/tympanicz
+
+  scoop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop install "$PWD\bucket\tympanicz.json"
+          if (-not (Test-Path "$HOME\scoop\apps\tympanicz\current\Tympanicz.exe")) { exit 1 }

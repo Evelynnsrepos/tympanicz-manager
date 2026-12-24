@@ -1,0 +1,36 @@
+# Builds the apt, dnf and pacman repos in clean distro containers, then installs and starts the app
+# from each in a fresh one. flatpak.yml publishes the result; on `unstable` it only checks.
+name: Packages
+on:
+  push:
+    branches: [unstable]
+    paths: ['packaging/linux/**', 'packaging/arch/**', 'packaging/nix/**', 'flake.*', 'CMakeLists.txt', '.github/workflows/packages.yml']
+  workflow_call:
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13', 'ubuntu:26.04', 'fedora:44', 'fedora:45', 'archlinux:latest']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker run --rm -e RELEASE=${{ github.run_number }} -v "$PWD":/src ${{ matrix.image }} /src/packaging/linux/build-repo.sh /src/build-repo
+      - name: Install and start on a clean system
+        run: docker run --rm -v "$PWD":/src:ro ${{ matrix.image }} /src/packaging/linux/test-repo.sh /src/build-repo
+      - id: name
+        run: echo "name=$(echo '${{ matrix.image }}' | tr ':' '-')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-${{ steps.name.outputs.name }}
+          path: build-repo
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix build -L .
+      - run: QT_QPA_PLATFORM=offscreen timeout 8 ./result/bin/tympanicz --ui-test || [ $? = 124 ]

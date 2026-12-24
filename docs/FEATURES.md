@@ -8,6 +8,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Qt 6 / QML app skeleton with basic theme engine
 - [x] CI builds for Linux, Windows, macOS
 - [x] Flatpak repo on GitHub Pages (`flatpak update` works)
+- [x] Packages for apt, dnf, pacman, Nix, Homebrew and Scoop ([INSTALL.md](INSTALL.md))
 
 ## Step 2: Core player (Linux desktop first)
 - [x] Log in to Audiobookshelf (remembers session)

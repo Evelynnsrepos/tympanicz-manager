@@ -52,6 +52,21 @@ QML:
 | `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
+## Packaging
+
+| Piece | Job |
+|---|---|
+| `packaging/linux/Packages.cmake` | CPack settings for `.deb` and `.rpm` |
+| `packaging/arch/PKGBUILD`, `packaging/nix/package.nix` + `flake.nix` | Arch and Nix packages |
+| `packaging/linux/build-repo.sh` | Runs in a distro container, builds that distro's package and its ready repo folder (`apt/`, `rpm/`, `arch/`) |
+| `packaging/linux/test-repo.sh` | Installs from that folder in a fresh container and starts the app |
+| `.github/workflows/packages.yml` | Runs both scripts for every distro; called by `flatpak.yml`, which puts all repos on GitHub Pages |
+| `Casks/`, `bucket/` | Homebrew cask and Scoop manifest, pointing at the latest GitHub release; the folder names are fixed by those tools |
+
+Distro packages build with `TYMPANICZ_SYSTEM_KEYCHAIN=ON` (the distro's QtKeychain); everything else
+downloads QtKeychain and links it statically. A new distro is one entry in the `packages.yml` matrix,
+plus a function in both scripts if its package manager is new.
+
 ## Player engine design
 
 Built on Qt Multimedia with **two decks** (two `QMediaPlayer` + `QAudioOutput` pairs).
