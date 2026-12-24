@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -40,7 +41,12 @@ QJsonValue encodeSetting(const QString &key, const QVariant &v)
 {
     if (key == "theme/path" && v.toString().startsWith(themesDir() + '/'))
         return "@user/" + QFileInfo(v.toString()).fileName();
-    return QJsonValue::fromVariant(v);
+    // The settings file gives numbers and switches back as text after a restart, and an empty list as nothing.
+    // Without one form for both, unchanged settings looked edited and went over the ones from other devices.
+    if (!v.isValid())
+        return QJsonArray();
+    const QJsonValue json = QJsonValue::fromVariant(v);
+    return json.isArray() || json.isObject() ? json : QJsonValue(v.toString());
 }
 
 QVariant decodeSetting(const QString &key, const QJsonValue &v)
