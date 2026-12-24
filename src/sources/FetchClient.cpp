@@ -2,6 +2,9 @@
 // (list files are sent as text, Spotify exports as parsed JSON).
 #include "FetchClient.h"
 
+#include "core/HomeNetwork.h"
+#include "core/SecretStore.h"
+
 #include <QFile>
 #include <QJsonDocument>
 #include <QNetworkReply>
@@ -10,8 +13,11 @@
 
 FetchClient::FetchClient(QObject *parent) : QObject(parent)
 {
-    m_url = QSettings().value("fetch/url").toString();
-    m_token = QSettings().value("fetch/token").toString();
+    QSettings s;
+    m_url = s.value("fetch/url").toString();
+    if (s.contains("fetch/token") && SecretStore::write("fetch", s.value("fetch/token").toString()))
+        s.remove("fetch/token");   // older versions kept it in the settings file
+    m_token = m_url.isEmpty() ? QString() : SecretStore::read("fetch");
     m_timer.setInterval(2000);
     connect(&m_timer, &QTimer::timeout, this, &FetchClient::poll);
 }
@@ -21,12 +27,12 @@ void FetchClient::configure(const QString &url, const QString &token)
     QString u = url.trimmed();
     while (u.endsWith('/'))
         u.chop(1);
-    if (!u.isEmpty() && !u.startsWith("http"))
-        u.prepend("http://");
+    if (!u.isEmpty())
+        u = HomeNetwork::withScheme(u);
     m_url = u;
     m_token = token.trimmed();
     QSettings().setValue("fetch/url", m_url);
-    QSettings().setValue("fetch/token", m_token);
+    SecretStore::write("fetch", m_token);   // empty removes it
     emit configChanged();
     refresh();
 }

@@ -2,6 +2,9 @@
 // Subsonic albums/songs/playlists to the entries the queue, player and downloads use.
 #include "NavidromeSource.h"
 
+#include "core/HomeNetwork.h"
+#include "core/SecretStore.h"
+
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QNetworkReply>
@@ -9,13 +12,23 @@
 #include <QSettings>
 #include <QUrlQuery>
 
+namespace {
+const QString kSecret = QStringLiteral("navidrome");   // "<salt>:<token>", as good as the password
+}
+
 NavidromeSource::NavidromeSource(QObject *parent) : QObject(parent)
 {
     QSettings s;
     m_url = s.value("navidrome/url").toString();
     m_user = s.value("navidrome/user").toString();
-    m_salt = s.value("navidrome/salt").toString();
-    m_token = s.value("navidrome/token").toString();
+    if (s.contains("navidrome/token")   // older versions kept it in the settings file
+        && SecretStore::write(kSecret, s.value("navidrome/salt").toString() + ':' + s.value("navidrome/token").toString())) {
+        s.remove("navidrome/salt");
+        s.remove("navidrome/token");
+    }
+    const QString secret = m_url.isEmpty() ? QString() : SecretStore::read(kSecret);
+    m_salt = secret.section(':', 0, 0);
+    m_token = secret.section(':', 1);
 #ifdef Q_OS_IOS
     m_transcode = s.value("navidrome/transcode", true).toBool();   // iOS can't play Opus files
 #else
@@ -90,8 +103,9 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
     QString u = url.trimmed();
     while (u.endsWith('/'))
         u.chop(1);
-    if (!u.isEmpty() && !u.startsWith("http"))
-        u.prepend("http://");
+    if (!u.isEmpty())
+        u = HomeNetwork::withScheme(u);
+    const QString oldUrl = m_url, oldUser = m_user, oldSalt = m_salt, oldToken = m_token;
     m_url = u;
     m_user = user.trimmed();
     m_salt = QString::number(QRandomGenerator::global()->generate64(), 36);
@@ -100,22 +114,24 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
         QSettings s;
         s.setValue("navidrome/url", m_url);
         s.setValue("navidrome/user", m_user);
-        s.setValue("navidrome/salt", m_salt);
-        s.setValue("navidrome/token", m_token);
+        SecretStore::write(kSecret, m_salt + ':' + m_token);
         emit accountChanged();
         loadAlbums();
         loadPlaylists();
-    }, [this] {   // wrong login or unreachable: nothing is saved
-        m_token.clear();
+    }, [=, this] {   // wrong login or unreachable: nothing is saved, and an earlier login stays
+        m_url = oldUrl;
+        m_user = oldUser;
+        m_salt = oldSalt;
+        m_token = oldToken;
         emit accountChanged();
     });
 }
 
 void NavidromeSource::signOut()
 {
-    for (const char *k : {"navidrome/salt", "navidrome/token"})
-        QSettings().remove(k);
+    SecretStore::remove(kSecret);
     m_token.clear();
+    ++m_albumRun;
     m_albums.clear();
     m_playlists.clear();
     setSongs({}, {});
@@ -124,11 +140,19 @@ void NavidromeSource::signOut()
     emit accountChanged();
 }
 
-void NavidromeSource::loadAlbums(const QString &sort)
+void NavidromeSource::loadAlbums(const QString &sort) { loadAlbumPage(sort, 0, ++m_albumRun); }
+
+// The server gives at most 500 albums at a time.
+void NavidromeSource::loadAlbumPage(const QString &sort, int offset, int run)
 {
-    call("getAlbumList2", {{"type", sort}, {"size", "500"}}, [this](const QVariantMap &body) {
-        m_albums.clear();
-        for (const QVariant &v : body.value("albumList2").toMap().value("album").toList()) {
+    call("getAlbumList2", {{"type", sort}, {"size", "500"}, {"offset", QString::number(offset)}},
+         [=, this](const QVariantMap &body) {
+        if (run != m_albumRun)
+            return;   // sorted another way, or signed out, in the meantime
+        if (offset == 0)
+            m_albums.clear();
+        const QVariantList page = body.value("albumList2").toMap().value("album").toList();
+        for (const QVariant &v : page) {
             const QVariantMap a = v.toMap();
             m_albums.append(QVariantMap{
                 {"id", a.value("id")}, {"title", a.value("name")}, {"author", a.value("artist")},
@@ -136,6 +160,8 @@ void NavidromeSource::loadAlbums(const QString &sort)
                 {"cover", apiUrl("getCoverArt", {{"id", a.value("coverArt").toString()}, {"size", "400"}}).toString()}});
         }
         emit albumsChanged();
+        if (page.size() == 500 && sort != "random")
+            loadAlbumPage(sort, offset + 500, run);
     });
 }
 
