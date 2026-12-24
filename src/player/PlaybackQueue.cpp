@@ -27,12 +27,13 @@ QVariantList PlaybackQueue::entries() const
 
 QVariantMap PlaybackQueue::current() const
 {
-    return m_pos >= 0 && m_pos < m_order.size() ? m_items[m_order[m_pos]].toMap() : QVariantMap();
+    return !m_removed && m_pos >= 0 && m_pos < m_order.size() ? m_items[m_order[m_pos]].toMap() : QVariantMap();
 }
 
 void PlaybackQueue::setList(const QVariantList &list, int start)
 {
     m_items = list;
+    m_removed = false;
     m_order.clear();
     for (int i = 0; i < m_items.size(); ++i)
         m_order.append(i);
@@ -56,7 +57,7 @@ void PlaybackQueue::add(const QVariantMap &entry)
 void PlaybackQueue::playNext(const QVariantMap &entry)
 {
     m_items.append(entry);
-    m_order.insert(m_pos + 1, int(m_items.size()) - 1);
+    m_order.insert(m_removed ? m_pos : m_pos + 1, int(m_items.size()) - 1);
     if (m_pos < 0)
         m_pos = 0;
     save();
@@ -72,10 +73,14 @@ void PlaybackQueue::removeAt(int position)
     for (int &i : m_order)
         if (i > item)
             --i;
-    if (position < m_pos || m_pos >= m_order.size())
+    if (position < m_pos)
         --m_pos;
-    if (m_order.isEmpty())
+    else if (position == m_pos)
+        m_removed = true;   // it goes on playing; m_pos is now the entry after it, which next() must not skip
+    if (m_order.isEmpty()) {
         m_pos = -1;
+        m_removed = false;
+    }
     save();
     emit changed();
 }
@@ -84,20 +89,29 @@ void PlaybackQueue::move(int from, int to)
 {
     if (from < 0 || to < 0 || from >= m_order.size() || to >= m_order.size() || from == to)
         return;
-    const int cur = m_pos >= 0 ? m_order[m_pos] : -1;
+    const int cur = m_order.value(m_pos, -1);
     m_order.move(from, to);
-    m_pos = int(m_order.indexOf(cur));
+    if (!m_removed)
+        m_pos = int(m_order.indexOf(cur));
     save();
     emit changed();
 }
 
 void PlaybackQueue::clear() { setList({}); }
 
+bool PlaybackQueue::hasNext() const
+{
+    if (m_repeat == "one")
+        return false;
+    return (m_removed ? m_pos : m_pos + 1) < m_order.size() || (m_repeat == "all" && m_order.size() > 1);
+}
+
 QVariantMap PlaybackQueue::jumpTo(int position)
 {
     if (position < 0 || position >= m_order.size())
         return {};
     m_pos = position;
+    m_removed = false;
     save();
     emit changed();
     return current();
@@ -107,10 +121,11 @@ QVariantMap PlaybackQueue::next(bool automatic)
 {
     if (m_order.isEmpty())
         return {};
-    if (automatic && m_repeat == "one")
+    if (automatic && m_repeat == "one" && !m_removed)
         return current();
-    if (m_pos + 1 < m_order.size()) {
-        ++m_pos;
+    const int following = m_removed ? m_pos : m_pos + 1;
+    if (following < m_order.size()) {
+        m_pos = following;
     } else if (m_repeat == "all") {
         m_pos = 0;
         if (m_shuffle)
@@ -118,6 +133,7 @@ QVariantMap PlaybackQueue::next(bool automatic)
     } else {
         return {};
     }
+    m_removed = false;
     save();
     emit changed();
     return current();
@@ -128,6 +144,7 @@ QVariantMap PlaybackQueue::previous()
     if (m_order.isEmpty())
         return {};
     m_pos = m_pos > 0 ? m_pos - 1 : (m_repeat == "all" ? int(m_order.size()) - 1 : 0);
+    m_removed = false;
     save();
     emit changed();
     return current();
@@ -138,8 +155,9 @@ void PlaybackQueue::markPlaying(const QString &itemId, const QString &episodeId)
     for (int p = 0; p < m_order.size(); ++p) {
         const QVariantMap e = m_items[m_order[p]].toMap();
         if (e.value("itemId").toString() == itemId && e.value("episodeId").toString() == episodeId) {
-            if (p != m_pos) {
+            if (p != m_pos || m_removed) {
                 m_pos = p;
+                m_removed = false;
                 save();
                 emit changed();
             }
@@ -153,12 +171,12 @@ void PlaybackQueue::setShuffle(bool on)
     if (on == m_shuffle)
         return;
     m_shuffle = on;
-    const int cur = m_pos >= 0 ? m_order[m_pos] : -1;
+    const int cur = m_order.value(m_pos, -1);
     if (on) {
         reshuffle();
-    } else {
+    } else {   // nothing current (the last one was removed): stay at the end
         std::sort(m_order.begin(), m_order.end());
-        m_pos = cur >= 0 ? int(m_order.indexOf(cur)) : -1;
+        m_pos = cur >= 0 ? int(m_order.indexOf(cur)) : m_removed ? int(m_order.size()) : -1;
     }
     save();
     emit changed();

@@ -66,6 +66,26 @@ private slots:
         q.removeAt(0);   // remove "a" before the cursor
         QCOMPARE(id(q.current()), QString("x"));
     }
+    void removingWhatPlaysSkipsNothing()
+    {
+        PlaybackQueue q;
+        q.setList(three(), 0);
+        q.removeAt(0);
+        QCOMPARE(q.index(), -1);   // "a" is still playing, but no longer in the list
+        QVERIFY(q.hasNext());
+        q.playNext(QVariantMap{{"itemId", "x"}});
+        QCOMPARE(id(q.next(true)), QString("x"));
+        QCOMPARE(id(q.next(true)), QString("b"));
+        QCOMPARE(id(q.next(true)), QString("c"));
+        q.removeAt(2);
+        QVERIFY(!q.hasNext());
+        q.setShuffle(true);
+        q.setShuffle(false);
+        QVERIFY(q.next(true).isEmpty());
+        QCOMPARE(id(q.previous()), QString("x"));   // in the order they were added
+        q.clear();
+        QVERIFY(!q.hasNext() && q.next(true).isEmpty());
+    }
 };
 
 QTEST_MAIN(QueueTest)

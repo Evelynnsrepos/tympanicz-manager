@@ -19,7 +19,7 @@ public:
     explicit PlaybackQueue(const QString &key = "queue", QObject *parent = nullptr);
 
     QVariantList entries() const;
-    int index() const { return m_pos; }
+    int index() const { return m_removed ? -1 : m_pos; }
     bool shuffle() const { return m_shuffle; }
     void setShuffle(bool on);
     QString repeat() const { return m_repeat; }
@@ -36,6 +36,7 @@ public:
     Q_INVOKABLE void cycleRepeat();                        // off -> all -> one -> off
 
     QVariantMap current() const;
+    bool hasNext() const;   // whether next(true) brings another entry
     // Called when the current entry finished (auto=true) or the user pressed next/previous.
     // Returns the entry to play, or an empty map to stop.
     QVariantMap next(bool automatic);
@@ -53,6 +54,7 @@ private:
     QVariantList m_items;   // insertion order
     QList<int> m_order;     // play order: indices into m_items
     int m_pos = -1;         // index into m_order
+    bool m_removed = false; // the current entry was taken out while playing; m_pos is the one after it
     bool m_shuffle = false;
     QString m_repeat = "off";
     QString m_key;
