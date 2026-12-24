@@ -29,6 +29,9 @@ bool run(QKeychain::Job &job)
 }
 }
 
+static bool s_unsaved = false;
+bool SecretStore::unsaved() { return s_unsaved; }
+
 #ifdef Q_OS_ANDROID
 // QtKeychain's Android backend encrypts with one RSA block (max 245 bytes), so Audiobookshelf's
 // longer JWT tokens never saved and every start needed a new login. The app's own settings live
@@ -71,7 +74,8 @@ bool SecretStore::write(const QString &key, const QString &value)
     QKeychain::WritePasswordJob job(kService);
     job.setKey(key);
     job.setTextData(value);
-    return run(job);
+    s_unsaved = !run(job);
+    return !s_unsaved;
 }
 
 void SecretStore::remove(const QString &key)

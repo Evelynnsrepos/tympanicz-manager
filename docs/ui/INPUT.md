@@ -120,7 +120,7 @@ There are exactly four ways the app speaks. Each message uses the lowest one tha
 | **Banner** | One global condition: offline, a server needs sign-in, N changes to sync | Pill at the top centre of the page area (one at a time, most important wins) | While true |
 | **Dialog** | Only the permanent losses in law A4 | L3 dialog, destructive button outline-muted | Until answered |
 
-Banner priority, highest first: a server needs sign-in, offline, syncing N changes, back online.
+Banner priority, highest first: a login that could not be saved or a failed download (12 s), a server needs sign-in, offline, syncing N changes, back online.
 
 ## 6. Screen states
 

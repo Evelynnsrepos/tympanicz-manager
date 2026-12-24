@@ -41,6 +41,8 @@ class AppContext : public QObject
     Q_PROPERTY(bool taskbarRight READ taskbarRight WRITE setTaskbarRight NOTIFY taskbarRightChanged)
     // False until the first-run setup (profile, Audiobookshelf, music server) is finished or skipped.
     Q_PROPERTY(bool setupDone READ setupDone WRITE setSetupDone NOTIFY setupDoneChanged)
+    // The computer's keyring didn't take a login, so it will be asked for again after a restart.
+    Q_PROPERTY(bool loginsWontLast READ loginsWontLast NOTIFY loginsWontLastChanged)
 public:
     explicit AppContext(QObject *parent = nullptr);
     void expose(QQmlContext *ctx);
@@ -64,6 +66,7 @@ public:
     Q_INVOKABLE QString link(const QString &kind, const QString &id) const;
     bool taskbarRight() const;
     void setTaskbarRight(bool right);
+    bool loginsWontLast() const;
     bool setupDone() const;
     void setSetupDone(bool done);
     // GDPR erase: stops playback, removes saved logins and all local data, then quits.
@@ -72,6 +75,7 @@ public:
     Q_INVOKABLE void downloadSongs(const QVariantList &entries);
 
 signals:
+    void loginsWontLastChanged();
     // A song would not play; `skipped` tells whether the queue went on to the next one.
     void playFailed(const QString &title, bool skipped);
     // A book or podcast replaced another one on the Speech channel (QML offers Undo).

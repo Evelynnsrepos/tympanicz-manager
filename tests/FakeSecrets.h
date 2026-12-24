@@ -17,4 +17,5 @@ bool SecretStore::write(const QString &key, const QString &value)
     value.isEmpty() ? void(fakeSecrets().remove(key)) : void(fakeSecrets().insert(key, value));
     return true;
 }
+bool SecretStore::unsaved() { return false; }
 void SecretStore::remove(const QString &key) { fakeSecrets().remove(key); }
