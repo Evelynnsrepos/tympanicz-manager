@@ -44,6 +44,13 @@ class Matching(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(matcher.best(self.want, [])[0], None)
 
+    def test_variants_are_whole_words(self):
+        for title, other in [("Stayin' Alive", "Stayin' Alive (Live)"), ("Discovery", "Discovery (Cover)")]:
+            want = {"artist": "Ann", "title": title, "durationMs": None}
+            plain = matcher.score({**want, "title": title[:-1]}, {"title": title, "channel": "Ann"})
+            self.assertGreaterEqual(plain, matcher.ACCEPT_SCORE)
+            self.assertLess(matcher.score(want, {"title": other, "channel": "Ann"}), matcher.ACCEPT_SCORE)
+
 
 class Importers(unittest.TestCase):
     def test_lines(self):

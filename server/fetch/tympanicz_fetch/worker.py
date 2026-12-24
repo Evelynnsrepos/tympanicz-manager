@@ -49,8 +49,9 @@ class Worker(threading.Thread):
                                        artist=existing["artist"], title=existing["title"])
                 return
             tags = tags_from_info(info)
-            # Searches from a list/Spotify know the real artist and title; prefer them over YouTube's.
-            if item["artist"] and item["title"] and not is_url(item["source"] or ""):
+            # Searches from a list/Spotify know the real artist and title; prefer them over YouTube's, also when the
+            # video was picked by hand. Links never have an artist.
+            if item["artist"] and item["title"]:
                 tags.update(artist=item["artist"].split(",")[0].strip(), title=item["title"])
             self.store.update_item(iid, video_id=info["id"], artist=tags["artist"], title=tags["title"])
             tags, path = self.runner.download(

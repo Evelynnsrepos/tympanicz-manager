@@ -2,12 +2,15 @@
 # "Authorization: Bearer <FETCH_TOKEN>". The Tympanicz app polls /jobs for live progress.
 import hmac
 import json
+import logging
 import re
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .importers import is_url, parse_lines, parse_spotify
 from .ytdlp_runner import DEFAULT_PRESET, PRESETS
 
+log = logging.getLogger(__name__)
 MAX_BODY = 32 * 1024 * 1024  # a big Spotify export is a few MB
 
 
@@ -116,7 +119,7 @@ def make_server(host, port, token, store, worker):
         """{url, preset?, playlistName?, intervalHours?}"""
         if not is_url(body.get("url") or ""):
             raise ApiError(400, "url must start with http(s)://")
-        hours = max(float(body.get("intervalHours") or 6), 1.0)
+        hours = min(max(1.0, float(body.get("intervalHours") or 6)), 24.0 * 365)
         sid = store.add_subscription(body["url"], preset_of(body), (body.get("playlistName") or "").strip(), hours)
         worker.wake.set()
         return {"id": sid}
@@ -128,6 +131,7 @@ def make_server(host, port, token, store, worker):
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "tympanicz-fetch"
+        timeout = 60  # a client that stops sending must not hold a thread for ever
 
         def _send(self, status, payload):
             data = json.dumps(payload).encode()
@@ -148,6 +152,8 @@ def make_server(host, port, token, store, worker):
                 length = int(self.headers.get("Content-Length") or 0)
                 if length > MAX_BODY:
                     raise ApiError(413, "body too large")
+                if length < 0:
+                    raise ApiError(400, "bad Content-Length")
                 body = json.loads(self.rfile.read(length) or b"{}") if length else {}
                 if not isinstance(body, dict):
                     raise ApiError(400, "body must be a JSON object")
@@ -160,6 +166,10 @@ def make_server(host, port, token, store, worker):
                 self._send(e.status, {"error": str(e)})
             except json.JSONDecodeError:
                 self._send(400, {"error": "invalid JSON"})
+            except (AttributeError, KeyError, OverflowError, TypeError, ValueError, sqlite3.Error) as e:
+                # Mostly a field of the wrong type, such as a number for a name.
+                log.warning("%s %s: %r", method, path, e)
+                self._send(400, {"error": "malformed request"})
 
         def do_GET(self):
             self._handle("GET")
