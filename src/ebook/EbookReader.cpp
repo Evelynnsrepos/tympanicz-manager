@@ -128,7 +128,7 @@ void EbookReader::fetch(const QString &itemId, const QString &ext, const std::fu
         return;
     }
     setBusy(true);
-    m_abs->freshToken([=, this] { download(itemId, file, done); });
+    m_abs->freshToken([=] { download(itemId, file, done); });
 }
 
 void EbookReader::download(const QString &itemId, const QString &file, const std::function<void(const QString &)> &done)
