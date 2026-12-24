@@ -174,13 +174,21 @@ void LibraryModel::rebuild()
         emit countChanged();
         return;
     }
-    std::stable_sort(m_rows.begin(), m_rows.end(), [&](const QVariantMap &a, const QVariantMap &b) {
+    // What is compared is looked up once per item: digging it out in every comparison took seconds for 10,000 items.
+    struct Keyed { qint64 added; QString main, title; QVariantMap item; };
+    QList<Keyed> keyed;
+    keyed.reserve(m_rows.size());
+    const char *f = key == "author" ? "author" : key == "series" ? "series" : "title";
+    for (const QVariantMap &r : std::as_const(m_rows))
+        keyed.append({r.value("addedAt").toLongLong(), field(r, f), field(r, "title"), r});
+    std::stable_sort(keyed.begin(), keyed.end(), [&](const Keyed &a, const Keyed &b) {
         if (key == "added")
-            return a.value("addedAt").toLongLong() > b.value("addedAt").toLongLong();
-        const char *f = key == "author" ? "author" : key == "series" ? "series" : "title";
-        const int c = QString::localeAwareCompare(field(a, f), field(b, f));
-        return c != 0 ? c < 0 : QString::localeAwareCompare(field(a, "title"), field(b, "title")) < 0;
+            return a.added > b.added;
+        const int c = QString::localeAwareCompare(a.main, b.main);
+        return c != 0 ? c < 0 : QString::localeAwareCompare(a.title, b.title) < 0;
     });
+    for (qsizetype i = 0; i < keyed.size(); ++i)
+        m_rows[i] = keyed[i].item;
     endResetModel();
     emit countChanged();
 }
