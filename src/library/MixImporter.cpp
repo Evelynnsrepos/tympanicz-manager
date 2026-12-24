@@ -19,8 +19,6 @@ MixImporter::MixImporter(MixPlaylists *mixes, NavidromeSource *navidrome, YouTub
 {
 }
 
-MixImporter::~MixImporter() { m_mixes->flush(); }
-
 QVariantList MixImporter::playlists() const
 {
     QVariantList out;

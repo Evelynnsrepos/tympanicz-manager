@@ -14,6 +14,7 @@ class MixPlaylists : public QObject
 
 public:
     explicit MixPlaylists(QObject *parent = nullptr);
+    ~MixPlaylists() override;   // saves what an import has found so far
 
     // Covers are looked up, never stored: music server links carry the login token.
     void setCoverLookup(std::function<QString(const QString &itemId)> f) { m_cover = std::move(f); }
