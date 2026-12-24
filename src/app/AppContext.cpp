@@ -547,6 +547,8 @@ bool AppContext::setupDone() const { return QSettings().value("app/setupDone", f
 
 void AppContext::setSetupDone(bool done)
 {
+    m_navidrome->signOut();
+    m_fetch->configure({}, {});
     if (done == setupDone())
         return;
     QSettings().setValue("app/setupDone", done);

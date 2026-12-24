@@ -74,6 +74,7 @@ signals:
     void errorChanged();
 
 private:
+    void loadAlbumPage(const QString &sort, int offset, int run);
     QUrl apiUrl(const QString &method, const QList<QPair<QString, QString>> &params = {}) const;
     void call(const QString &method, const QList<QPair<QString, QString>> &params,
               std::function<void(const QVariantMap &)> ok, std::function<void()> fail = {});
@@ -86,5 +87,6 @@ private:
     bool m_transcode = false;
     QVariantList m_albums, m_playlists, m_songs;
     QHash<QString, QVariantMap> m_known;   // song id -> Subsonic song, for resolve() without a request
+    int m_albumRun = 0;   // the newest loadAlbums; answers for older ones are dropped
     int m_busy = 0;
 };

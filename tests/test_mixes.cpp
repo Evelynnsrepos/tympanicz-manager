@@ -12,6 +12,7 @@
 #include <QTest>
 #include <QUrlQuery>
 
+#include "FakeSecrets.h"
 #include "library/MixImporter.h"
 #include "library/MixPlaylists.h"
 #include "library/PlaylistFile.h"
