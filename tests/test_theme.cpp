@@ -162,6 +162,24 @@ private slots:
         QCOMPARE(ImageCache::normalizeUrl("https://i.imgur.com/AbC123x.jpg"), QString("https://i.imgur.com/AbC123x.jpg"));
         QCOMPARE(ImageCache::normalizeUrl("https://example.com/a.png"), QString("https://example.com/a.png"));
     }
+    void aBrokenImportKeepsTheThemeWithThatName()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QTemporaryDir dir;
+        const auto file = [&](const QByteArray &data) {
+            QFile f(dir.filePath("mine.json"));
+            if (f.open(QIODevice::WriteOnly))
+                f.write(data);
+            return QUrl::fromLocalFile(f.fileName()).toString();
+        };
+        ThemeEngine t;
+        QVERIFY(t.importTheme(file(json("{'name':'Mine','colors':{'accent':'#ff0000'}}"))));
+        const QString installed = t.path();
+        QVERIFY(!t.importTheme(file("half a the")));
+        QVERIFY(QFile::exists(installed));
+        QCOMPARE(t.name(), QString("Mine"));
+        QFile::remove(installed);
+    }
 };
 
 QTEST_MAIN(ThemeTest)

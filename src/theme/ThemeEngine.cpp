@@ -19,6 +19,7 @@
 #include <QPalette>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
@@ -202,24 +203,27 @@ bool ThemeEngine::exportTheme(const QString &fileUrl) const
     QFile f(toLocal(fileUrl));
     if (!f.open(QIODevice::WriteOnly))
         return false;
-    f.write(QJsonDocument(m_root).toJson());
-    return true;
+    return f.write(QJsonDocument(m_root).toJson()) >= 0 && f.flush();
 }
 
 bool ThemeEngine::importTheme(const QString &fileUrl)
 {
     const QString src = toLocal(fileUrl);
-    const QString dest = userThemeDir() + '/' + QFileInfo(src).fileName();
-    if (src != dest) {
-        QFile::remove(dest);
-        if (!QFile::copy(src, dest)) {
-            setStatus(tr("Could not import %1").arg(src));
-            return false;
-        }
+    const QString dest = userThemeDir() + '/' + QFileInfo(src).completeBaseName() + ".json";
+    QFile in(src);
+    if (!in.open(QIODevice::ReadOnly)) {
+        setStatus(tr("Could not import %1").arg(src));
+        return false;
     }
-    if (!load(dest)) {
-        QFile::remove(dest);
+    const QByteArray data = in.readAll();
+    in.close();
+    if (!QJsonDocument::fromJson(data).isObject()) {   // checked first: it may replace a theme with the same file name
         setStatus(tr("That file is not a valid theme"));
+        return false;
+    }
+    QSaveFile out(dest);
+    if (!out.open(QIODevice::WriteOnly) || out.write(data) < 0 || !out.commit() || !load(dest)) {
+        setStatus(tr("Could not import %1").arg(src));
         return false;
     }
     emit availableChanged();
