@@ -8,7 +8,9 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSaveFile>
 #include <QStandardPaths>
+#include <utility>
 
 namespace {
 QString storePath()
@@ -20,11 +22,37 @@ QString storePath()
 ProgressSync::ProgressSync(AbsClient *abs, QObject *parent) : QObject(parent), m_abs(abs)
 {
     load();
+    useAccount();
+    connect(abs, &AbsClient::sessionChanged, this, &ProgressSync::useAccount);
     m_retry.setInterval(60000);
     connect(&m_retry, &QTimer::timeout, this, &ProgressSync::flush);
     m_retry.start();
     connect(abs, &AbsClient::onlineChanged, this, [this] { if (m_abs->online()) flush(); });
     connect(abs, &AbsClient::librariesChanged, this, &ProgressSync::flush);   // fires after (re)login
+}
+
+// Every login has its own places: the same book can be at another point for someone else on the server.
+void ProgressSync::useAccount()
+{
+    const QString now = m_abs->accountId();
+    if (now.isEmpty() || now == m_account)
+        return;
+    m_others.insert(m_account, QVariantMap{{"local", m_local}, {"pending", m_pending}});
+    const QVariantMap next = m_others.take(now).toMap();
+    // What was kept before the first login (or by an older version) belongs to whoever signs in first.
+    const bool adopt = m_account.isEmpty();
+    if (adopt)
+        m_others.remove(m_account);
+    const QVariantMap before = std::exchange(m_local, next.value("local").toMap());
+    for (auto it = before.begin(); it != before.end(); ++it)
+        if ((adopt || it.key().startsWith("tts_")) && !m_local.contains(it.key()))   // made books belong to the device
+            m_local.insert(it.key(), it.value());
+    const QVariantMap waiting = std::exchange(m_pending, next.value("pending").toMap());
+    if (adopt)
+        m_pending.insert(waiting);
+    m_account = now;
+    save();
+    emit pendingChanged();
 }
 
 QString ProgressSync::key(const QString &itemId, const QString &episodeId)
@@ -73,23 +101,38 @@ void ProgressSync::rename(const QString &from, const QString &to)
 
 void ProgressSync::flush()
 {
-    if (m_flushing || m_pending.isEmpty() || !m_abs->loggedIn())
+    if (!m_flushing)
+        sendAfter({});
+}
+
+void ProgressSync::sendAfter(const QString &last)
+{
+    const auto it = std::as_const(m_pending).upperBound(last);
+    m_flushing = it != m_pending.cend() && m_abs->loggedIn();
+    if (!m_flushing)
         return;
-    m_flushing = true;
-    const QString k = m_pending.firstKey();
+    const QString k = it.key();
     QVariantMap rec = m_pending.value(k).toMap();
     const QString itemId = rec.take("itemId").toString(), episodeId = rec.take("episodeId").toString();
     const qint64 stamp = rec.value("lastUpdate").toLongLong();
-    m_abs->updateProgress(itemId, episodeId, rec, [=](bool ok) {
-        m_flushing = false;
-        if (!ok)
-            return;   // stays pending; retried by the timer or when we come back online
+    m_abs->updateProgress(itemId, episodeId, rec, [=](int status) {
+        if (status == 0) {   // server not reached: all stay pending; the timer or coming back online tries again
+            m_flushing = false;
+            return;
+        }
+        // A 404 that lasts a week is a deleted item. Before that it can be a proxy whose server is down.
+        const bool gone = status == 404 && QDateTime::currentMSecsSinceEpoch() - stamp > 7 * 86400000LL;
+        if (status != 200 && !gone) {
+            sendAfter(k);   // one item the server won't take must not hold up the others
+            return;
+        }
         // Only drop it if no newer record arrived while the request was in flight.
-        if (m_pending.value(k).toMap().value("lastUpdate").toLongLong() == stamp)
+        const bool newer = m_pending.value(k).toMap().value("lastUpdate").toLongLong() != stamp;
+        if (!newer)
             m_pending.remove(k);
         save();
         emit pendingChanged();
-        flush();
+        sendAfter(newer ? last : k);
     });
 }
 
@@ -112,12 +155,17 @@ void ProgressSync::load()
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
     m_local = root.value("local").toObject().toVariantMap();
     m_pending = root.value("pending").toObject().toVariantMap();
+    m_others = root.value("others").toObject().toVariantMap();
+    m_account = root.value("account").toString();
 }
 
 void ProgressSync::save() const
 {
-    QFile f(storePath());
-    if (f.open(QIODevice::WriteOnly))
-        f.write(QJsonDocument(QJsonObject{{"local", QJsonObject::fromVariantMap(m_local)},
-                                          {"pending", QJsonObject::fromVariantMap(m_pending)}}).toJson());
+    QSaveFile f(storePath());   // replaced in one step: this is written every few seconds while playing
+    if (!f.open(QIODevice::WriteOnly))
+        return;
+    f.write(QJsonDocument(QJsonObject{{"account", m_account}, {"local", QJsonObject::fromVariantMap(m_local)},
+                                      {"pending", QJsonObject::fromVariantMap(m_pending)},
+                                      {"others", QJsonObject::fromVariantMap(m_others)}}).toJson());
+    f.commit();
 }

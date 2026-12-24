@@ -278,6 +278,13 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_mixes PRIVATE src)
     target_link_libraries(test_mixes PRIVATE Qt6::Network Qt6::Test ZLIB::ZLIB)
     add_test(NAME test_mixes COMMAND test_mixes)
+    qt_add_executable(test_abs tests/test_abs.cpp tests/FakeServer.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/MadeBook.cpp src/ebook/EbookReader.cpp
+        src/core/ZipFile.cpp)
+    target_include_directories(test_abs PRIVATE src)
+    target_link_libraries(test_abs PRIVATE Qt6::Gui Qt6::Network Qt6::Test ZLIB::ZLIB)
+    add_test(NAME test_abs COMMAND test_abs)
+    set_tests_properties(test_abs PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_lyrics tests/test_lyrics.cpp src/lyrics/Lyrics.cpp)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)

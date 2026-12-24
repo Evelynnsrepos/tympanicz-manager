@@ -13,6 +13,7 @@
 #include <QLocale>
 #include <QNetworkReply>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
@@ -25,11 +26,26 @@ QString cacheRoot() { return QStandardPaths::writableLocation(QStandardPaths::Ap
 EbookReader::EbookReader(AbsClient *abs, QObject *parent) : QObject(parent), m_abs(abs)
 {
     QDir().mkpath(cacheRoot());
-    m_unsent = QSettings().value("ebookUnsent").toMap();
+    useAccount();
+    connect(m_abs, &AbsClient::aboutToSwitch, this, &EbookReader::close);
+    connect(m_abs, &AbsClient::sessionChanged, this, &EbookReader::useAccount);
     m_pushTimer.setSingleShot(true);
     m_pushTimer.setInterval(5000);
     connect(&m_pushTimer, &QTimer::timeout, this, &EbookReader::pushProgress);
     connect(m_abs, &AbsClient::onlineChanged, this, [this] { if (m_abs->online()) pushProgress(); });
+}
+
+// Positions waiting to be sent, one list per login. An older version's single list goes to the first one.
+void EbookReader::useAccount()
+{
+    m_unsentKey = "ebookUnsentBy/" + QString::fromLatin1(m_abs->accountId().toUtf8().toHex());
+    QSettings s;
+    m_unsent = s.value(m_unsentKey).toMap();
+    if (s.contains("ebookUnsent") && !m_abs->accountId().isEmpty()) {
+        m_unsent.insert(s.value("ebookUnsent").toMap());
+        s.remove("ebookUnsent");
+        s.setValue(m_unsentKey, m_unsent);
+    }
 }
 
 double EbookReader::bookProgress(int chapter, double fraction, int chapters)
@@ -73,11 +89,11 @@ void EbookReader::pushProgress()
     for (auto it = m_unsent.cbegin(); it != m_unsent.cend(); ++it) {
         const QString itemId = it.key();
         const double progress = it.value().toDouble();
-        m_abs->updateProgress(itemId, {}, {{"ebookProgress", progress}}, [this, itemId, progress](bool ok) {
+        m_abs->updateProgress(itemId, {}, {{"ebookProgress", progress}}, [this, itemId, progress, key = m_unsentKey](int status) {
             // Only drop it if no newer position was queued meanwhile.
-            if (ok && m_unsent.value(itemId).toDouble() == progress) {
+            if (status == 200 && key == m_unsentKey && m_unsent.value(itemId).toDouble() == progress) {
                 m_unsent.remove(itemId);
-                QSettings().setValue("ebookUnsent", m_unsent);
+                QSettings().setValue(m_unsentKey, m_unsent);
             }
         });
     }
@@ -88,6 +104,7 @@ void EbookReader::openItem(const QString &itemId, const QString &title, const QS
     close();
     m_itemId = itemId;
     m_title = title;
+    setError({});
     const QString ext = format.isEmpty() ? QString("epub") : format.toLower();
     fetch(itemId, ext, [this, itemId, ext](const QString &file) {
         if (file.isEmpty() || m_itemId != itemId)
@@ -111,7 +128,14 @@ void EbookReader::fetch(const QString &itemId, const QString &ext, const std::fu
         return;
     }
     setBusy(true);
-    QNetworkReply *reply = m_net.get(QNetworkRequest(QUrl(m_abs->mediaUrl("/api/items/" + itemId + "/ebook"))));
+    m_abs->freshToken([=, this] { download(itemId, file, done); });
+}
+
+void EbookReader::download(const QString &itemId, const QString &file, const std::function<void(const QString &)> &done)
+{
+    QNetworkRequest req(QUrl(m_abs->mediaUrl("/api/items/" + itemId + "/ebook")));
+    req.setTransferTimeout(30000);
+    QNetworkReply *reply = m_net.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, file, done] {
         reply->deleteLater();
         setBusy(false);
@@ -120,14 +144,12 @@ void EbookReader::fetch(const QString &itemId, const QString &ext, const std::fu
             done({});
             return;
         }
-        QFile f(file);
-        if (!f.open(QIODevice::WriteOnly)) {
+        QSaveFile f(file);
+        if (!f.open(QIODevice::WriteOnly) || f.write(reply->readAll()) < 0 || !f.commit()) {
             setError(tr("Cannot save the ebook"));
             done({});
             return;
         }
-        f.write(reply->readAll());
-        f.close();
         done(file);
     });
 }
@@ -189,10 +211,11 @@ bool EbookReader::loadEpub(const QString &file)
 {
     ZipFile zip(file);
     if (!zip.isReadable()) {
+        QFile::remove(file);   // damaged: fetch it again next time
         setError(tr("This EPUB could not be opened"));
         return false;
     }
-    static const QRegularExpression rootfile(R"re(full-path="([^"]+)")re");
+    static const QRegularExpression rootfile(R"re(full-path=["']([^"']+))re");
     const QString opfPath = rootfile.match(QString::fromUtf8(zip.fileData("META-INF/container.xml"))).captured(1);
     if (opfPath.isEmpty()) {
         setError(tr("This EPUB has no table of contents"));
@@ -205,7 +228,8 @@ bool EbookReader::loadEpub(const QString &file)
             setError(tr("Could not unpack the EPUB"));
             return false;
         }
-        QFile(m_extractDir + "/.done").open(QIODevice::WriteOnly);
+        if (QFile done(m_extractDir + "/.done"); !done.open(QIODevice::WriteOnly))
+            qWarning("Cannot mark %s as unpacked", qUtf8Printable(m_extractDir));
     }
     const QByteArray opf = zip.fileData(opfPath);
     m_spine = spineFromOpf(opf, QFileInfo(opfPath).path());
@@ -250,7 +274,7 @@ void EbookReader::savePosition(double fraction)
     QSettings().setValue("ebook/" + m_itemId, QString("%1:%2:%3").arg(m_chapter).arg(m_fraction)
                                                   .arg(QDateTime::currentMSecsSinceEpoch()));
     m_unsent.insert(m_itemId, bookProgress(m_chapter, m_fraction, m_spine.size()));
-    QSettings().setValue("ebookUnsent", m_unsent);
+    QSettings().setValue(m_unsentKey, m_unsent);
     m_pushTimer.start();
 }
 

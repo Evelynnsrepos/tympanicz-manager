@@ -33,12 +33,16 @@ signals:
 
 private:
     static QString key(const QString &itemId, const QString &episodeId);
+    void useAccount();
+    void sendAfter(const QString &last);   // the first pending record after this key, then the next ones
     void load();
     void save() const;
 
     AbsClient *m_abs;
     QVariantMap m_local;     // key -> {itemId, episodeId, currentTime, duration, progress, isFinished, lastUpdate}
     QVariantMap m_pending;   // same shape, not yet confirmed by the server
+    QVariantMap m_others;    // account -> {local, pending} of the logins that are not in use now
+    QString m_account;       // AbsClient::accountId these records belong to
     QTimer m_retry;
     bool m_flushing = false;
 };

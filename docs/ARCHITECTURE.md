@@ -97,7 +97,8 @@ all of this.
 
 ## Data storage
 
-- **Progress store**: `progress.json` in the app data dir (local records + pending uploads).
+- **Progress store**: `progress.json` in the app data dir (local records + pending uploads, kept apart per login
+  under `others`).
 - **SQLite** (`QtSql`) for the library cache, playlists, trims and history: added in step 4.
 - **Mixed playlists**: one JSON file each in `<AppData>/mixes/`: `{name, created, songs: [{itemId, title, author, album, duration}]}`.
   Ids are `nd:`, `yt:`, or `want:<artist>|<title>` for an imported song that is not matched yet. Covers are never stored,

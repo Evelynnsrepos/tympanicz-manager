@@ -120,6 +120,8 @@ private:
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
+    bool m_renewing = false;       // a new Audiobookshelf playback session was asked for after a failure
+    QString m_renewedSession;
     int m_unplayable = 0;   // songs skipped in a row, and where in the queue that began
     int m_firstUnplayable = -1;
     bool m_addingAccount = false;

@@ -64,6 +64,9 @@ QByteArray ZipFile::fileData(const QString &name) const
         return m_data.mid(start, e.compressed);
     if (e.method != 8)
         return {};
+    // The size comes from the file. Deflate can't shrink more than about 1032 times, so a bigger claim is a lie.
+    if (e.size > 1032ull * e.compressed + 64 || e.size > 256u * 1024 * 1024)
+        return {};
     QByteArray out(qsizetype(e.size), Qt::Uninitialized);
     z_stream s{};
     if (inflateInit2(&s, -MAX_WBITS) != Z_OK)   // raw deflate, no zlib header
@@ -92,7 +95,9 @@ bool ZipFile::extractAll(const QString &dir) const
         QFile f(target);
         if (!f.open(QIODevice::WriteOnly))
             return false;
-        f.write(fileData(name));
+        const QByteArray data = fileData(name);
+        if (f.write(data) != data.size() || !f.flush())
+            return false;
     }
     return true;
 }
