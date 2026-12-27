@@ -118,6 +118,22 @@ services:
       interval: 5s
       retries: 20
 
+  # Only with TAILSCALE=yes: a private https address for each service (tailscale/serve.json), for your own devices.
+  # It is a device of its own in your Tailscale network and reaches the services, not this machine.
+  tailscale:
+    image: tailscale/tailscale:latest
+    <<: *with-folders
+    profiles: [tailscale]
+    networks: [library, sync, video]
+    environment:
+      TS_HOSTNAME: tympanicz
+      TS_STATE_DIR: /state
+      TS_AUTH_ONCE: "true"   # stays signed in
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - ./tailscale:/config:ro
+      - ${DATA_FOLDER:-.}/tailscale:/state
+
   # Every night at 04:30: the newest version of what talks to YouTube. It may use Docker, which is as much as being
   # root on this machine, so it has no network and no open port.
   updater:

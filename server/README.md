@@ -93,19 +93,22 @@ The nightly update may control Docker, which is as powerful as root. It therefor
 ### Away from home
 
 Don't open these ports in your router: they speak plain http, and the app refuses that outside your home
-network. [Tailscale](https://tailscale.com) gives your own devices a private https address instead. Turn
-on MagicDNS and HTTPS certificates in its admin page (DNS), install it on the server and your devices, then:
+network. [Tailscale](https://tailscale.com) (free for personal use) gives your own devices a private https address instead.
 
-```sh
-curl -fsSL https://tailscale.com/install.sh | sudo sh
-sudo tailscale up
-for p in 13378 4533 8765 3000 8787; do sudo tailscale serve --bg --https=$((p + 10000)) http://127.0.0.1:$p; done
-tailscale serve status
-```
+1. Set `TAILSCALE=yes` in `tympanicz.conf` and run `sudo bash install.sh` again.
+2. The script shows a link. Open it in a browser on any device and sign in or make an account, and it goes on by itself.
+3. On Tailscale's [DNS page](https://login.tailscale.com/admin/dns), turn on MagicDNS and HTTPS Certificates. Run the script
+   once more if it asked for that: it then prints the addresses.
+4. Install the Tailscale app on your phone and computer and sign in with the same account.
+5. On Tailscale's [Machines page](https://login.tailscale.com/admin/machines), open the menu of `tympanicz` and choose
+   Disable key expiry. Otherwise it signs out after some months, and you run the script again to sign in.
 
-The addresses are then `https://<server>.<tailnet>.ts.net` with these ports: Audiobookshelf 23378,
-Navidrome 14533, Get music 18765, YouTube 13000, sync 18787. They work at home too, so you can use only
-these. On a rented server this is the only way in: the script opens nothing to the internet there.
+The addresses are `https://tympanicz.<tailnet>.ts.net` with these ports: Audiobookshelf 23378, Navidrome 14533,
+Get music 18765, YouTube 13000, sync 18787. They work at home too, so you can use only these and set `HOME_NETWORK=no`.
+Tailscale runs in its own container: your devices reach the five services through it, not the rest of the server.
+Its certificates put the name `tympanicz.<tailnet>.ts.net` in a public list, but nobody outside can open it.
+
+On a rented server this is the only way in: the script opens nothing to the internet there.
 
 ### Backup
 

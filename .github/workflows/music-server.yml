@@ -87,6 +87,14 @@ jobs:
           sudo ss -tlnH | grep -E ':(13378|4533|8765|8787|3000) ' | tee ports
           [ "$(wc -l < ports)" = 5 ] && ! grep -v '127.0.0.1:' ports
           sudo docker compose --project-directory /opt/tympanicz-manager/server ps --all
+      - name: Tailscale asks for the sign-in
+        run: |
+          sed -i 's/^TAILSCALE=.*/TAILSCALE=yes/' ~/my-server/tympanicz.conf
+          sudo env "TYMPANICZ_BRANCH=$TYMPANICZ_BRANCH" timeout 90 bash ~/my-server/install.sh | tee out || true
+          grep -q 'https://login.tailscale.com/a/' out
+          sed -i 's/^TAILSCALE=.*/TAILSCALE=no/' ~/my-server/tympanicz.conf
+          sudo env "TYMPANICZ_BRANCH=$TYMPANICZ_BRANCH" bash ~/my-server/install.sh
+          ! sudo docker ps --format '{{.Names}}' | grep tailscale
       - name: Read4U makes an audiobook that Audiobookshelf shows
         run: |
           sudo mkdir "/srv/to-read/Jane Tester"

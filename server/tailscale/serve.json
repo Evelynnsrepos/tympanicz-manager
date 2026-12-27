@@ -1,0 +1,56 @@
+{
+  "TCP": {
+    "23378": {
+      "HTTPS": true
+    },
+    "14533": {
+      "HTTPS": true
+    },
+    "18765": {
+      "HTTPS": true
+    },
+    "13000": {
+      "HTTPS": true
+    },
+    "18787": {
+      "HTTPS": true
+    }
+  },
+  "Web": {
+    "${TS_CERT_DOMAIN}:23378": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://audiobookshelf:80"
+        }
+      }
+    },
+    "${TS_CERT_DOMAIN}:14533": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://navidrome:4533"
+        }
+      }
+    },
+    "${TS_CERT_DOMAIN}:18765": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://fetch:8765"
+        }
+      }
+    },
+    "${TS_CERT_DOMAIN}:13000": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://invidious:3000"
+        }
+      }
+    },
+    "${TS_CERT_DOMAIN}:18787": {
+      "Handlers": {
+        "/": {
+          "Proxy": "http://sync:8787"
+        }
+      }
+    }
+  }
+}

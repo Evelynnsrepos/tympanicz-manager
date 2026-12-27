@@ -195,6 +195,10 @@ write_env() {
     put_new PUID "${SUDO_UID:-1000}"
     put_new PGID "${SUDO_GID:-1000}"
     [ -z "$(conf READ4U_WHOLE_BOOK)" ] || put READ4U_WHOLE_BOOK "$(conf READ4U_WHOLE_BOOK)"
+    case $(conf TAILSCALE) in
+        yes) put COMPOSE_PROFILES tailscale ;;
+        no) put COMPOSE_PROFILES "" ;;
+    esac
     # For the hour of the nightly updates: +0100 is written LOC-01:00 there.
     put TIMEZONE "LOC$(date +%z | sed 's/+/_/; s/-/+/; s/_/-/; s/..$/:&/')"
     # The exact version, so Docker builds Read4U again only when there is a new one.
@@ -213,7 +217,7 @@ make_folders() {
     done
     install -d -m 700 "$(setting DATA_FOLDER)"   # logins and databases: not for other users of this machine
     install -d -o "$uid" -g "$gid" \
-        "$(setting DATA_FOLDER)"/{audiobookshelf,audiobookshelf/config,audiobookshelf/metadata,navidrome,fetch-data,sync,read4u}
+        "$(setting DATA_FOLDER)"/{audiobookshelf,audiobookshelf/config,audiobookshelf/metadata,navidrome,fetch-data,sync,read4u,tailscale}
 }
 
 # Older versions of this script used a systemd timer for the nightly updates; now the updater container does it.
@@ -222,6 +226,60 @@ remove_old_timer() {
     systemctl disable --now tympanicz-youtube.timer
     rm -f /etc/systemd/system/tympanicz-youtube.{timer,service}
     systemctl daemon-reload
+}
+
+# One line of what Tailscale says about itself, such as BackendState.
+tailscale_says() {
+    docker compose exec -T tailscale tailscale --socket /tmp/tailscaled.sock status --json 2>/dev/null |
+        sed -n "s/^  \"$1\": \"\(.*\)\",\{0,1\}\$/\1/p" || true
+}
+
+# The one step that needs a person: signing in with a browser, once. Goes on by itself after that.
+tailscale_login() {
+    if [ "$(setting COMPOSE_PROFILES)" != tailscale ]; then
+        docker compose --profile tailscale rm -sf tailscale >/dev/null 2>&1 || true   # it was on before
+        return
+    fi
+    local shown="" link end=$((SECONDS + 600))
+    while [ "$(tailscale_says BackendState)" != Running ]; do
+        link=$(tailscale_says AuthURL)
+        if [ -n "$link" ] && [ "$link" != "$shown" ]; then
+            shown=$link
+            say "Tailscale: open this link in a browser on any device and sign in (waiting up to 10 minutes)"
+            echo "  $link"
+        fi
+        if [ "$SECONDS" -gt "$end" ]; then
+            echo "Not signed in to Tailscale yet. Everything else is ready; run this script again to sign in."
+            return
+        fi
+        sleep 3
+    done
+}
+
+# The server's name in your Tailscale network, once https is on there.
+tailscale_name() {
+    docker compose exec -T tailscale tailscale --socket /tmp/tailscaled.sock status --json 2>/dev/null |
+        tr -d ' \n' | sed -n 's/.*"CertDomains":\["\([^"]*\)".*/\1/p' || true
+}
+
+tailscale_summary() {
+    [ "$(setting COMPOSE_PROFILES)" = tailscale ] && [ "$(tailscale_says BackendState)" = Running ] || return 0
+    local name
+    name=$(tailscale_name)
+    echo
+    if [ -z "$name" ]; then
+        echo "Tailscale: turn on MagicDNS and HTTPS Certificates at https://login.tailscale.com/admin/dns"
+        echo "Then run this script again to see the addresses for away from home."
+        return
+    fi
+    cat <<EOF
+On your devices with Tailscale, at home and away, use these instead:
+  Audiobookshelf   https://$name:23378
+  Navidrome        https://$name:14533
+  Get music        https://$name:18765
+  YouTube          https://$name:13000
+  Sync server      https://$name:18787
+EOF
 }
 
 summary() {
@@ -245,7 +303,7 @@ EOF
     if [ "$(setting BIND_ADDRESS)" = 127.0.0.1 ]; then
         echo
         echo "These only answer on the server itself: HOME_NETWORK is no, or this server has a public address."
-        echo "To reach them from your devices, set up Tailscale: see 'Away from home' in server/README.md."
+        [ "$(setting COMPOSE_PROFILES)" = tailscale ] || echo "To reach them from your devices, set TAILSCALE=yes in tympanicz.conf and run this again."
     fi
 }
 
@@ -272,8 +330,10 @@ main() {
     docker compose up -d --build --remove-orphans
     docker compose exec -T fetch python -m tympanicz_fetch.first_run
     remove_old_timer
+    tailscale_login
     [ -z "$new" ] || invite="invite code: $(docker compose exec -T sync tympanicz-sync --create-invite)"
     summary "$invite"
+    tailscale_summary
 }
 
 # Not when another script loads this one, as the tests do.
