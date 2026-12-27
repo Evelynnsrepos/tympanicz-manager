@@ -59,6 +59,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Music alongside an audiobook, podcast or read-aloud: two channels, own volume each, music ducks under speech
 - [x] Turn any EPUB into an offline audiobook (system voice, local Piper neural voice or Read4U studio voice, AAC with chapters, appears in Downloads)
 - [x] Turn a PDF ebook into an offline audiobook with Read4U (chapters from the PDF outline; "Make audiobook…" in the item dialog)
+- [x] On your own server: drop a PDF, EPUB, Word or text file in a folder and it becomes an audiobook in Audiobookshelf (server/README.md)
 - [x] Turn any PDF or text file on this device into an audiobook (Create in the sidebar, More > Create audiobook on phones; chapters from headings)
 - [x] Read4U settings (Settings > Read4U and in the audiobook dialog): your usual Read4U setup or one just for Tympanicz, voice, device, cloning
 - [x] Made audiobooks remember your place; Downloads shows how far you are

@@ -1,5 +1,5 @@
 # Everything Tympanicz plays from, on one server: Audiobookshelf, Navidrome, the music downloader,
-# Invidious (YouTube) and the sync server. install.sh fills in .env and starts it; see README.md.
+# Read4U, Invidious (YouTube) and the sync server. install.sh fills in .env and starts it; see README.md.
 services:
   audiobookshelf:
     image: ghcr.io/advplyr/audiobookshelf:latest
@@ -7,8 +7,8 @@ services:
     user: "${PUID:-1000}:${PGID:-1000}"
     ports: ["${BIND_ADDRESS:-127.0.0.1}:13378:80"]
     volumes:
-      - ${MEDIA_FOLDER:-/srv/tympanicz}/audiobooks:/audiobooks
-      - ${MEDIA_FOLDER:-/srv/tympanicz}/podcasts:/podcasts
+      - ${BOOKS_FOLDER:-/srv/tympanicz/audiobooks}:/audiobooks
+      - ${PODCASTS_FOLDER:-/srv/tympanicz/podcasts}:/podcasts
       - ${DATA_FOLDER:-.}/audiobookshelf/config:/config
       - ${DATA_FOLDER:-.}/audiobookshelf/metadata:/metadata
 
@@ -37,6 +37,18 @@ services:
     volumes:
       - ${MUSIC_FOLDER:-/srv/tympanicz/music}:/music
       - ${DATA_FOLDER:-.}/fetch-data:/data
+
+  read4u:   # makes audiobooks of the files in PDF_FOLDER, in the background
+    build:
+      context: ./read4u
+      args: {READ4U_COMMIT: "${READ4U_COMMIT:-stable}"}
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    cpu_shares: 128   # everything else goes first
+    volumes:
+      - ${PDF_FOLDER:-/srv/tympanicz/pdfs}:/pdfs:ro
+      - ${BOOKS_FOLDER:-/srv/tympanicz/audiobooks}:/audiobooks
+      - ${DATA_FOLDER:-.}/read4u:/data
 
   sync:
     build: .
