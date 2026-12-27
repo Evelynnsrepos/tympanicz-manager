@@ -1,10 +1,26 @@
 # Everything Tympanicz plays from, on one server: Audiobookshelf, Navidrome, the music downloader,
 # Read4U, Invidious (YouTube) and the sync server. install.sh fills in .env and starts it; see README.md.
+
+# For every service: no rights it doesn't need, and logs that can't fill the disk.
+x-locked: &locked
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logs {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+# The same for those with folders of yours. SELinux (Fedora, RHEL) would keep them out of the folders; the other
+# way around that is to relabel your whole library.
+x-with-folders: &with-folders
+  <<: *locked
+  security_opt: ["no-new-privileges:true", "label=disable"]
+  read_only: true   # it can only write in the folders listed below
+  tmpfs: [/tmp]
+  user: "${PUID:-1000}:${PGID:-1000}"
+
 services:
   audiobookshelf:
+    <<: *with-folders
+    networks: [library]
     image: ghcr.io/advplyr/audiobookshelf:latest
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
     ports: ["${BIND_ADDRESS:-127.0.0.1}:13378:80"]
     volumes:
       - ${BOOKS_FOLDER:-/srv/tympanicz/audiobooks}:/audiobooks
@@ -13,9 +29,9 @@ services:
       - ${DATA_FOLDER:-.}/audiobookshelf/metadata:/metadata
 
   navidrome:
+    <<: *with-folders
+    networks: [library]
     image: deluan/navidrome:latest
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
     ports: ["${BIND_ADDRESS:-127.0.0.1}:4533:4533"]
     environment:
       ND_ENABLEINSIGHTSCOLLECTOR: "false"   # no usage statistics to the Navidrome project
@@ -24,9 +40,9 @@ services:
       - ${DATA_FOLDER:-.}/navidrome:/data
 
   fetch:
+    <<: *with-folders
+    networks: [library]
     build: ./fetch
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"   # files get your user, so Navidrome can read them
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8765:8765"]
     environment:
       FETCH_TOKEN: ${FETCH_TOKEN}
@@ -39,11 +55,11 @@ services:
       - ${DATA_FOLDER:-.}/fetch-data:/data
 
   read4u:   # makes audiobooks of the files in PDF_FOLDER, in the background
+    <<: *with-folders
+    networks: [library]
     build:
       context: ./read4u
       args: {READ4U_COMMIT: "${READ4U_COMMIT:-stable}"}
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
     cpu_shares: 128   # everything else goes first
     environment:
       ABS_URL: http://audiobookshelf   # to see where you are in a book
@@ -56,17 +72,18 @@ services:
       - ${DATA_FOLDER:-.}/read4u:/data
 
   sync:
+    <<: *with-folders
+    networks: [sync]
     build: .
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8787:8787"]
     volumes:
       - ${DATA_FOLDER:-.}/sync:/data
 
   # Invidious, its video helper and its database, set up as on https://docs.invidious.io/installation/
   invidious:
+    <<: *locked
+    networks: [video, video-db]
     image: quay.io/invidious/invidious:latest
-    restart: unless-stopped
     ports: ["${BIND_ADDRESS:-127.0.0.1}:3000:3000"]
     environment:
       INVIDIOUS_CONFIG: |
@@ -81,24 +98,48 @@ services:
       invidious-db: {condition: service_healthy}
 
   companion:
+    <<: *locked
+    networks: [video]
     image: quay.io/invidious/invidious-companion:latest
-    restart: unless-stopped
     environment:
       SERVER_SECRET_KEY: ${INVIDIOUS_COMPANION_KEY:-}
-    cap_drop: [ALL]
     read_only: true
-    security_opt: ["no-new-privileges:true"]
     volumes: ["companion-cache:/var/tmp/youtubei.js"]
 
   invidious-db:   # only reachable from the containers above, holds nothing but Invidious's cache
     image: postgres:14
-    restart: unless-stopped
+    <<: *locked
+    networks: [video-db]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]   # it starts as root and gives itself its folder
     environment: {POSTGRES_DB: invidious, POSTGRES_USER: kemal, POSTGRES_PASSWORD: kemal}
     volumes: ["invidious-db:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kemal -d invidious"]
       interval: 5s
       retries: 20
+
+  # Every night at 04:30: the newest version of what talks to YouTube. It may use Docker, which is as much as being
+  # root on this machine, so it has no network and no open port.
+  updater:
+    image: docker:cli
+    <<: *locked
+    network_mode: none
+    security_opt: ["no-new-privileges:true", "label=disable"]
+    cap_add: [DAC_OVERRIDE]   # the .env file and Docker's socket are not readable for everybody
+    read_only: true
+    tmpfs: [/tmp, /root]
+    environment: {TZ: "${TIMEZONE:-UTC}"}
+    working_dir: /server   # named like the folder outside, so that Docker sees the same project
+    volumes: [".:/server:ro", "/var/run/docker.sock:/var/run/docker.sock"]
+    entrypoint: ["sh", "-c", "while sleep 50; do [ $$(date +%H:%M) != 04:30 ] || { sh update-youtube.sh; sleep 60; }; done"]
+    init: true
+
+# Apart from each other: a service that gets broken into doesn't reach the others by name.
+networks:
+  library:
+  sync:
+  video:
+  video-db: {internal: true}
 
 volumes:
   companion-cache:

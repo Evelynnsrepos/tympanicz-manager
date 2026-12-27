@@ -189,7 +189,7 @@ Not part of the app build; Python, tested by `.github/workflows/music-server.yml
 | Part | Folder | Owns |
 |---|---|---|
 | tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome), `uploads` (the user's own music files, filed by their tags), `first_run` (logins and libraries on a new server) |
-| Whole server | `server/install.sh`, `server/tympanicz.conf`, `server/docker-compose.yml` | Sets up and updates Audiobookshelf, Navidrome, tympanicz-fetch, Read4U, Invidious and tympanicz-sync on one machine. `tympanicz.conf` is what people edit; the script turns it into `.env` |
+| Whole server | `server/install.sh`, `server/tympanicz.conf`, `server/docker-compose.yml` | Sets up and updates Audiobookshelf, Navidrome, tympanicz-fetch, Read4U, Invidious and tympanicz-sync on one machine. `tympanicz.conf` is what people edit; the script turns it into `.env`. Only its first part (getting git and Docker) differs per distro; everything after that runs in containers, also the nightly YouTube update (`update-youtube.sh`) |
 | Read4U on the server | `server/read4u/` | Container that watches the PDF folder and puts audiobooks into the Audiobookshelf library: the beginning first, then each next chapter when the listener gets close (`make_books.py`; `shelf.py` asks Audiobookshelf). Speaks only through the `r4u` program (Read4U's docs/INTEGRATION.md) |
 | Spotify export | `tools/spotify-export/` | Standalone script: Spotify Web API or data-download zip -> `tympanicz-import/1` JSON |
 

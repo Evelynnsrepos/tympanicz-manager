@@ -6,8 +6,10 @@ rest describes the two services made for Tympanicz, for running them on their ow
 ## Everything at once
 
 `install.sh` sets up Audiobookshelf (audiobooks, podcasts, ebooks), Navidrome (music), the music
-downloader, Read4U (makes audiobooks of PDFs), Invidious (YouTube) and the sync server. It is made for a fresh **Debian 13** (no
-desktop, with "SSH server" ticked in the installer). Other systems with Docker work too.
+downloader, Read4U (makes audiobooks of PDFs), Invidious (YouTube) and the sync server. It works on any Linux distro:
+everything runs in Docker, and the script installs Docker by itself where it knows the package manager (apt, dnf,
+yum, pacman, zypper, apk). Anywhere else, and on systems that only change by a rebuild such as NixOS or Fedora
+Silverblue, set up Docker with its compose plugin, git, curl and bash first. No distro yet? Debian 13 is a calm choice.
 
 You need a 64-bit machine (x86 or ARM) with 8 GB of memory and 40 GB of disk, plus room for your
 books and music. **Keep it at home if you can:** YouTube often blocks the addresses of rented servers
@@ -18,7 +20,6 @@ books and music. **Keep it at home if you can:** YouTube often blocks the addres
 2. On the server, get the folder with the script and its settings file:
 
    ```sh
-   sudo apt install -y curl
    mkdir tympanicz && cd tympanicz
    curl -fsSL --remote-name-all https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/server/{install.sh,tympanicz.conf}
    ```
@@ -66,6 +67,29 @@ cd /opt/tympanicz-manager/server && sudo docker compose logs -f read4u
 
 Making a book in the app still runs on your computer.
 
+### Security
+
+What the script does by itself:
+
+- The pages are only reachable in your home network, and each one asks for a login, except the YouTube one (Invidious).
+  They are not on the network before your login exists.
+- Every service runs in its own container, without rights it doesn't need. Those that handle your files run as your
+  user and can only write in their own folders. Services that don't work together can't reach each other by name.
+- Tokens and keys are random. The databases and the file with your password can only be read by root.
+
+What only you can do, most important first:
+
+1. **Never forward these ports in your router.** For the way in from outside use Tailscale, as below.
+2. **Use a password you have nowhere else.** The pages speak plain http, so somebody in your home network could read it.
+   If guests or smart devices share your network, set `HOME_NETWORK=no` in `tympanicz.conf`, run the script again
+   and use Tailscale at home too: then everything is encrypted, and nothing else in the network sees the pages.
+3. **Keep it up to date.** Run the script again every month or so, and turn on your distro's automatic security updates.
+4. **Sign in to the server with an SSH key** (`ssh-copy-id <user>@<server>` on your computer), and once that works,
+   set `PasswordAuthentication no` in `/etc/ssh/sshd_config`.
+5. **Make backups**, as below, and keep one away from the server.
+
+The nightly update may control Docker, which is as powerful as root. It therefore has no network and no open port.
+
 ### Away from home
 
 Don't open these ports in your router: they speak plain http, and the app refuses that outside your home
@@ -88,7 +112,7 @@ these. On a rented server this is the only way in: the script opens nothing to t
 ```sh
 cd /opt/tympanicz-manager/server
 sudo docker compose stop
-sudo tar czf /root/tympanicz-$(date +%F).tar.gz .env -C /srv/tympanicz data
+sudo sh -c 'umask 077; tar czf /root/tympanicz-$(date +%F).tar.gz .env -C /srv/tympanicz data'
 sudo docker compose start
 ```
 

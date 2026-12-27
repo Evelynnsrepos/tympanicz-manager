@@ -23,16 +23,31 @@ jobs:
         working-directory: server/read4u
       - run: python -m unittest discover -v
         working-directory: tools/spotify-export
-      - run: shellcheck server/install.sh
+      - run: shellcheck server/install.sh server/update-youtube.sh
 
-  # The Docker part of the script on the system it is made for.
-  debian:
+  # The only part of the script that depends on the distro: getting git and Docker. `distro`: from the distro's
+  # own packages, as on systems that Docker's installer doesn't know.
+  prepare:
     runs-on: ubuntu-latest
-    container: debian:trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13', 'ubuntu:26.04', 'linuxmintd/mint27-amd64', 'fedora:45', 'almalinux:10', 'archlinux:latest', 'opensuse/tumbleweed', 'alpine:latest']
+        how: [get_docker]
+        include:
+          - {image: 'debian:13', how: distro_docker}
+          - {image: 'ubuntu:26.04', how: distro_docker}
+          - {image: 'fedora:45', how: distro_docker}
     steps:
-      - run: apt-get update -q && apt-get install -yq curl ca-certificates
-      - run: curl -fsSL https://get.docker.com | sh
-      - run: docker compose version && docker buildx version
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm -v "$PWD/server:/server:ro" ${{ matrix.image }} sh -c '
+            ! command -v apk || apk add -q bash
+            ! command -v pacman || pacman -Syu --noconfirm
+            bash -c ". /server/install.sh
+              get_docker() { :; }; get_tools; . /server/install.sh
+              ${{ matrix.how }}
+              git --version && docker compose version && docker buildx version"'
 
   install:
     runs-on: ubuntu-latest
@@ -58,8 +73,20 @@ jobs:
           get localhost:8787/api/v1/info | grep tympanicz-sync
           get 'localhost:3000/api/v1/search?q=daft+punk&type=video' | head -c 300
           get -X POST -H 'Content-Type: application/json' -d '{"username":"ci","password":"ci pa\"ss $1 word"}' localhost:13378/login | grep -c '"username":"ci"'
-          sudo systemctl start tympanicz-youtube.service
-          systemctl list-timers tympanicz-youtube.timer --no-pager
+      - name: The nightly update works
+        run: |
+          cd /opt/tympanicz-manager/server
+          sudo docker compose exec -T updater date
+          sudo docker compose exec -T updater sh update-youtube.sh
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors 'localhost:3000/api/v1/search?q=daft+punk&type=video' | head -c 300
+          [ "$(sudo docker ps -q | wc -l)" = "$(sudo docker compose config --services | wc -l)" ]   # none twice
+      - name: Only on this machine with HOME_NETWORK=no
+        run: |
+          sed -i 's/^HOME_NETWORK=.*/HOME_NETWORK=no/' ~/my-server/tympanicz.conf
+          sudo env "TYMPANICZ_BRANCH=$TYMPANICZ_BRANCH" bash ~/my-server/install.sh
+          sudo ss -tlnH | grep -E ':(13378|4533|8765|8787|3000) ' | tee ports
+          [ "$(wc -l < ports)" = 5 ] && ! grep -v '127.0.0.1:' ports
+          sudo docker compose --project-directory /opt/tympanicz-manager/server ps --all
       - name: Read4U makes an audiobook that Audiobookshelf shows
         run: |
           sudo mkdir "/srv/to-read/Jane Tester"
