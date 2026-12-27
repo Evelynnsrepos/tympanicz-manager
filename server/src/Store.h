@@ -15,6 +15,7 @@ public:
 
     // Invites: one-time codes the admin hands out, so strangers can't create accounts.
     QString createInvite();
+    bool inviteExists(const QString &code) const;   // true without consuming it
     bool useInvite(const QString &code);   // true and deleted if it existed
 
     struct Account { QString id, username, hash; };

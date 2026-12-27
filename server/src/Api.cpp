@@ -72,6 +72,10 @@ QHttpServerResponse Api::link(const QJsonObject &body)
         return error(Status::BadRequest, "profileId must be a UUID; username 2-64 of A-Z a-z 0-9 . _ -");
     if (!Auth::passwordAcceptable(password))
         return error(Status::BadRequest, "password must be at least 10 characters");
+    // Reject a bad invite before the conflict check, so an unauthenticated caller can't tell an
+    // existing username/profile (409) apart from a wrong invite (403) and enumerate accounts.
+    if (!m_store.inviteExists(body.value("invite").toString()))
+        return error(Status::Forbidden, "invite code is wrong or already used");
     if (!m_store.accountByName(username).id.isEmpty() || !m_store.accountById(id).id.isEmpty())
         return error(Status::Conflict, "username or profile already exists on this server");
     if (!m_store.useInvite(body.value("invite").toString()))

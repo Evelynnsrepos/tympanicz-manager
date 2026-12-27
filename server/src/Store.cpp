@@ -60,6 +60,11 @@ QString Store::createInvite()
     return code;
 }
 
+bool Store::inviteExists(const QString &code) const
+{
+    return prepared(m_db, "SELECT 1 FROM invites WHERE code = ?", {code.trimmed().toUpper()}).next();
+}
+
 bool Store::useInvite(const QString &code)
 {
     return prepared(m_db, "DELETE FROM invites WHERE code = ?", {code.trimmed().toUpper()}).numRowsAffected() == 1;

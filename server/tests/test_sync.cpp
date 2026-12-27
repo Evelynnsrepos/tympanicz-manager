@@ -37,7 +37,7 @@ private slots:
         const QHttpServerResponse linked = api.link(link);
         QCOMPARE(linked.statusCode(), Status::Ok);
         QCOMPARE(body(linked).value("accountId").toString(), id);   // keeps the device's id
-        QCOMPARE(api.link(link).statusCode(), Status::Conflict);    // invite and name are used up
+        QCOMPARE(api.link(link).statusCode(), Status::Forbidden);   // invite is used up (checked before the name, so a used/wrong invite never reveals that the name exists)
 
         QCOMPARE(api.login({{"username", "eve"}, {"password", "wrong password"}}).statusCode(), Status::Unauthorized);
         const QString token = body(api.login({{"username", "eve"}, {"password", "correct horse"}})).value("token").toString();
