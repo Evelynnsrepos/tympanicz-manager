@@ -120,6 +120,7 @@ write_env() {
     put_new INVIDIOUS_HMAC_KEY "$(openssl rand -hex 8)"
     put_new PUID "${SUDO_UID:-1000}"
     put_new PGID "${SUDO_GID:-1000}"
+    [ -z "$(conf READ4U_WHOLE_BOOK)" ] || put READ4U_WHOLE_BOOK "$(conf READ4U_WHOLE_BOOK)"
     # The exact version, so Docker builds Read4U again only when there is a new one.
     newest=$(git ls-remote "$READ4U" refs/heads/stable | cut -f 1)
     [ -z "$newest" ] || put READ4U_COMMIT "$newest"
@@ -209,7 +210,7 @@ main() {
     [ -f .env ] || new=1
     write_env
     make_folders
-    say "Downloading and starting everything (15 minutes or so the first time)"
+    say "Downloading and starting everything (10 minutes or so the first time)"
     docker compose pull -q --ignore-buildable
     docker compose up -d --build --remove-orphans
     docker compose exec -T fetch python -m tympanicz_fetch.first_run

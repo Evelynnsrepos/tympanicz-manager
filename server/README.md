@@ -45,8 +45,8 @@ YouTube also update themselves every night at 04:30, because YouTube changes oft
 | Passwords, address, folders | your `tympanicz.conf`; what the script made of it: `/opt/tympanicz-manager/server/.env` |
 | Logs | `cd /opt/tympanicz-manager/server && sudo docker compose logs -f` |
 
-If you change your Navidrome password later, change it in `tympanicz.conf` too and run the script again: the
-downloader signs in with it.
+If you change your password later, change it in Audiobookshelf and in Navidrome, then in `tympanicz.conf`, and run
+the script again: the music downloader and Read4U sign in with it.
 
 ### Audiobooks from PDFs
 
@@ -54,15 +54,17 @@ Put a PDF, EPUB, Word, HTML or text file in the PDF folder. Read4U reads it alou
 chapters, which then shows up in Audiobookshelf by itself. Put the file in a folder named after the author
 (`pdfs/<Author>/<file>`) if the file doesn't say who wrote it. Your file stays where it is.
 
-The whole book is made before it appears, in the background, one book after the other. On a 4-core server
-without a graphics card, English takes about half as long as the finished book plays. The first book also downloads
-the voice. A scan without text can't be read. See what it is doing with:
+Everything up to the first real chapter is made first, and the book appears. The next chapters follow while you listen,
+so that an hour is always ready ahead of you (it follows the login in `tympanicz.conf`). If you already have the book
+open, open it again to see the new chapters. Set `READ4U_WHOLE_BOOK=yes` to get whole books right away; on a
+4-core server without a graphics card, English takes about half as long as the finished book plays. The first book
+also downloads the voice. A scan without text can't be read. See what it is doing with:
 
 ```sh
 cd /opt/tympanicz-manager/server && sudo docker compose logs -f read4u
 ```
 
-Making a book in the app, chapter by chapter while you listen, still runs on your computer.
+Making a book in the app still runs on your computer.
 
 ### Away from home
 

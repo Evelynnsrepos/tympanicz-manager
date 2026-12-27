@@ -45,6 +45,11 @@ services:
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
     cpu_shares: 128   # everything else goes first
+    environment:
+      ABS_URL: http://audiobookshelf   # to see where you are in a book
+      ABS_USER: ${NAVIDROME_USER}
+      ABS_PASSWORD: ${NAVIDROME_PASSWORD}
+      READ4U_WHOLE_BOOK: ${READ4U_WHOLE_BOOK:-no}
     volumes:
       - ${PDF_FOLDER:-/srv/tympanicz/pdfs}:/pdfs:ro
       - ${BOOKS_FOLDER:-/srv/tympanicz/audiobooks}:/audiobooks

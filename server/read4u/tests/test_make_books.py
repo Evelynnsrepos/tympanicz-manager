@@ -1,4 +1,4 @@
-# Tests for the audiobook folder watcher, with Read4U and ffmpeg replaced by a small fake.
+# Tests for the audiobook folder watcher, with Read4U, ffmpeg and Audiobookshelf replaced by small fakes.
 import json
 import sys
 import tempfile
@@ -9,19 +9,44 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import make_books  # noqa: E402
 
+LONG = ["word " * 400]
+
+
+class FakeShelf:
+    """Every chapter lasts two hours."""
+    def __init__(self, library):
+        self.library, self.place, self.calls = library, None, []
+
+    def find(self, folder):
+        self.folder = self.library / folder
+        return "id"
+
+    def item(self, _id):
+        files = [{}] * len(list(self.folder.glob("*.mp3")))
+        return {"media": {"audioFiles": files, "duration": 7200 * len(files)}, "userMediaProgress": self.place}
+
+    def fix_chapters(self, item):
+        self.calls.append(len(item["media"]["audioFiles"]))
+
+    def go_on_at(self, _id, seconds, duration):
+        self.place = {"currentTime": seconds, "isFinished": False}
+
 
 class MakeBooks(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.source, self.shelf = Path(tmp.name) / "pdfs", Path(tmp.name) / "books"
-        self.done = Path(tmp.name) / "made.json"
+        root = Path(tmp.name)
+        self.source, self.library = root / "pdfs", root / "books"
         self.source.mkdir()
-        self.shelf.mkdir()
-        self.spoken, self.break_at, self.failed = [], None, {}
+        self.library.mkdir()
+        self.spoken, self.break_at = [], None
         self.book = {"title": "A/B: Tale", "lang": "en", "author": "Ann", "cover": "aGk=", "chapters": [
-            {"title": "One", "sentences": ["Hi."]}, {"title": "Empty", "sentences": [""]},
-            {"title": "Two", "sentences": ["Yo."]}]}
+            {"title": "Preface", "sentences": LONG}, {"title": "Empty", "sentences": [""]},
+            {"title": "One", "sentences": LONG}, {"title": "Two", "sentences": LONG},
+            {"title": "Three", "sentences": LONG}]}
+        self.shelf = FakeShelf(self.library)
+        self.maker = make_books.Maker(self.source, self.library, root / "data", self.shelf)
         patch = mock.patch.object(make_books, "run", self.run_fake)
         patch.start()
         self.addCleanup(patch.stop)
@@ -37,38 +62,75 @@ class MakeBooks(unittest.TestCase):
         self.spoken.append(args[-1])
         return input
 
-    def look(self, before):
-        return make_books.look(self.source, self.shelf, self.done, before, self.failed)
+    def look(self, times=1):
+        for _ in range(times):
+            self.maker.look()
 
     def files(self):
-        return sorted(str(p.relative_to(self.shelf)) for p in self.shelf.rglob("*") if p.is_file())
+        return sorted(str(p.relative_to(self.library)) for p in self.library.rglob("*") if p.is_file())
 
-    def test_makes_each_book_once(self):
+    def test_beginning_first_then_as_you_listen(self):
         (self.source / "x.pdf").write_text("x")
-        before = self.look([])
+        self.look()
         self.assertEqual(self.files(), [])   # may still be copying
-        self.look(self.look(before))
-        self.assertEqual(self.files(), [f"Ann/A B Tale/{f}" for f in ("001 - One.mp3", "002 - Two.mp3", "cover.jpg")])
-        self.assertEqual(self.spoken, ["One", "Two"])
+        self.look(5)
+        self.assertEqual(self.files(), [f"Ann/A B Tale/{f}" for f in ("001 - Preface.mp3", "002 - One.mp3", "cover.jpg")])
+        self.shelf.place = {"currentTime": 100, "isFinished": False}
+        self.look(3)
+        self.assertEqual(self.spoken, ["Preface", "One"])   # still far from the end
+        self.shelf.place = {"currentTime": 12000, "isFinished": False}
+        self.look(3)
+        self.assertEqual(self.spoken, ["Preface", "One", "Two"])
+        self.shelf.place = {"currentTime": 3 * 7200 - 5, "isFinished": True}   # heard all there was
+        self.look(3)
+        self.assertEqual(self.spoken[-1], "Three")
+        self.assertEqual(self.shelf.place, {"currentTime": 3 * 7200 - 5, "isFinished": False})
+        self.assertEqual(self.shelf.calls[-1], 4)
+        self.shelf.calls.clear()
+        self.look(3)
+        self.assertEqual(self.shelf.calls, [])   # whole: nothing more to ask
+
+    def test_marked_as_finished_in_the_middle(self):
+        (self.source / "x.pdf").write_text("x")
+        self.look(3)
+        self.shelf.place = {"currentTime": 10000, "isFinished": True}
+        self.look(3)
+        self.assertEqual(self.spoken, ["Preface", "One"])
+
+    def test_whole_book(self):
+        self.maker.whole = True
+        (self.source / "x.pdf").write_text("x")
+        self.look(6)
+        self.assertEqual(self.spoken, ["Preface", "One", "Two", "Three"])
 
     def test_goes_on_after_a_failure(self):
         (self.source / "Bea").mkdir()
         (self.source / "Bea" / "x.epub").write_text("x")
-        self.break_at = "Two"
-        before = self.look(self.look([]))
+        self.break_at = "One"
+        self.look(2)
         self.break_at = None
-        self.look(before)
-        self.assertFalse(self.done.exists())   # waits an hour
-        self.failed.clear()
-        self.look(before)
-        self.assertEqual(self.spoken, ["One", "Two"])
-        self.assertIn("Bea/A B Tale/002 - Two.mp3", self.files())
+        self.look()
+        self.assertEqual(self.spoken, ["Preface"])   # waits
+        self.maker.failed.clear()
+        self.look()
+        self.assertEqual(self.spoken, ["Preface", "One"])
+        self.assertIn("Bea/A B Tale/002 - One.mp3", self.files())
 
     def test_never_touches_a_book_that_is_there(self):
-        (self.shelf / "Ann" / "A B Tale").mkdir(parents=True)
+        (self.library / "Ann" / "A B Tale").mkdir(parents=True)
         (self.source / "x.txt").write_text("x")
-        self.look(self.look([]))
-        self.assertIn("Ann/A B Tale (2)/001 - One.mp3", self.files())
+        self.look(2)
+        self.assertIn("Ann/A B Tale (2)/001 - Preface.mp3", self.files())
+
+    def test_deleted_book_stays_deleted(self):
+        (self.source / "x.pdf").write_text("x")
+        self.look(3)
+        self.shelf.place = {"currentTime": 14000, "isFinished": False}
+        for f in self.files():
+            (self.library / f).unlink()
+        (self.library / "Ann" / "A B Tale").rmdir()
+        self.look(3)
+        self.assertEqual(self.files(), [])
 
 
 if __name__ == "__main__":
