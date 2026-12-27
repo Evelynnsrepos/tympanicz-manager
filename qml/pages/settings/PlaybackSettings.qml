@@ -1,5 +1,5 @@
 // PlaybackSettings: Settings › Playback: skip amounts, sleep fade, crossfade, the two channels
-// (listening mode, ducking: the defaults the Mixer changes for the moment), and audio cleanup.
+// (listening mode, ducking: the defaults the Mixer changes for the moment), audio cleanup, and downloads and buffering.
 // Everything applies to both channels' engines.
 import QtQuick
 import QtQuick.Layouts
@@ -67,8 +67,19 @@ ColumnLayout {
         label: qsTr("Storage limit (MB, 0 = none)")
         TSpinBox { from: 0; to: 1000000; stepSize: 1024; value: Downloads.storageLimitMb; editable: true; onValueModified: Downloads.storageLimitMb = value }
     }
+    SettingRow {
+        label: qsTr("Download ahead while listening")
+        Repeater {
+            model: [[0, qsTr("Off")], [60, qsTr("1 hour")], [180, qsTr("3 hours")], [480, qsTr("8 hours")]]
+            Chip { required property var modelData; text: modelData[1]; on: Downloads.keepAheadMinutes === modelData[0]; onClicked: Downloads.keepAheadMinutes = modelData[0] }
+        }
+    }
+    SettingRow {
+        label: qsTr("Buffer when streaming (minutes)")
+        TSpinBox { from: 1; to: 240; stepSize: 5; value: Media.bufferMinutes; editable: true; onValueModified: Media.bufferMinutes = value }
+    }
     TCheckBox {
-        text: qsTr("Delete downloads when finished")
+        text: qsTr("Delete audiobooks and podcasts when finished")
         checked: Downloads.autoDeleteFinished
         onToggled: Downloads.autoDeleteFinished = checked
     }

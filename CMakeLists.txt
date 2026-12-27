@@ -11,7 +11,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp
-    src/library/OfflineMusic.h src/library/OfflineMusic.cpp
+    src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
@@ -87,7 +87,8 @@ qt_add_qml_module(tympanicz
         qml/components/Cover.qml
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
-        qml/components/DownloadRow.qml
+        qml/components/LikeButton.qml qml/components/KeepOfflineButton.qml
+        qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
         qml/components/MadeBookRow.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
@@ -322,6 +323,11 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_cleanup COMMAND test_cleanup)
+    qt_add_executable(test_handoff tests/test_handoff.cpp src/sync/Handoff.cpp src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp
+        src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_handoff PRIVATE src)
+    target_link_libraries(test_handoff PRIVATE Qt6::Multimedia Qt6::Test)
+    add_test(NAME test_handoff COMMAND test_handoff)
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})

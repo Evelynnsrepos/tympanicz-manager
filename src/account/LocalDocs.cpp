@@ -2,6 +2,7 @@
 //   "set/<settings key>"   an allow-listed QSettings value
 //   "theme/<file>.json"    a user theme file from <AppData>/themes
 //   "mix/<file>.json"      a mixed playlist from <AppData>/mixes (MixPlaylists)
+//   "queue/<channel>.json" what a channel plays, and its queue, from <AppData>/queue (Handoff)
 // "theme/path" pointing into the user theme folder is stored as "@user/<file>" so it works on
 // every OS.
 #include "account/LocalDocs.h"
@@ -18,11 +19,14 @@
 #include <QStandardPaths>
 
 namespace {
-// Settings that follow the user between devices. Device-specific ones (volume, downloads,
+// Settings that follow the user between devices. Device-specific ones (downloads,
 // tray, last library, queue, file paths) stay local.
 const char *const kPrefixes[] = {"trims/", "rate/", "ebook/", "cleanup/"};
 const char *const kKeys[] = {"player/skipBack", "player/skipForward", "player/songCrossfade",
-                             "readAloud/speed", "youtube/instance", "profile/name", "theme/path"};
+                             "readAloud/speed", "youtube/instance", "profile/name", "theme/path",
+                             "mixer/mode", "mixer/duck", "mixer/duckLevel"};
+// Also, unless the user turned it off on this device.
+const char *const kVolumes[] = {"mixer/volume/music", "mixer/volume/spoken"};
 
 QString themesDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/themes"; }
 
@@ -34,6 +38,9 @@ bool settingSyncable(const QString &k)
     for (const char *s : kKeys)
         if (k == QLatin1String(s))
             return true;
+    for (const char *s : kVolumes)
+        if (k == QLatin1String(s))
+            return QSettings().value("app/syncVolume", true).toBool();
     return false;
 }
 
@@ -61,7 +68,8 @@ QString folderOf(const QString &key)
 {
     const QString kind = key.section('/', 0, 0);
     return kind == "theme" ? themesDir()
-         : kind == "mix" ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/mixes" : QString();
+         : kind == "mix" || kind == "queue" ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + (kind == "mix" ? "/mixes" : "/queue")
+         : QString();
 }
 
 QString pathOf(const QString &key) { return folderOf(key) + '/' + key.section('/', 1); }
@@ -86,7 +94,7 @@ QMap<QString, QJsonValue> LocalDocs::collect()
     for (const QString &k : s.allKeys())
         if (settingSyncable(k))
             out.insert("set/" + k, encodeSetting(k, s.value(k)));
-    for (const QString kind : {"theme/", "mix/"})
+    for (const QString kind : {"theme/", "mix/", "queue/"})
         for (const QString &f : QDir(folderOf(kind)).entryList({"*.json"}, QDir::Files))
             out.insert(kind + f, read(kind + f));
     return out;

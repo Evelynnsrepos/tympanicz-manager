@@ -75,7 +75,7 @@ public:
     bool buffering() const;
     bool waiting() const { return m_waiting; }
     QUrl source() const { return deck().source(); }
-    void setStalled(bool on) { m_stalled = on; emit bufferingChanged(); }   // MediaStore is waiting for the network
+    void setStalled(bool on);   // MediaStore is waiting for the network
     QString itemId() const { return m_info.value("itemId").toString(); }
     QString episodeId() const { return m_info.value("episodeId").toString(); }
     QString sessionId() const { return m_info.value("sessionId").toString(); }
@@ -141,6 +141,7 @@ private:
     void openTrack(int index, double offsetInTrack, bool autoplay);
     void fail(const QString &message);
     void updateChapter();
+    void countListening();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
     double gain() const { return m_volume * m_fade * m_duck; }

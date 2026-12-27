@@ -23,6 +23,8 @@ class NavidromeSource : public QObject
     Q_PROPERTY(QVariantList playlists READ playlists NOTIFY playlistsChanged) // [{id, title, songCount, cover}]
     Q_PROPERTY(QVariantList songs READ songs NOTIFY songsChanged)           // queue entries of the open album/playlist/search
     Q_PROPERTY(QString songsTitle READ songsTitle NOTIFY songsChanged)
+    Q_PROPERTY(QString songsKind READ songsKind NOTIFY songsChanged)        // album, playlist, liked; empty for a search
+    Q_PROPERTY(QString songsId READ songsId NOTIFY songsChanged)
     Q_PROPERTY(int likedCount READ likedCount NOTIFY likedChanged)           // use it in bindings that call isLiked()
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -43,6 +45,8 @@ public:
     QVariantList playlists() const { return m_playlists; }
     QVariantList songs() const { return m_songs; }
     QString songsTitle() const { return m_songsTitle; }
+    QString songsKind() const { return m_songsKind; }
+    QString songsId() const { return m_songsId; }
     bool busy() const { return m_busy > 0; }
     QString error() const { return m_error; }
 
@@ -93,7 +97,7 @@ private:
               std::function<void(const QVariantMap &)> ok, std::function<void()> fail = {});
     void withSong(const QString &itemId, std::function<void(const QVariantMap &)> ok, std::function<void()> fail);
     QVariantMap entryFor(const QVariantMap &song);   // Subsonic song -> queue entry; remembers it
-    void showSongs(const QString &title, const QVariantList &entries);
+    void showSongs(const QString &title, const QVariantList &entries, const QString &kind = {}, const QString &id = {});
     void loadState();
     void saveState() const;
     void forgetState();
@@ -102,7 +106,7 @@ private:
     void setError(const QString &e);
 
     QNetworkAccessManager m_net;
-    QString m_url, m_user, m_salt, m_token, m_error, m_songsTitle, m_albumSort = "newest";
+    QString m_url, m_user, m_salt, m_token, m_error, m_songsTitle, m_songsKind, m_songsId, m_albumSort = "newest";
     bool m_transcode = false;
     QVariantList m_albums, m_playlists, m_songs;
     QHash<QString, QVariantMap> m_known;   // song id -> Subsonic song, for resolve() without a request

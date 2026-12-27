@@ -95,6 +95,7 @@ Item {
             spacing: Theme.spacing
             TButton { iconName: "play"; text: qsTr("Play"); primary: true; enabled: page.playable.length > 0; onClicked: App.playList(page.playable, 0) }
             TButton { iconName: "shuffle"; text: qsTr("Shuffle"); enabled: page.playable.length > 1; onClicked: App.playList(page.playable, Math.floor(Math.random() * page.playable.length), true) }
+            KeepOfflineButton { visible: Navidrome.signedIn; kind: "mix"; listId: page.openId; title: page.mix ? page.mix.name : "" }   // its YouTube songs stay online
             TButton {
                 visible: page.mix !== null && page.mix.wanted > 0 && !MixImport.busy
                 text: page.mix ? qsTr("Find %1 missing").arg(page.mix.wanted) : ""
@@ -131,6 +132,7 @@ Item {
                         Text { Layout.fillWidth: true; text: song.modelData.title; color: song.wanted ? Theme.textMuted : Player.itemId === song.modelData.itemId ? Theme.accent : Theme.text; elide: Text.ElideRight }
                         Text { Layout.fillWidth: true; text: song.from + (song.modelData.author ? " · " + song.modelData.author : ""); color: Theme.textMuted; elide: Text.ElideRight }
                     }
+                    LikeButton { itemId: song.modelData.itemId }
                     IconButton { visible: song.index > 0; iconName: "arrow-up"; tip: qsTr("Move up"); Accessible.name: qsTr("Move up"); onClicked: page.edit(() => Mixes.move(page.openId, song.index, song.index - 1)) }
                     IconButton { iconName: "x"; tip: qsTr("Remove from playlist"); Accessible.name: qsTr("Remove from playlist"); onClicked: page.removeSong(song.modelData, song.index) }
                 }

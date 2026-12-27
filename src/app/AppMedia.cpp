@@ -1,21 +1,27 @@
 // AppContext, part 2: where audio comes from. Puts MediaStore's buffer between the servers and the players,
 // gets the next song ready, keeps downloads ahead of the listener, looks songs up for the downloads, and
-// falls back to what is on this device when a server is away. Also what is made or added on this device.
+// falls back to what is on this device when a server is away. Also what is made or added on this device,
+// and going on with what another device played.
 #include "AppContext.h"
 
 #include "abs/AbsClient.h"
+#include "account/SyncClient.h"
 #include "adding/FileAdder.h"
 #include "downloads/DownloadManager.h"
 #include "ebook/AudiobookMaker.h"
 #include "ebook/ShelfUploader.h"
 #include "library/LibraryModel.h"
 #include "media/MediaStore.h"
+#include "player/ChannelMixer.h"
 #include "player/PlaybackQueue.h"
 #include "player/PlayerEngine.h"
 #include "sources/NavidromeSource.h"
 #include "sources/YouTubeSource.h"
+#include "sync/Handoff.h"
 #include "sync/ProgressSync.h"
 
+#include <QGuiApplication>
+#include <QSettings>
 #include <QTimer>
 
 void AppContext::wireMedia()
@@ -39,12 +45,29 @@ void AppContext::wireMedia()
     connect(m_abs, &AbsClient::playbackFailed, this, [this] {
         const QString itemId = m_asked.first, episodeId = m_asked.second;
         m_asked = {};
-        QVariantMap local = itemId.isEmpty() ? QVariantMap() : m_downloads->localInfo(itemId, episodeId);
-        if (local.isEmpty())
-            return;
-        local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
-        loadAndTrack(local);
+        const QVariantMap here = itemId.isEmpty() ? QVariantMap() : local(itemId, episodeId);
+        if (!here.isEmpty())
+            loadAndTrack(here);
     });
+}
+
+QVariantMap AppContext::local(const QString &itemId, const QString &episodeId) const
+{
+    QVariantMap info = m_downloads->localInfo(itemId, episodeId);
+    if (info.isEmpty())
+        return info;
+    double at = m_sync->resumeTime(itemId, episodeId);
+    if (!m_abs->online()) {   // with only chapters 3 and 4 here, chapter 1 would never start: go to chapter 3
+        for (const QVariant &v : m_downloads->parts(itemId, episodeId)) {
+            const double from = v.toMap().value("from").toDouble(), to = v.toMap().value("to").toDouble();
+            if (at < to) {
+                at = qMax(at, from);
+                break;
+            }
+        }
+    }
+    info.insert("currentTime", at);
+    return info;
 }
 
 // Audio of the user's own servers goes through the buffer. YouTube's doesn't: nothing of it is kept here.
@@ -126,4 +149,40 @@ void AppContext::wireAddedFiles()
         connect(m_adder, &FileAdder::booksAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_library, &LibraryModel::reload); });
         connect(m_adder, &FileAdder::musicAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_navidrome, &NavidromeSource::reloadAlbums); });
     }
+}
+
+void AppContext::wireHandoff()
+{
+    m_handoff = new Handoff(m_mixer, m_speechQueue, m_musicQueue, this);
+    m_handoff->setCoverLookup([this](const QString &id) {
+        const QString saved = m_downloads->coverOf(id);
+        return !saved.isEmpty() ? saved : NavidromeSource::owns(id) ? m_navidrome->coverFor(id)
+             : YouTubeSource::owns(id) ? m_youtube->coverFor(id) : m_abs->coverUrl(id);
+    });
+    connect(m_handoff, &Handoff::written, m_accountSync, &SyncClient::syncSoon);
+    connect(m_handoff, &Handoff::resume, this, [this](const QVariantMap &entry, double position) {
+        const QString itemId = entry.value("itemId").toString(), episodeId = entry.value("episodeId").toString();
+        m_startAt = {itemId + '|' + episodeId, position};
+        playItem(itemId, episodeId);
+    });
+    connect(m_accountSync, &SyncClient::applied, this, [this](const QStringList &keys) {
+        m_handoff->applied(keys);
+        if (std::any_of(keys.begin(), keys.end(), [](const QString &k) { return k.startsWith("set/mixer/"); }))
+            m_mixer->reload();
+    });
+    connect(m_mixer->engine(ChannelMixer::Music), &PlayerEngine::volumeChanged, m_accountSync, &SyncClient::syncSoon);
+    connect(m_mixer->engine(ChannelMixer::Speech), &PlayerEngine::volumeChanged, m_accountSync, &SyncClient::syncSoon);
+    // Back in front of this device: what did the others do in the meantime?
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_accountSync, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive)
+            m_accountSync->syncSoon();
+    });
+}
+
+bool AppContext::syncVolume() const { return QSettings().value("app/syncVolume", true).toBool(); }
+
+void AppContext::setSyncVolume(bool on)
+{
+    QSettings().setValue("app/syncVolume", on);
+    emit syncVolumeChanged();
 }

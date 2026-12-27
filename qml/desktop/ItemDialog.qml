@@ -1,4 +1,4 @@
-// ItemDialog: details for one book or podcast: description, play, download/remove,
+// ItemDialog: details for one book or podcast: description, play, download (all or a part)/remove,
 // chapter count, and for podcasts a playable/downloadable episode list. A sheet that rises from
 // the bottom edge (UI-PLAN §4), full width on phones.
 import QtQuick
@@ -55,6 +55,8 @@ Popup {
         function onDownloadsChanged() { dlg.downloadsRevision++ }
         function onQueueChanged() { dlg.downloadsRevision++ }
     }
+    readonly property real length: item ? item.media.duration || 0 : 0
+    readonly property var parts: downloadsRevision >= 0 && itemId ? Downloads.parts(itemId, "") : []   // [{from, to}] when only some of it is here
     function entry(ep, title) {
         return { itemId: itemId, episodeId: ep, title: title || meta.title || "", author: meta.authorName || meta.author || meta.title || "" }
     }
@@ -144,9 +146,40 @@ Popup {
                 TButton {
                     Layout.fillWidth: true
                     visible: !dlg.isPodcast
-                    text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Downloading…") : qsTr("Download")
+                    text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Cancel download") : qsTr("Download")
+                    onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : dlg.queued("") ? Downloads.cancel(dlg.itemId, "")
+                                                  : Downloads.download(dlg.itemId, "", dlg.meta.title || "")
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    visible: !dlg.isPodcast && !dlg.downloaded("") && dlg.length > 3600
                     enabled: !dlg.queued("")
-                    onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : Downloads.download(dlg.itemId, "")
+                    text: qsTr("Download part…")
+                    onClicked: partMenu.show()
+                    DownloadPartMenu { id: partMenu; itemId: dlg.itemId; bookTitle: dlg.meta.title || ""; length: dlg.length; chapters: dlg.item ? dlg.item.media.chapters || [] : [] }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: dlg.parts.length > 0
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("On this device: %1").arg(dlg.parts.map(p => App.formatTime(p.from) + " – " + App.formatTime(p.to)).join(", "))
+                        color: Theme.textMuted
+                        wrapMode: Text.Wrap
+                    }
+                    IconButton { iconName: "trash-2"; tip: qsTr("Remove download"); Accessible.name: tip; onClicked: Downloads.remove(dlg.itemId, "") }
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    visible: dlg.isPodcast
+                    text: qsTr("Download unheard episodes")
+                    onClicked: { Downloads.downloadEpisodes(dlg.itemId, true); Nav.toast(qsTr("Downloading %1").arg(dlg.meta.title || "")) }
+                }
+                TButton {
+                    Layout.fillWidth: true
+                    visible: dlg.isPodcast
+                    text: qsTr("Download all episodes")
+                    onClicked: { Downloads.downloadEpisodes(dlg.itemId, false); Nav.toast(qsTr("Downloading %1").arg(dlg.meta.title || "")) }
                 }
             }
 
@@ -204,7 +237,7 @@ Popup {
                             tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")
                             enabled: !dlg.queued(modelData.id)
                             onClicked: dlg.downloaded(modelData.id) ? Downloads.remove(dlg.itemId, modelData.id)
-                                                                    : Downloads.download(dlg.itemId, modelData.id)
+                                                                    : Downloads.download(dlg.itemId, modelData.id, modelData.title)
                         }
                     }
                 }

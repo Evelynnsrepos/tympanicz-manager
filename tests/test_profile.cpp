@@ -62,6 +62,10 @@ private slots:
         QVERIFY(LocalDocs::syncable("mix/abc.json"));
         QVERIFY(!LocalDocs::syncable("mix/../evil.json"));
         QVERIFY(!LocalDocs::syncable("media/abc.json"));
+        QVERIFY(LocalDocs::syncable("queue/music.json") && LocalDocs::syncable("set/mixer/volume/music"));
+        QSettings().setValue("app/syncVolume", false);
+        QVERIFY(!LocalDocs::syncable("set/mixer/volume/music") && LocalDocs::syncable("set/mixer/duck"));
+        QSettings().remove("app/syncVolume");
         LocalDocs::write("set/abs/server", "https://evil", false);   // ignored
         QVERIFY(!QSettings().contains("abs/server"));
     }

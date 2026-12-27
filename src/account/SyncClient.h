@@ -1,6 +1,6 @@
 // SyncClient: connects the local profile to the user's self-hosted tympanicz-sync server.
 // Link (upload this profile, keep its id), sign in from another device, two-way sync of
-// LocalDocs every few minutes, server-side export and account deletion.
+// LocalDocs every minute, server-side export and account deletion.
 #pragma once
 
 #include <QJsonObject>
@@ -37,6 +37,7 @@ public:
     // Other devices: sign in; server data wins on the first sync.
     Q_INVOKABLE void signIn(const QString &server, const QString &username, const QString &password);
     Q_INVOKABLE void syncNow();
+    void syncSoon();                                            // a moment from now, for something others wait for
     Q_INVOKABLE void unlink();                                  // sign out; local data stays
     Q_INVOKABLE void exportServerData(const QUrl &file);
     Q_INVOKABLE void deleteServerAccount(const QString &password);
@@ -64,7 +65,7 @@ private:
 
     Profile *m_profile;
     QNetworkAccessManager m_net;
-    QTimer m_timer;
+    QTimer m_timer, m_soon;
     QString m_server, m_username, m_token, m_status, m_lastSync;
     bool m_busy = false;
     bool m_serverWins = false;             // first sync after signIn

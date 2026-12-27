@@ -84,6 +84,7 @@ Item {
                     enabled: detail.entries.length > 1
                     onClicked: App.playList(detail.entries, Math.floor(Math.random() * detail.entries.length), true)
                 }
+                TButton { iconName: "download"; text: qsTr("Download"); enabled: detail.entries.length > 0; onClicked: { App.downloadSongs(detail.entries); Nav.toast(qsTr("Downloading %1").arg(page.selected.name)) } }
                 TButton { visible: detail.isPlaylist; text: qsTr("Delete"); onClicked: { Abs.deletePlaylist(page.selected.id); page.selected = null } }
             }
             ListView {

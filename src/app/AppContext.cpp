@@ -14,6 +14,7 @@
 #include "media/MediaStore.h"
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
+#include "sync/Handoff.h"
 #include "sync/ProgressSync.h"
 #include "theme/ShellColors.h"
 #include "theme/ThemeEngine.h"
@@ -66,7 +67,6 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_media = new MediaStore(this);
     m_downloads = new DownloadManager(m_abs, m_media, this);
     m_sync = new ProgressSync(m_abs, this);
-    m_actions = new ItemActions(this, m_downloads, m_abs, this);
     m_library = new LibraryModel(m_abs, this);
     m_speech = new PlayerEngine(this);
     m_music = new PlayerEngine(this);
@@ -79,6 +79,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_reader = new EbookReader(m_abs, this);
     m_youtube = new YouTubeSource(this);
     m_navidrome = new NavidromeSource(this);
+    m_actions = new ItemActions(this, m_downloads, m_abs, m_navidrome, this);
     m_fetch = new FetchClient(this);
     // Spotify was taken out again (its developer policy): forget a login an older version saved.
     if (QSettings().childGroups().contains("spotify")) {
@@ -101,6 +102,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_adder = new FileAdder(m_abs, m_fetch, this);
     wireAddedFiles();
     wireMedia();
+    wireHandoff();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -154,8 +156,11 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
             m_maker->listening(info.value("itemId").toString(), t, e->rate());
             if (listened > 0)
                 m_unplayable = 0;
-            if (finished)
-                m_navidrome->scrobble(info.value("itemId").toString());
+            const QString id = info.value("itemId").toString();
+            if (e == m_music && finished && m_countedPlay != id)   // a song reports its end more than once
+                m_navidrome->scrobble(id);
+            if (e == m_music)
+                m_countedPlay = finished ? id : QString();
             // Made audiobooks stay: they can't be downloaded again. So does music: it is for hearing again.
             if (finished && m_downloads->autoDeleteFinished() && e == m_speech && !m_downloads->localId(info.value("itemId").toString()).startsWith("tts_"))
                 m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
@@ -240,6 +245,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Abs", m_abs);
     ctx->setContextProperty("Profile", m_profile);
     ctx->setContextProperty("AccountSync", m_accountSync);
+    ctx->setContextProperty("Handoff", m_handoff);
     ctx->setContextProperty("Library", m_library);
     m_ctx = ctx;
     exposeFocused();
@@ -332,10 +338,9 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
         return;
     }
     const auto start = [this, itemId, episodeId] {
-        QVariantMap local = m_downloads->localInfo(itemId, episodeId);
-        if (m_downloads->isDownloaded(itemId, episodeId) || (!local.isEmpty() && !m_abs->online())) {
-            local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
-            loadAndTrack(local);
+        const QVariantMap here = local(itemId, episodeId);
+        if (m_downloads->isDownloaded(itemId, episodeId) || (!here.isEmpty() && !m_abs->online())) {
+            loadAndTrack(here);
             return;
         }
         m_asked = {itemId, episodeId};
@@ -378,6 +383,9 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
     QVariantMap info = buffered(infoIn);
+    if (m_startAt.first == itemId + '|' + episodeId && !info.value("currentTime").toDouble())   // songs keep no place of their own
+        info.insert("currentTime", m_startAt.second);
+    m_startAt = {};
     // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
     info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
     const bool automatic = m_autoNext == itemId + '|' + episodeId;

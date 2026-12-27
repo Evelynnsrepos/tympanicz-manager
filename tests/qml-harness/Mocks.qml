@@ -47,7 +47,8 @@ QtObject {
             return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
         function playItem() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
         function parseLink() { return ({}) } function nextInQueue() {} function previousInQueue() {} function playQueuePosition() {}
-        function moveTaskToBack() {} function deleteAllData() {} function downloadSongs() {} }
+        function moveTaskToBack() {} function deleteAllData() {} function downloadSongs() {}
+        property bool syncVolume: true }
     property QtObject m_Abs: QtObject { property var accounts: []; property bool busy: false; property string error: ""
         property var libraries: [{ id: "l1", name: "Audiobooks", mediaType: "book" }, { id: "l2", name: "Music", mediaType: "music" }, { id: "l3", name: "Podcasts", mediaType: "podcast" }]
         property bool loggedIn: true; property bool online: true; property var playlists: []; property string serverUrl: "http://abs.home.lan"
@@ -80,8 +81,11 @@ QtObject {
         function playAll() {} function swapFocus() {} function toggleAll() {} function unloadAll() {} function holding() { return null } }
     property QtObject m_Downloads: QtObject { property real activeProgress: 0; property bool autoDeleteFinished: false; property real bytesUsed: 4.2e9
         property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "", size: 3.1e8, duration: 41000, cover: "", chapterCount: 48, nextChapter: 3 },
-            { itemId: "tts_file_2", episodeId: "", title: "Short Tales", author: "E. Hale", size: 3.1e7, duration: 4100, cover: "", chapterCount: 9, nextChapter: 9 }]
-        property string error: ""; property var queue: []; property int storageLimitMb: 0
+            { itemId: "tts_file_2", episodeId: "", title: "Short Tales", author: "E. Hale", size: 3.1e7, duration: 4100, cover: "", chapterCount: 9, nextChapter: 9 },
+            { itemId: "b2", episodeId: "", title: "A Field Guide to Fog", author: "Tobin Rask", size: 3.1e7, duration: 41000, cover: "", parts: [[3600, 14400], [36000, 39600]], ebook: "epub", tracks: [1] }]
+        property string error: ""; property int storageLimitMb: 0; property int keepAheadMinutes: 180; property bool waiting: true; property int count: 2
+        property var queue: [1, 2, 3, 4, 5, 6].map(i => ({ itemId: "nd:q" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone) " + i, active: i === 1, part: false }))
+        function parts() { return [{ from: 3600, to: 14400 }, { from: 36000, to: 39600 }] } function downloadPart() {} function downloadEpisodes() {} function cancelAll() {}
 
         function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {}
         function serverId(id) { return id === "tts_file_1" ? "li_1" : "" } }
@@ -97,8 +101,16 @@ QtObject {
         function close() {} function goTo() {} function openItem() {} function savePosition() {} }
     property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: ""; property var results: []; function search() {} }
     property QtObject m_Navidrome: QtObject { property var albums: []; property bool busy: false; property string error: ""; property var playlists: []
-        property string serverUrl: ""; property bool signedIn: false; property string songsTitle: ""; property bool transcode: false; property string username: ""
-        function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function songs() { return [] } }
+        property string serverUrl: ""; property bool signedIn: true; property string songsTitle: "Results for \"an unreasonably long search\""; property string songsKind: "album"; property string songsId: "1"; property int likedCount: 1; property bool transcode: false; property string username: ""
+        function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function openLiked() {} function setLiked() {}
+        function isLiked(id) { return id === "nd:1" }
+        property var songs: [1, 2, 3].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305 })) }
+    property QtObject m_Media: QtObject { property int bufferMinutes: 15 }
+    property QtObject m_Offline: QtObject { property int songCount: 412
+        property var lists: [{ kind: "playlist", id: "1", title: "An Extremely Long Playlist Name That Keeps Going And Going", count: 412, saved: 87, cover: "" }, { kind: "liked", id: "", title: "Liked songs", count: 3, saved: 3, cover: "" }]
+        function keeps() { return false } function keep() {} function drop() {} function refresh() {} function songs() { return m.m_Navidrome.songs } }
+    property QtObject m_Handoff: QtObject { function take() {} function dismiss() {}
+        property var offers: [{ channel: "speech", itemId: "b1", episodeId: "", title: m.books[0].title, author: "", cover: "", position: 4321, at: 1, device: "evelynns-extraordinarily-long-laptop-name" }, { channel: "music", itemId: "nd:1", episodeId: "", title: "Low Visibility", author: "", cover: "", position: 40, at: 1, device: "" }] }
     property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
         property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property var subscriptions: []
         function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}

@@ -145,6 +145,6 @@ void NavidromeSource::openLiked()
 {
     loadLiked([this](bool ok, const QVariantList &songs) {
         if (ok)
-            showSongs(tr("Liked songs"), songs);
+            showSongs(tr("Liked songs"), songs, "liked");
     });
 }

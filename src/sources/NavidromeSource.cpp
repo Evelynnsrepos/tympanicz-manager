@@ -95,6 +95,7 @@ void NavidromeSource::call(const QString &method, const QList<QPair<QString, QSt
             return;
         }
         setError({});
+        sendWaiting();   // the server is there
         ok(body);
     });
 }
@@ -202,12 +203,12 @@ void NavidromeSource::songsOf(const QString &kind, const QString &id, std::funct
 
 void NavidromeSource::openAlbum(const QString &id, const QString &title)
 {
-    songsOf("album", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs); });
+    songsOf("album", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs, "album", id); });
 }
 
 void NavidromeSource::openPlaylist(const QString &id, const QString &title)
 {
-    songsOf("playlist", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs); });
+    songsOf("playlist", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs, "playlist", id); });
 }
 
 void NavidromeSource::search(const QString &query)
@@ -246,8 +247,10 @@ QVariantMap NavidromeSource::entryFor(const QVariantMap &song)
             {"cover", apiUrl("getCoverArt", {{"id", song.value("coverArt").toString()}, {"size", "600"}}).toString()}};
 }
 
-void NavidromeSource::showSongs(const QString &title, const QVariantList &entries)
+void NavidromeSource::showSongs(const QString &title, const QVariantList &entries, const QString &kind, const QString &id)
 {
+    m_songsKind = kind;
+    m_songsId = id;
     m_songs = entries;
     m_songsTitle = title;
     emit songsChanged();

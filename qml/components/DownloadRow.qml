@@ -1,5 +1,5 @@
 // DownloadRow: one item stored on this device, for a ListView over downloads (DownloadsPage, MakePage):
-// cover, title, how far you are, size, play and remove.
+// cover, title, how far you are, which parts are here, size, play (or read) and remove.
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -27,12 +27,18 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: (place > 0 ? qsTr("%1 of %2").arg(App.formatTime(place)).arg(App.formatTime(modelData.duration || 0)) + " · " : "")
+                      + (modelData.parts ? modelData.parts.map(p => App.formatTime(p[0]) + " – " + App.formatTime(p[1])).join(", ") + " · " : "")
                       + (modelData.author ? modelData.author + " · " : "") + (modelData.size / 1048576).toFixed(0) + " MB"
                 color: Theme.textMuted
                 elide: Text.ElideRight
             }
         }
-        IconButton { iconName: "play"; tip: qsTr("Play"); onClicked: App.playItem(modelData.itemId, modelData.episodeId || "") }
+        IconButton {
+            visible: !!modelData.ebook
+            iconName: "book-open"; tip: qsTr("Read"); Accessible.name: tip
+            onClicked: Reader.openItem(modelData.itemId, modelData.title, modelData.ebook)
+        }
+        IconButton { visible: !modelData.ebook || modelData.tracks.length > 0; iconName: "play"; tip: qsTr("Play"); onClicked: App.playItem(modelData.itemId, modelData.episodeId || "") }
         TButton { visible: !row.compact; text: qsTr("Remove"); onClicked: Downloads.remove(modelData.itemId, modelData.episodeId || "") }
         IconButton { visible: row.compact; iconName: "x"; tip: qsTr("Remove"); onClicked: Downloads.remove(modelData.itemId, modelData.episodeId || "") }
     }

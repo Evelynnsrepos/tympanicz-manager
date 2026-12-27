@@ -15,6 +15,18 @@ PageScaffold {
     subtitle: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
     flickable: list
 
+    toolbar: Handoff.offers.length > 0 ? offers : null
+    Component {
+        id: offers
+        Flow {
+            spacing: Theme.spacing
+            Repeater {
+                model: Handoff.offers
+                ContinuePill { width: Math.min(420, home.width) }
+            }
+        }
+    }
+
     function refresh() { if (Library.libraryId.length > 0 && Abs.online) Abs.fetchShelves(Library.libraryId) }
     function refreshSuggestions() { suggested = Library.suggestions(16) }
     Component.onCompleted: refresh()

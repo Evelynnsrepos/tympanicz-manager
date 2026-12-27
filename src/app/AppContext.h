@@ -29,6 +29,7 @@ class Read4USetup;
 class ShelfUploader;
 class Profile;
 class SyncClient;
+class Handoff;
 class ItemActions;
 class FileAdder;
 class MixPlaylists;
@@ -44,6 +45,8 @@ class AppContext : public QObject
     Q_PROPERTY(bool taskbarRight READ taskbarRight WRITE setTaskbarRight NOTIFY taskbarRightChanged)
     // False until the first-run setup (profile, Audiobookshelf, music server) is finished or skipped.
     Q_PROPERTY(bool setupDone READ setupDone WRITE setSetupDone NOTIFY setupDoneChanged)
+    // The volume follows between devices. Per device, in QSettings.
+    Q_PROPERTY(bool syncVolume READ syncVolume WRITE setSyncVolume NOTIFY syncVolumeChanged)
     // The computer's keyring didn't take a login, so it will be asked for again after a restart.
     Q_PROPERTY(bool loginsWontLast READ loginsWontLast NOTIFY loginsWontLastChanged)
 public:
@@ -70,6 +73,8 @@ public:
     bool taskbarRight() const;
     void setTaskbarRight(bool right);
     bool loginsWontLast() const;
+    bool syncVolume() const;
+    void setSyncVolume(bool on);
     bool setupDone() const;
     void setSetupDone(bool done);
     // GDPR erase: stops playback, removes saved logins and all local data, then quits.
@@ -79,6 +84,7 @@ public:
 
 signals:
     void loginsWontLastChanged();
+    void syncVolumeChanged();
     // A song would not play; `skipped` tells whether the queue went on to the next one.
     void playFailed(const QString &title, bool skipped);
     // A book or podcast replaced another one on the Speech channel (QML offers Undo).
@@ -98,8 +104,10 @@ private:
     void wireMadeBooks();
     void wireAddedFiles();
     QVariantMap buffered(QVariantMap info) const;   // player info with its server addresses going through MediaStore
+    QVariantMap local(const QString &itemId, const QString &episodeId) const;   // player info of a download, with where to start
     QString songVariant(const QString &itemId) const;
     void prepareNextSong();
+    void wireHandoff();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -128,6 +136,7 @@ private:
     ShelfUploader *m_shelf;
     Profile *m_profile;
     SyncClient *m_accountSync;
+    Handoff *m_handoff;
     FileAdder *m_adder;
     ItemActions *m_actions;
     MixPlaylists *m_mixes;
@@ -136,7 +145,9 @@ private:
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for
+    QPair<QString, double> m_startAt;  // a song to go on with from another device, and where
     QString m_preparedSong;            // the next one in the music queue, already being fetched
+    QString m_countedPlay;             // the song at its end whose play is counted already
     int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
     bool m_renewing = false;       // a new Audiobookshelf playback session was asked for after a failure
     QString m_renewedSession;

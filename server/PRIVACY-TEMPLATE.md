@@ -6,8 +6,8 @@
 **Who runs this server (controller):** [name, address, email]
 
 **What is stored:** your username, a salted hash of your password, hashed login tokens, and
-the Tympanicz data your devices sync (settings, themes, trims, playback preferences). No email
-address, no IP address logs, no tracking.
+the Tympanicz data your devices sync (settings, themes, trims, playback preferences, what you
+are playing with its queue, and device names). No email address, no IP address logs, no tracking.
 
 **Why:** to provide the account and sync you asked for (Art. 6(1)(b) GDPR, performance of a
 contract / your request).

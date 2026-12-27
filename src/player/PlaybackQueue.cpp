@@ -216,10 +216,42 @@ void PlaybackQueue::cycleRepeat()
     setRepeat(m_repeat == "off" ? "all" : m_repeat == "all" ? "one" : "off");
 }
 
+QVariantMap PlaybackQueue::plain(const QVariantMap &entry)
+{
+    QVariantMap out;
+    for (const char *k : {"itemId", "episodeId", "title", "author", "album", "duration"})
+        if (entry.contains(k))
+            out.insert(k, entry.value(k));
+    return out;
+}
+
+QVariantMap PlaybackQueue::state() const
+{
+    // shortcut: 300 entries around the current one; a longer queue would be uploaded again every minute.
+    const int from = qMax(0, m_pos - 20);
+    QVariantList items;
+    for (int i = from; i < m_order.size() && items.size() < 300; ++i)
+        items.append(plain(m_items[m_order[i]].toMap()));
+    return {{"items", items}, {"index", m_pos - from}, {"shuffle", m_shuffle}, {"repeat", m_repeat}};
+}
+
+void PlaybackQueue::restore(const QVariantMap &state)
+{
+    m_repeat = state.value("repeat", "off").toString();
+    m_shuffle = false;   // the items come in play order already
+    setList(state.value("items").toList(), state.value("index").toInt());
+    m_shuffle = state.value("shuffle").toBool();
+    save();
+    emit changed();
+}
+
 void PlaybackQueue::save() const
 {
+    QVariantList items;   // in play order
+    for (int i : m_order)
+        items.append(plain(m_items[i].toMap()));
     QSettings s;
-    s.setValue(m_key + "/items", entries());   // saved in play order
+    s.setValue(m_key + "/items", items);
     s.setValue(m_key + "/pos", m_pos);
     s.setValue(m_key + "/shuffle", m_shuffle);
     s.setValue(m_key + "/repeat", m_repeat);

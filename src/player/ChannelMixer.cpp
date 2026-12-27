@@ -115,8 +115,24 @@ void ChannelMixer::unloadAll()
         e->unload();
 }
 
+void ChannelMixer::reload()
+{
+    const QSettings s;
+    if (s.value("mixer/mode", m_mode).toString() != m_mode)
+        setMode(s.value("mixer/mode").toString());
+    m_duck = s.value("mixer/duck", m_duck).toBool();
+    m_duckLevel = s.value("mixer/duckLevel", m_duckLevel).toDouble();
+    emit settingsChanged();
+    updateDuck();
+    for (Channel c : {Speech, Music})
+        if (!m_engine[c]->playing())   // else when it pauses (onPlayingChanged)
+            m_engine[c]->setVolume(s.value("mixer/volume/" + QString(c == Music ? "music" : "spoken"), m_engine[c]->volume()).toDouble());
+}
+
 void ChannelMixer::onPlayingChanged(Channel c)
 {
+    if (!m_engine[c]->playing())
+        m_engine[c]->setVolume(QSettings().value("mixer/volume/" + QString(c == Music ? "music" : "spoken"), m_engine[c]->volume()).toDouble());
     PlayerEngine *e = m_engine[c], *other = m_engine[1 - c];
     if (e->playing() && other->playing()) {
         const bool pause = pausesOther(mode(), true);

@@ -33,7 +33,10 @@ SyncClient::SyncClient(Profile *profile, QObject *parent) : QObject(parent), m_p
     if (!m_server.isEmpty())
         m_token = SecretStore::read(secretKey(m_server, m_username));
     loadState();
-    m_timer.setInterval(3 * 60 * 1000);
+    m_timer.setInterval(60 * 1000);
+    m_soon.setSingleShot(true);
+    m_soon.setInterval(3000);
+    connect(&m_soon, &QTimer::timeout, this, [this] { m_busy ? m_soon.start() : syncNow(); });
     connect(&m_timer, &QTimer::timeout, this, &SyncClient::syncNow);
     if (linked()) {
         m_timer.start();
@@ -147,6 +150,12 @@ void SyncClient::syncNow()
         pullThenPush();
 }
 
+void SyncClient::syncSoon()
+{
+    if (linked() && !m_soon.isActive())
+        m_soon.start();
+}
+
 void SyncClient::pullThenPush()
 {
     call("GET", "/sync?since=" + QString::number(m_since), {}, [this](int status, const QJsonObject &reply) {
@@ -157,7 +166,8 @@ void SyncClient::pullThenPush()
         QSet<QString> changed;
         QSet<QString> keys(local.keyBegin(), local.keyEnd());
         for (const QString &k : m_known.keys())
-            keys.insert(k);
+            if (LocalDocs::syncable(k))   // one that stopped syncing here isn't deleted for the others
+                keys.insert(k);
         for (const QString &k : keys)
             if (LocalDocs::fingerprint(local.value(k, QJsonValue::Undefined)) != m_known.value(k).toObject().value("fp").toString())
                 changed.insert(k);
@@ -171,7 +181,9 @@ void SyncClient::pullThenPush()
                 continue;
             const qint64 at = d.value("updatedAt").toInteger();
             // Normal rounds: skip what we already have, and keep local edits made since then.
-            if (!m_serverWins && (at <= m_known.value(k).toObject().value("at").toInteger() || changed.contains(k)))
+            // A queue is one moment, not an edit: the later one counts, whoever connects first.
+            const bool later = k.startsWith("queue/") && d.value("value")["at"].toInteger() > local.value(k)["at"].toInteger();
+            if (!m_serverWins && (at <= m_known.value(k).toObject().value("at").toInteger() || (changed.contains(k) && !later)))
                 continue;
             LocalDocs::write(k, d.value("value"), d.value("deleted").toBool());
             m_known.insert(k, QJsonObject{{"fp", LocalDocs::fingerprint(LocalDocs::read(k))}, {"at", at}});

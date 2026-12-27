@@ -59,6 +59,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
         }
+        LikeButton { itemId: Player.itemId }
     }
 
     // Center: transport and seek, centered on the bar.

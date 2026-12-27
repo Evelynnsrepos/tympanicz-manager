@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Note {
-            text: qsTr("Sync your settings, themes, trims, playback speeds and reading positions between devices through a server you run yourself. Logins, downloads and listening progress are not uploaded (progress already syncs through Audiobookshelf).")
+            text: qsTr("Sync your play queue, volume, settings, themes, trims, playback speeds and reading positions between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
         }
         TField { id: serverField; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
         TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }
@@ -53,6 +53,7 @@ ColumnLayout {
             color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true
         }
         Note { visible: AccountSync.lastSync.length > 0; text: qsTr("Last sync: %1").arg(AccountSync.lastSync) }
+        TCheckBox { text: qsTr("Use the same volume as my other devices"); checked: App.syncVolume; onToggled: App.syncVolume = checked }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing
@@ -77,7 +78,7 @@ ColumnLayout {
             width: 380
             wrapMode: Text.Wrap
             color: Theme.text
-            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, mixed playlists, trims, playback speeds, audio cleanup choices, skip and crossfade settings, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
+            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, mixed playlists, trims, playback speeds, audio cleanup choices, skip and crossfade settings, volume, what you play now with its queue and this device's name, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
         }
         onAccepted: AccountSync.linkProfile(serverField.text, inviteField.text, userField.text, passField.text)
     }

@@ -42,6 +42,9 @@ public:
     // Returns the entry to play, or an empty map to stop.
     QVariantMap next(bool automatic);
     QVariantMap previous();
+    // The queue for another device: {items, index, shuffle, repeat}, without covers (their addresses carry logins).
+    QVariantMap state() const;
+    void restore(const QVariantMap &state);
     // Keep the cursor in sync when something is played directly (not from the queue).
     void markPlaying(const QString &itemId, const QString &episodeId);
 
@@ -49,6 +52,7 @@ signals:
     void changed();
 
 private:
+    static QVariantMap plain(const QVariantMap &entry);   // what may be saved of an entry
     void reshuffle();
     void save() const;
 

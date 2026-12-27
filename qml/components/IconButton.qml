@@ -10,6 +10,7 @@ AbstractButton {
     property bool big: false
     property bool active: true    // toggles: false draws the icon muted
     property bool toggle: false   // shows the active dot
+    property bool filled: big     // solid glyph
     property real iconSize: big ? 22 : 18
     property alias tip: tipText.text
     implicitWidth: big ? 52 : 38
@@ -20,7 +21,7 @@ AbstractButton {
             anchors.centerIn: parent
             name: control.iconName
             size: control.iconSize
-            filled: control.big
+            filled: control.filled
             color: control.big ? Theme.accentText
                  : !control.active ? Theme.textMuted
                  : control.toggle || control.hovered ? Theme.accent : Theme.text

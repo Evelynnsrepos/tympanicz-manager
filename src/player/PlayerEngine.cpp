@@ -223,7 +223,7 @@ void PlayerEngine::open(QMediaPlayer &deck, const QUrl &url)
 void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
 {
     m_track = index;
-    m_stalled = false;
+    m_stalled = m_stalled && deck().source() == m_tracks[index].url;   // MediaStore only tells when it changes
     // Stop first: ending the old file reports "loaded" once more, which must not use up the seek meant for the
     // new one (it restarted the old file mid-switch and playback hung at the start of the next chapter).
     m_pendingSeekMs = -1;
@@ -339,7 +339,7 @@ void PlayerEngine::seek(double seconds)
     seconds = qBound(0.0, seconds, qMax(0.0, m_duration - 0.5));
     const int t = trackAt(seconds);
     const double offset = seconds - m_tracks[t].start;
-    if (t != m_track) {
+    if (t != m_track || m_stalled) {   // a deck that waits for the network can't jump, one that starts there can
         openTrack(t, offset, on);
     } else {
         deck().setPosition(qint64(offset * 1000));
@@ -448,13 +448,27 @@ void PlayerEngine::setSkipForwardSeconds(int s)
     emit skipChanged();
 }
 
+void PlayerEngine::setStalled(bool on)
+{
+    countListening();
+    m_stalled = on;
+    emit bufferingChanged();
+}
+
+void PlayerEngine::countListening()
+{
+    if (!m_listenClock.isValid())
+        return;
+    const double seconds = m_listenClock.restart() / 1000.0;   // wall-clock time, as ABS stats expect
+    if (!m_stalled)   // silence while waiting for the network is not listening
+        m_listened += seconds;
+}
+
 void PlayerEngine::reportProgress(bool finishedItem)
 {
-    if (m_listenClock.isValid()) {
-        m_listened += m_listenClock.restart() / 1000.0;   // wall-clock time, as ABS stats expect
-        if (!playing())
-            m_listenClock.invalidate();
-    }
+    countListening();
+    if (!playing())
+        m_listenClock.invalidate();
     const double pos = finishedItem ? m_duration : position();
     emit progress(m_info, pos, m_listened, finishedItem || (!partial() && m_duration > 0 && pos >= m_duration - 2));
     m_listened = 0;

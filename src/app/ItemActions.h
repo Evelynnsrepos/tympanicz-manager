@@ -10,12 +10,13 @@
 class AppContext;
 class DownloadManager;
 class AbsClient;
+class NavidromeSource;
 
 class ItemActions : public QObject
 {
     Q_OBJECT
 public:
-    ItemActions(AppContext *app, DownloadManager *downloads, AbsClient *abs, QObject *parent = nullptr);
+    ItemActions(AppContext *app, DownloadManager *downloads, AbsClient *abs, NavidromeSource *navidrome, QObject *parent = nullptr);
 
     // item: {itemId, episodeId?, title, author, ebook?}. Returns [{key, label, icon}].
     Q_INVOKABLE QVariantList forItem(const QVariantMap &item) const;
@@ -25,4 +26,5 @@ private:
     AppContext *m_app;
     DownloadManager *m_downloads;
     AbsClient *m_abs;
+    NavidromeSource *m_navidrome;
 };

@@ -81,6 +81,7 @@ public:
     Q_INVOKABLE void playAll();      // in one-at-a-time mode this switches to both for the session
     Q_INVOKABLE void toggleAll();    // pause both if anything plays, else play both
     Q_INVOKABLE void unloadAll();    // account switch
+    void reload();                   // settings came from another device; never louder in the middle of something
 
 signals:
     void focusChanged();

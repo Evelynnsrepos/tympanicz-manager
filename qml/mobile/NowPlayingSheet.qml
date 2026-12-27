@@ -111,7 +111,7 @@ Popup {
                 width: parent.width
                 height: posText.implicitHeight
                 Text { id: posText; text: App.formatTime(seek.value - seek.from); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
-                Text { anchors.right: parent.right; text: "-" + App.formatTime((seek.to - seek.value) / sheet.player.rate); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
+                Text { anchors.right: parent.right; text: sheet.player.buffering ? qsTr("Loading…") : "-" + App.formatTime((seek.to - seek.value) / sheet.player.rate); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -127,7 +127,9 @@ Popup {
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.spacing * 2.5
+                spacing: Theme.spacing * (like.visible ? 1.5 : 2.5)
+                RoundButton { id: like; readonly property bool liked: Navidrome.likedCount >= 0 && Navidrome.isLiked(sheet.player.itemId)
+                              visible: sheet.player.itemId.startsWith("nd:"); iconName: "heart"; label: qsTr("Like"); on: liked; onClicked: Navidrome.setLiked(sheet.player.itemId, !liked) }
                 RoundButton { iconName: "gauge"; label: sheet.player.rate.toFixed(2).replace(/0$/, "") + "×"; on: Math.abs(sheet.player.rate - 1) > 0.01; onClicked: speedSheet.open() }
                 RoundButton { iconName: "moon"; on: sheet.player.sleep.active; onClicked: sleepSheet.open()
                               label: !sheet.player.sleep.active ? qsTr("Sleep") : sheet.player.sleep.endOfChapter ? qsTr("Chapter") : App.formatTime(sheet.player.sleep.remaining) }
