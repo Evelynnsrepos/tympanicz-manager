@@ -6,41 +6,65 @@ rest describes the two services made for Tympanicz, for running them on their ow
 ## Everything at once
 
 `install.sh` sets up Audiobookshelf (audiobooks, podcasts, ebooks), Navidrome (music), the music
-downloader, Invidious (YouTube) and the sync server. It is made for a fresh **Debian 13** (no
+downloader, Read4U (makes audiobooks of PDFs), Invidious (YouTube) and the sync server. It is made for a fresh **Debian 13** (no
 desktop, with "SSH server" ticked in the installer). Other systems with Docker work too.
 
-You need a 64-bit machine (x86 or ARM) with 4 GB of memory and 30 GB of disk, plus room for your
+You need a 64-bit machine (x86 or ARM) with 8 GB of memory and 40 GB of disk, plus room for your
 books and music. **Keep it at home if you can:** YouTube often blocks the addresses of rented servers
 ("Sign in to confirm you're not a bot"), and then neither downloads nor Invidious work.
 
 1. Give the server a fixed address in your router (on a FRITZ!Box: Home Network > Network > edit the
    device > always assign the same IPv4 address). The app remembers that address.
-2. On the server:
+2. On the server, get the folder with the script and its settings file:
 
    ```sh
    sudo apt install -y curl
-   curl -fsSLO https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/server/install.sh
+   mkdir tympanicz && cd tympanicz
+   curl -fsSL --remote-name-all https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/server/{install.sh,tympanicz.conf}
+   ```
+
+3. Open the settings with `nano tympanicz.conf` and fill in your username, password and the server's address,
+   and where your music, books, podcasts and PDFs are. Folders you already have can stay where they are.
+   Every line is explained in the file, and it works with nothing changed too.
+4. Run it:
+
+   ```sh
    sudo bash install.sh
    ```
 
-3. Pick a username and password when it asks. At the end it prints the address of each service, the
-   token and the invite code. Enter them in Tympanicz under Settings > Connections and
-   Settings > Account & data.
+   At the end it prints the address of each service, the token and the invite code. Enter them in Tympanicz
+   under Settings > Connections and Settings > Account & data.
 
-Run the same script again to update everything. It keeps your data and settings. The parts that talk to
+Run the same script again to update everything, or after a change in `tympanicz.conf`. It keeps your data. The parts that talk to
 YouTube also update themselves every night at 04:30, because YouTube changes often.
 
 | What | Where |
 |---|---|
-| Your files | `/srv/tympanicz/audiobooks/<Author>/<Title>/`, `podcasts/`, `music/` |
+| Your files, unless you chose other folders | `/srv/tympanicz/audiobooks/<Author>/<Title>/`, `podcasts/`, `music/`, `pdfs/` |
 | Databases and settings | `/srv/tympanicz/data` |
-| Passwords, addresses, folders | `/opt/tympanicz-manager/server/.env` (run the script again after a change) |
+| Passwords, address, folders | your `tympanicz.conf`; what the script made of it: `/opt/tympanicz-manager/server/.env` |
 | Logs | `cd /opt/tympanicz-manager/server && sudo docker compose logs -f` |
 
-If you change your Navidrome password later, change it in `.env` too: the downloader signs in with it.
+If you change your password later, change it in Audiobookshelf and in Navidrome, then in `tympanicz.conf`, and run
+the script again: the music downloader and Read4U sign in with it.
 
-**Making audiobooks** (Read4U) runs on your computer, not here. The finished books upload to
-Audiobookshelf by themselves.
+### Audiobooks from PDFs
+
+Put a PDF, EPUB, Word, HTML or text file in the PDF folder. Read4U reads it aloud into an audiobook with
+chapters, which then shows up in Audiobookshelf by itself. Put the file in a folder named after the author
+(`pdfs/<Author>/<file>`) if the file doesn't say who wrote it. Your file stays where it is.
+
+Everything up to the first real chapter is made first, and the book appears. The next chapters follow while you listen,
+so that an hour is always ready ahead of you (it follows the login in `tympanicz.conf`). If you already have the book
+open, open it again to see the new chapters. Set `READ4U_WHOLE_BOOK=yes` to get whole books right away; on a
+4-core server without a graphics card, English takes about half as long as the finished book plays. The first book
+also downloads the voice. A scan without text can't be read. See what it is doing with:
+
+```sh
+cd /opt/tympanicz-manager/server && sudo docker compose logs -f read4u
+```
+
+Making a book in the app still runs on your computer.
 
 ### Away from home
 

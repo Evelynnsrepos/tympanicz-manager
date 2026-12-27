@@ -1,0 +1,203 @@
+# Watches /pdfs and turns every PDF, EPUB, Word, HTML or text file into an audiobook with chapters, using
+# Read4U's `r4u` program. The beginning goes into the Audiobookshelf library first; the next chapters are
+# made when the listener gets close to them (or all at once with READ4U_WHOLE_BOOK=yes).
+import base64
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from shelf import Shelf
+
+KINDS = {".pdf", ".epub", ".docx", ".html", ".htm", ".txt"}
+EVERY = 30          # seconds between looks
+RETRY = 3600        # seconds before a file that failed gets another try
+AHEAD = 3600        # seconds that are always ready ahead of the listener
+AT_END = 30         # seconds before the end that count as having heard everything
+SHORT = 1500        # characters; a shorter chapter is not a real one yet (a dedication, a title page)
+# What comes before chapter one. The same list as MadeBook::firstPart in the app.
+FRONT = re.compile(
+    r"^(start|cover|half ?title|title ?page|frontispiece|front ?matter|copyright|colophon|imprint|contents|"
+    r"table of contents|dedication|epigraph|praise|also by|about|foreword|preface|introduction|prologue|"
+    r"acknowledge?ments?|author.?s note|note|translator.?s note|list of|umschlag|titelseite|titel|impressum|inhalt|"
+    r"inhaltsverzeichnis|widmung|motto|danksagung|vorwort|vorbemerkung|geleitwort|einleitung|einführung|prolog)\b", re.I)
+
+
+def run(args, **kw):
+    r = subprocess.run(args, capture_output=True, **kw)
+    if r.returncode:
+        lines = r.stderr.decode(errors="replace").strip().splitlines()
+        raise RuntimeError(lines[-1] if lines else f"{args[0]} stopped ({r.returncode})")
+    return r.stdout
+
+
+def safe(name, fallback=""):
+    """A title or author as a folder name."""
+    return re.sub(r'[\s\x00-\x1f/\\:*?"<>|]+', " ", name).strip(" .")[:120].strip(" .") or fallback
+
+
+def free(folder):
+    """The folder, or the same with a number when there is a book already."""
+    n, out = 2, folder
+    while out.exists():
+        n, out = n + 1, folder.with_name(f"{folder.name} ({n})")
+    return out
+
+
+def first_part(chapters, title):
+    """How many chapters to make right away: everything up to and including the first real one."""
+    for n, c in enumerate(chapters, 1):
+        name = c["title"].strip()
+        if name and name.lower() != title.lower() and not FRONT.match(name) and sum(map(len, c["sentences"])) >= SHORT:
+            return n
+    return min(2, len(chapters))
+
+
+class Maker:
+    """One JSON file per book in `data` remembers its text, its folder and how far it is made."""
+
+    def __init__(self, source, library, data, shelf, whole=False):
+        self.source, self.library, self.data, self.shelf, self.whole = source, library, data, shelf, whole
+        self.before, self.failed = set(), {}
+        data.mkdir(parents=True, exist_ok=True)
+
+    def save(self, key, book):
+        part = self.data / f"{key}.part"
+        part.write_text(json.dumps(book, ensure_ascii=False))
+        part.replace(self.data / f"{key}.json")
+
+    def speak(self, book, n, folder):
+        """Chapter n as an mp3. Written under a hidden name first, so a half-finished one never counts."""
+        chapter, count = book["chapters"][n], len(book["chapters"])
+        out = folder / f"{n + 1:03d} - {safe(chapter['title'], 'Chapter')[:80]}.mp3"
+        if out.exists():
+            return
+        print(f"{book['title']}: chapter {n + 1} of {count}")
+        part = folder / ".part.mp3"
+        text = "\n".join(chapter["sentences"]) + "\n"
+        wav = run(["r4u", "synth", "--raw", "--wav", "--lang", book["lang"], "--title", chapter["title"]], input=text.encode())
+        tags = {"title": chapter["title"], "album": book["title"], "artist": book["author"], "track": f"{n + 1}/{count}"}
+        meta = [x for k, v in tags.items() for x in ("-metadata", f"{k}={v}")]
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", *meta, "-b:a", "96k", str(part)], input=wav)
+        part.replace(out)
+
+    def begin(self, file, key):
+        """A new file: its first part, then into the library in one step."""
+        # Audiobookshelf skips folders that start with a dot. What is there from an interrupted try is kept.
+        work = self.library / ".read4u" / key
+        work.mkdir(parents=True, exist_ok=True)
+        got = json.loads(run(["r4u", "extract", str(file), "--cover"]))
+        chapters = [c for c in got["chapters"] if any(s.strip() for s in c["sentences"])]
+        if not chapters:
+            raise RuntimeError("there is no text in it (a scan?)")
+        title = safe(got["title"], safe(file.stem, "Book"))
+        # /pdfs/<Author>/<file> names the author; otherwise what the file itself says.
+        author = file.parent.name if file.parent != self.source else safe(got.get("author") or "")
+        book = {"file": str(file.relative_to(self.source)), "title": title, "author": author, "lang": got["lang"],
+                "chapters": chapters, "next": first_part(chapters, title)}
+        for n in range(book["next"]):
+            self.speak(book, n, work)
+        if got.get("cover"):
+            (work / "cover.jpg").write_bytes(base64.b64decode(got["cover"]))
+        target = free(self.library / author / title)
+        target.parent.mkdir(exist_ok=True)
+        book["folder"] = str(target.relative_to(self.library))
+        work.rename(target)
+        self.save(key, book)
+        print(f"{book['file']}: ready to listen, in {target}")
+
+    def go_on(self, key, book):
+        """The next chapter of a book that is not whole yet, if it is time. True when it made one."""
+        folder = self.library / book["folder"]
+        more = book["next"] < len(book["chapters"])
+        if not folder.is_dir():   # deleted or moved: leave it alone
+            self.save(key, {"file": book["file"]})
+            return False
+        if more and self.whole:
+            self.speak(book, book["next"], folder)
+            book["next"] += 1
+            self.save(key, book)
+            return True
+        # shortcut: only follows the login in tympanicz.conf, not other people on this Audiobookshelf. Ask for
+        # everybody's progress when a family shares one server.
+        if "id" not in book:
+            book["id"] = self.shelf.find(book["folder"])
+            if not book["id"]:
+                return False
+            self.save(key, book)
+        item = self.shelf.item(book["id"])
+        if not item:
+            self.save(key, {"file": book["file"]})
+            return False
+        if len(item["media"]["audioFiles"]) < book["next"]:   # the last chapter hasn't been noticed yet
+            return False
+        self.shelf.fix_chapters(item)
+        place, length = item.get("userMediaProgress") or {}, item["media"]["duration"]
+        if "stopped" in book:
+            self.shelf.go_on_at(book["id"], book.pop("stopped"), length)
+            self.save(key, book)
+            return False
+        if not more:
+            self.save(key, {"file": book["file"]})   # whole
+            return False
+        at = place.get("currentTime") or 0
+        finished = place.get("isFinished")
+        # Marked as finished by hand somewhere in the middle: they are done with it.
+        if not at or at < length - (AT_END if finished else AHEAD):
+            return False
+        self.speak(book, book["next"], folder)
+        book["next"] += 1
+        if finished:
+            book["stopped"] = at
+        self.save(key, book)
+        return True
+
+    def attempt(self, name, key, work):
+        """Runs one step. A failure waits an hour and never stops the other books."""
+        if time.monotonic() < self.failed.get(key, 0):
+            return False
+        try:
+            return work()
+        except (RuntimeError, OSError, ValueError, KeyError) as e:
+            print(f"{name}: that did not work, trying again later: {e}", file=sys.stderr)
+            # Audiobookshelf may only be restarting; a file that can't be read stays that way for longer.
+            self.failed[key] = time.monotonic() + (EVERY * 4 if isinstance(e, OSError) else RETRY)
+            return False
+
+    def look(self):
+        """One step: books that are being listened to first, then a new file. True when there may be more to do."""
+        for path in sorted(self.data.glob("*.json")):
+            book = json.loads(path.read_text())
+            if "chapters" in book and self.attempt(book["file"], path.stem, lambda: self.go_on(path.stem, book)):
+                return True
+        now = {}
+        for file in sorted(self.source.rglob("*")):
+            if file.suffix.lower() in KINDS and not file.name.startswith(".") and file.is_file():
+                s = file.stat()
+                stamp = f"{file.relative_to(self.source)}|{s.st_size}|{int(s.st_mtime)}"
+                now[hashlib.sha256(stamp.encode()).hexdigest()[:16]] = file
+        # One that wasn't there or was different last time may still be copying.
+        settled, self.before = self.before, set(now)
+        for key, file in now.items():
+            if key in settled and not (self.data / f"{key}.json").exists():
+                if self.attempt(file.name, key, lambda: self.begin(file, key) or True):
+                    return True
+        return False
+
+
+def main():
+    env = os.environ
+    shelf = Shelf(env["ABS_URL"], env["ABS_USER"], env["ABS_PASSWORD"])
+    maker = Maker(Path("/pdfs"), Path("/audiobooks"), Path("/data/books"), shelf, env.get("READ4U_WHOLE_BOOK") == "yes")
+    print("Waiting for files in the PDF folder")
+    while True:
+        if not maker.look():
+            time.sleep(EVERY)
+
+
+if __name__ == "__main__":
+    main()
