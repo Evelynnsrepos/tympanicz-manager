@@ -71,6 +71,13 @@ PageScaffold {
                     onClicked: sortSheet.open()
                 }
                 IconButton {
+                    visible: !Ui.phone
+                    iconName: "plus"
+                    tip: qsTr("Add files")
+                    Accessible.name: tip
+                    onClicked: Nav.addFiles()
+                }
+                IconButton {
                     visible: !page.grouping && Library.count > 0
                     iconName: "play"
                     tip: qsTr("Play all")

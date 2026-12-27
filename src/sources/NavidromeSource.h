@@ -48,6 +48,7 @@ public:
     Q_INVOKABLE void signOut();
     // sort: newest, alphabeticalByName, alphabeticalByArtist, frequent, recent, random
     Q_INVOKABLE void loadAlbums(const QString &sort = QStringLiteral("newest"));
+    void reloadAlbums() { if (signedIn()) loadAlbums(m_albumSort); }   // new songs on the server
     Q_INVOKABLE void loadPlaylists();
     Q_INVOKABLE void openAlbum(const QString &id, const QString &title);
     Q_INVOKABLE void openPlaylist(const QString &id, const QString &title);
@@ -83,7 +84,7 @@ private:
     void setError(const QString &e);
 
     QNetworkAccessManager m_net;
-    QString m_url, m_user, m_salt, m_token, m_error, m_songsTitle;
+    QString m_url, m_user, m_salt, m_token, m_error, m_songsTitle, m_albumSort = "newest";
     bool m_transcode = false;
     QVariantList m_albums, m_playlists, m_songs;
     QHash<QString, QVariantMap> m_known;   // song id -> Subsonic song, for resolve() without a request

@@ -18,7 +18,10 @@ qt_add_executable(tympanicz
     src/account/Profile.h src/account/Profile.cpp
     src/account/LocalDocs.h src/account/LocalDocs.cpp
     src/account/SyncClient.h src/account/SyncClient.cpp
-    src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+    src/abs/AbsClient.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.h src/abs/AbsUpload.cpp
+    src/adding/FileAdder.h src/adding/FileAdder.cpp
+    src/adding/FileSorter.h src/adding/FileSorter.cpp
+    src/adding/TagReader.h src/adding/TagReader.cpp
     src/library/LibraryModel.h src/library/LibraryModel.cpp src/library/Suggestions.cpp
     src/library/MixPlaylists.h src/library/MixPlaylists.cpp
     src/library/MixImporter.h src/library/MixImporter.cpp
@@ -108,6 +111,8 @@ qt_add_qml_module(tympanicz
         qml/components/Chip.qml
         qml/components/PageScaffold.qml
         qml/components/TaskSheet.qml
+        qml/components/FileDrop.qml
+        qml/components/AddFilesSheet.qml
         qml/components/Level.qml
         qml/components/StationTitle.qml
         qml/components/SpeedControl.qml
@@ -317,6 +322,13 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
+    qt_add_executable(test_adding tests/test_adding.cpp tests/FakeServer.h tests/FakeSecrets.h src/adding/FileAdder.cpp
+        src/adding/FileSorter.cpp src/adding/TagReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp
+        src/downloads/MadeBook.cpp src/sources/FetchClient.cpp)
+    target_include_directories(test_adding PRIVATE src)
+    target_link_libraries(test_adding PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
+    add_test(NAME test_adding COMMAND test_adding)
+    set_tests_properties(test_adding PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_player tests/test_player.cpp tests/FakeServer.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
         src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_player PRIVATE src)

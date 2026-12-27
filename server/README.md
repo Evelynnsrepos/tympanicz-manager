@@ -168,6 +168,9 @@ Audiobookshelf can show the same files too: add a music library pointing at the 
 Settings → Music server: Navidrome URL + login, and the fetch service URL
 (`http://<server>:8765`) + `FETCH_TOKEN`. Then use **Get music**.
 
+Music files you drop on the app's window go through the same service into the music folder. If the app says
+the service is too old for that, update it: run `install.sh` again, or `docker compose up -d --build --no-deps fetch`.
+
 ### Formats
 
 | Preset | File | Notes |

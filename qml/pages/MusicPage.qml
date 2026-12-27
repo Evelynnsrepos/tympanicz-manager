@@ -45,6 +45,13 @@ PageScaffold {
                     onActivated: Navidrome.loadAlbums(["newest", "alphabeticalByName", "alphabeticalByArtist", "frequent", "recent", "random"][currentIndex])
                 }
                 TField { id: ndSearch; Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { Navidrome.search(text); page.showingSongs = true } }
+                IconButton {
+                    visible: !Ui.phone
+                    iconName: "plus"
+                    tip: qsTr("Add files")
+                    Accessible.name: tip
+                    onClicked: Nav.addFiles()
+                }
             }
             Text { visible: Navidrome.error.length > 0; text: Navidrome.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
             StateView {

@@ -31,7 +31,7 @@ def main():
     worker.start()
     port = int(env("FETCH_PORT", "8765"))
     logging.info("tympanicz-fetch on port %s, music in %s", port, music_dir)
-    make_server("0.0.0.0", port, token, store, worker).serve_forever()
+    make_server("0.0.0.0", port, token, store, worker, music_dir).serve_forever()
 
 
 if __name__ == "__main__":

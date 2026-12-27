@@ -74,7 +74,7 @@ LIBRARY (L0)
 ├─ Library switcher when more than 4 libraries: "More ▾" in tabs    ◆
 ├─ Browse chips (L1): All · Authors · Series · Narrators · Genres
 │                    · Collections · Playlists                       ● (Collections, Playlists moved in)
-├─ Toolbar: search in library · Sort & filter (L3 sheet) · Play all · Shuffle   ●
+├─ Toolbar: search in library · Sort & filter (L3 sheet) · Add files (L3 sheet, desktop) · Play all · Shuffle   ●
 │   Sort: title, author, series, recently added, ○ duration, ○ progress
 │   Filter: downloaded, ○ finished / unfinished, ○ format (audio / ebook)
 ├─ Grid of items
@@ -97,7 +97,7 @@ MUSIC (L0)
 ├─ Tabs (L1): MY MUSIC · MIXES · YOUTUBE · GET MUSIC                        ●
 ├─ MY MUSIC (Navidrome / Subsonic)
 │   ├─ Chips (L1): Albums · Artists ◆ · Playlists · Songs ◆
-│   ├─ Toolbar: search songs · Sort (newest, A–Z, artist, most played, recently played, random) · Play all · Shuffle   ●
+│   ├─ Toolbar: search songs · Add files (L3 sheet, desktop) · Sort (newest, A–Z, artist, most played, recently played, random) · Play all · Shuffle   ●
 │   ├─ ALBUM DETAIL (L2): tracks, play, shuffle, download / remove, item actions per track   ●
 │   ├─ ARTIST DETAIL (L2): albums, top songs ◆
 │   ├─ PLAYLIST DETAIL (L2): tracks, play, shuffle, download, ○ keep offline toggle

@@ -1,11 +1,18 @@
 # End-to-end test of the API + worker with a fake yt-dlp runner and fake Navidrome (no network, no downloads).
+import io
 import json
+import os
 import socket
 import tempfile
 import threading
 import time
 import unittest
+import urllib.parse
 import urllib.request
+import wave
+
+from mutagen.wave import WAVE
+from mutagen.id3 import TALB, TPE1
 
 from tympanicz_fetch.api import make_server
 from tympanicz_fetch.store import Store
@@ -40,6 +47,10 @@ class FakeRunner:
 class FakeSubsonic:
     def __init__(self):
         self.playlists = {}
+        self.calls = []
+
+    def call(self, method):
+        self.calls.append(method)
 
     def scan_and_wait(self):
         pass
@@ -55,11 +66,12 @@ class FakeSubsonic:
 class Service(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        os.mkdir(f"{self.tmp.name}/music")
         self.store = Store(f"{self.tmp.name}/db.sqlite")
         self.nd = FakeSubsonic()
         self.worker = Worker(self.store, FakeRunner(), self.nd)
         self.worker.start()
-        self.srv = make_server("127.0.0.1", 0, TOKEN, self.store, self.worker)
+        self.srv = make_server("127.0.0.1", 0, TOKEN, self.store, self.worker, f"{self.tmp.name}/music")
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.srv.server_address[1]}"
 
@@ -133,6 +145,60 @@ class Service(unittest.TestCase):
             self.assertIn(b" 400 ", s.recv(100))
         self.call("POST", "/subscriptions", {"url": yt, "intervalHours": float("nan")})
         self.assertEqual(self.call("GET", "/subscriptions")[1]["subscriptions"][0]["interval_hours"], 1.0)
+
+    def upload(self, name, data):
+        req = urllib.request.Request(f"{self.base}/upload?name={urllib.parse.quote(name)}", method="POST", data=data,
+                                     headers={"Authorization": f"Bearer {TOKEN}"})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    def song(self, artist=None, album=None, seconds=1):
+        out = io.BytesIO()
+        with wave.open(out, "wb") as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(8000), w.writeframes(b"\0\0" * 8000 * seconds)
+        if artist:
+            tags = WAVE(io.BytesIO(out.getvalue()))
+            tags.add_tags()
+            tags.tags.add(TPE1(encoding=3, text=[artist]))
+            tags.tags.add(TALB(encoding=3, text=[album]))
+            out.seek(0)
+            tags.save(out)
+        return out.getvalue()
+
+    def files(self):
+        root = f"{self.tmp.name}/music"
+        return sorted(os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(root) for f in fs)
+
+    def test_upload_goes_to_artist_and_album(self):
+        self.assertIn("flac", self.call("GET", "/upload")[1]["types"])
+        song = self.song("Björk", "Homo/../genic")
+        self.assertEqual(self.upload("01 Hunter.wav", song), (200, {"path": "Björk/Homo .. genic/01 Hunter.wav", "existing": False}))
+        self.assertTrue(self.upload("01 Hunter.wav", song)[1]["existing"])  # the same file is not kept twice
+        other = self.upload("01 Hunter.wav", self.song("Björk", "Homo/../genic", 2))[1]["path"]
+        self.assertEqual(other, "Björk/Homo .. genic/01 Hunter (2).wav")  # another one never replaces it
+        self.assertEqual(self.upload("x.wav", self.song())[1]["path"], "Unknown artist/x.wav")
+        self.assertEqual(len(self.files()), 3)
+        self.assertEqual(self.call("POST", "/scan")[0], 200)
+        self.assertEqual(self.nd.calls, ["startScan"])
+
+    def test_upload_refuses_what_is_not_music(self):
+        self.assertEqual(self.upload("../../evil.sh", b"#!/bin/sh")[0], 400)
+        self.assertEqual(self.upload("song.mp3", b"not a song")[0], 400)
+        self.assertEqual(self.upload("", self.song())[0], 400)
+        self.assertEqual(self.upload("../../../up.wav", self.song())[1]["path"], "Unknown artist/up.wav")
+        self.assertEqual(self.upload("..\\..\\.hidden.wav", self.song())[1]["path"], "Unknown artist/hidden.wav")
+        with socket.create_connection(self.srv.server_address, timeout=5) as s:  # gone in the middle of the file
+            s.sendall(f"POST /upload?name=half.wav HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: 90000\r\n\r\n"
+                      .encode() + self.song())
+            s.shutdown(socket.SHUT_WR)
+            self.assertIn(b" 400 ", s.recv(100))
+        with socket.create_connection(self.srv.server_address, timeout=5) as s:
+            s.sendall(b"POST /upload?name=a.wav HTTP/1.1\r\nContent-Length: 4\r\n\r\nabcd")
+            self.assertIn(b" 401 ", s.recv(100))
+        self.assertEqual(self.files(), ["Unknown artist/hidden.wav", "Unknown artist/up.wav"])
 
 
 if __name__ == "__main__":

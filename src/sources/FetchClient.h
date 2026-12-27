@@ -1,6 +1,6 @@
 // FetchClient: talks to the self-hosted tympanicz-fetch service (server/fetch): queue YouTube
 // links, searches and playlist lists, import Spotify exports, follow playlists, answer the review
-// list. Polls the service every 2 s while a page shows it (active = true).
+// list, take over the user's own music files. Polls the service every 2 s while a page shows it (active = true).
 #pragma once
 
 #include <QNetworkAccessManager>
@@ -8,6 +8,8 @@
 #include <QTimer>
 #include <QVariantList>
 #include <functional>
+
+class QNetworkReply;
 
 class FetchClient : public QObject
 {
@@ -53,6 +55,11 @@ public:
     Q_INVOKABLE void skip(int itemId);
     Q_INVOKABLE void subscribe(const QString &url, const QString &preset, const QString &playlist, double hours);
     Q_INVOKABLE void unsubscribe(int id);
+    // The user's own files (FileAdder). done gets an empty text, or what went wrong.
+    using Done = std::function<void(const QString &error)>;
+    void checkUploads(const Done &done);          // can this server take files at all?
+    QNetworkReply *uploadSong(const QString &path, const Done &done);
+    void rescanMusic();                           // tells the music server to look for new songs
 
 signals:
     void configChanged();
@@ -68,6 +75,8 @@ signals:
 private:
     void request(const QByteArray &verb, const QString &path, const QVariantMap &body,
                  std::function<void(const QVariantMap &)> ok);
+    QNetworkRequest requestTo(const QString &path) const;
+    static QString whyFailed(QNetworkReply *reply, const QVariantMap &answer);
     void poll();
     bool readFile(const QUrl &file, QByteArray &out);
     void setError(const QString &e);

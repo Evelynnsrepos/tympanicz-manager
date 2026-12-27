@@ -4,15 +4,14 @@
 
 #include "downloads/MadeBook.h"
 #include "abs/AbsClient.h"
+#include "abs/AbsUpload.h"
 #include "downloads/DownloadManager.h"
 
-#include <QFile>
 #include <QFileInfo>
 #include <QHttpMultiPart>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkReply>
 #include <QSettings>
 #include <QUrl>
 
@@ -21,29 +20,6 @@ qint64 coverStamp(const QString &path)
 {
     const QFileInfo f(path);
     return f.exists() ? f.lastModified().toMSecsSinceEpoch() : 0;
-}
-
-void addField(QHttpMultiPart *form, const QByteArray &name, const QString &value)
-{
-    QHttpPart part;
-    part.setHeader(QNetworkRequest::ContentDispositionHeader, "form-data; name=\"" + name + '"');
-    part.setBody(value.toUtf8());
-    form->append(part);
-}
-
-bool addFile(QHttpMultiPart *form, const QByteArray &name, const QString &path)
-{
-    auto *f = new QFile(path, form);
-    if (!f->open(QIODevice::ReadOnly))
-        return false;
-    QHttpPart part;
-    // MadeBook::safeName left no quotes in it.
-    part.setHeader(QNetworkRequest::ContentDispositionHeader,
-                   QByteArray("form-data; name=\"" + name + "\"; filename=\"" + QFileInfo(path).fileName().toUtf8() + '"'));
-    part.setHeader(QNetworkRequest::ContentTypeHeader, path.endsWith(".jpg") ? "image/jpeg" : "audio/mp4");
-    part.setBodyDevice(f);
-    form->append(part);
-    return true;
 }
 }
 
@@ -242,13 +218,13 @@ void ShelfUploader::uploadOne(const QString &id, const QString &path)
 {
     const QVariantMap shelf = shelfOf(id);
     const qint64 stamp = coverStamp(path);
-    auto *form = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-    addField(form, "library", shelf.value("library").toString());
-    addField(form, "folder", shelf.value("folder").toString());
-    addField(form, "title", shelf.value("title").toString());
+    auto *form = AbsUpload::form();
+    AbsUpload::addField(form, "library", shelf.value("library").toString());
+    AbsUpload::addField(form, "folder", shelf.value("folder").toString());
+    AbsUpload::addField(form, "title", shelf.value("title").toString());
     if (!shelf.value("author").toString().isEmpty())
-        addField(form, "author", shelf.value("author").toString());
-    if (!addFile(form, "0", path)) {   // removed meanwhile
+        AbsUpload::addField(form, "author", shelf.value("author").toString());
+    if (!AbsUpload::addFile(form, "0", path)) {   // removed meanwhile
         delete form;
         m_busy = false;
         next();
@@ -274,8 +250,8 @@ void ShelfUploader::replaceCover(const QString &id)
 {
     const QString path = MadeBook(folderOf(id)).coverPath();
     const qint64 stamp = coverStamp(path);
-    auto *form = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-    if (!addFile(form, "cover", path)) {
+    auto *form = AbsUpload::form();
+    if (!AbsUpload::addFile(form, "cover", path)) {
         delete form;
         m_busy = false;
         next();
@@ -370,15 +346,7 @@ void ShelfUploader::find(const QString &id, int attempt)
 
 void ShelfUploader::send(const QString &path, QHttpMultiPart *form, const Done &done)
 {
-    QNetworkRequest req(QUrl(m_abs->serverUrl() + path));
-    req.setRawHeader("Authorization", "Bearer " + m_abs->token().toUtf8());
-    req.setTransferTimeout(120000);   // without any progress
-    QNetworkReply *reply = m_net.post(req, form);
-    form->setParent(reply);
-    connect(reply, &QNetworkReply::finished, this, [reply, done] {
-        reply->deleteLater();
-        done(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), reply->readAll());
-    });
+    AbsUpload::send(&m_net, m_abs, path, form, 120000, this, done);
 }
 
 void ShelfUploader::stop(int status)

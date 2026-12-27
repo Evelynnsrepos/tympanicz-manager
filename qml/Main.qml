@@ -1,6 +1,6 @@
 // Main window: themed backdrop (color or blurred image, translucent), then the first-run setup,
 // the login page or the app shell (phone/tablet or desktop, by Ui.windowClass). Also hosts what
-// both shells share: the Mixer sheet, the toast line and the two-channel notices, and the keys.
+// both shells share: the Mixer sheet, dropping files on the window, the toast line and the two-channel notices, and the keys.
 // "--ui-test" shows the shell without a server, "--setup-test" the setup page (CI catches QML errors),
 // "--ui-walk" also walks the flows (UiWalk.qml) and quits.
 import QtQuick
@@ -87,6 +87,11 @@ ApplicationWindow {
         target: Nav
         function onMixerRequested() { mixerSheet.open() }
         function onMenuRequested(item) { itemMenu.show(item) }
+    }
+    FileDrop {
+        anchors.fill: parent
+        z: 10   // over the shell: the whole window takes files
+        enabled: root.uiTest || (App.setupDone && !App.addingAccount)
     }
     Toast { parent: Overlay.overlay }
     Banner { parent: Overlay.overlay }

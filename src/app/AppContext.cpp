@@ -3,6 +3,7 @@
 #include "AppContext.h"
 
 #include "abs/AbsClient.h"
+#include "adding/FileAdder.h"
 #include "account/Profile.h"
 #include "account/SyncClient.h"
 #include "downloads/DownloadManager.h"
@@ -93,6 +94,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_maker = new AudiobookMaker(m_abs, m_reader, m_downloads, m_r4u, this);
     m_shelf = new ShelfUploader(m_abs, m_downloads, this);
     wireMadeBooks();
+    m_adder = new FileAdder(m_abs, m_fetch, this);
+    wireAddedFiles();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -252,6 +255,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
     ctx->setContextProperty("Shelf", m_shelf);
+    ctx->setContextProperty("AddFiles", m_adder);
     ctx->setContextProperty("Actions", m_actions);
     ctx->setContextProperty("Mixes", m_mixes);
     ctx->setContextProperty("MixImport", m_mixImport);
@@ -299,6 +303,15 @@ void AppContext::wireMadeBooks()
         m_sync->rename(id, serverId);
         m_library->reload();
     });
+}
+
+// The servers need a moment to read new files (Audiobookshelf waits ten seconds for more), so look twice.
+void AppContext::wireAddedFiles()
+{
+    for (const int seconds : {15, 45}) {
+        connect(m_adder, &FileAdder::booksAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_library, &LibraryModel::reload); });
+        connect(m_adder, &FileAdder::musicAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_navidrome, &NavidromeSource::reloadAlbums); });
+    }
 }
 
 void AppContext::recordProgress(QVariantMap info, double t, double listened, bool finished)

@@ -5,8 +5,10 @@ import json
 import logging
 import re
 import sqlite3
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import uploads
 from .importers import is_url, parse_lines, parse_spotify
 from .ytdlp_runner import DEFAULT_PRESET, PRESETS
 
@@ -20,7 +22,7 @@ class ApiError(Exception):
         self.status = status
 
 
-def make_server(host, port, token, store, worker):
+def make_server(host, port, token, store, worker, music_dir):
     routes = []
 
     def route(method, pattern):
@@ -129,6 +131,20 @@ def make_server(host, port, token, store, worker):
         store.delete_subscription(int(m[1]))
         return {}
 
+    @route("GET", "/upload")
+    def upload_types(_b, _m):
+        return {"types": sorted(uploads.TYPES)}
+
+    @route("POST", "/scan")
+    def scan(_b, _m):
+        """Navidrome looks for new songs now; it answers before it is done."""
+        if worker.subsonic:
+            try:
+                worker.subsonic.call("startScan")
+            except Exception as e:
+                raise ApiError(502, f"Navidrome: {e}")
+        return {}
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "tympanicz-fetch"
         timeout = 60  # a client that stops sending must not hold a thread for ever
@@ -150,10 +166,13 @@ def make_server(host, port, token, store, worker):
                 return self._send(401, {"error": "bad or missing token"})
             try:
                 length = int(self.headers.get("Content-Length") or 0)
-                if length > MAX_BODY:
-                    raise ApiError(413, "body too large")
                 if length < 0:
                     raise ApiError(400, "bad Content-Length")
+                if method == "POST" and path == "/upload":  # the file itself, not JSON
+                    query = urllib.parse.parse_qs(self.path.partition("?")[2])
+                    return self._send(200, uploads.receive(self.rfile, length, query.get("name", [""])[0], music_dir))
+                if length > MAX_BODY:
+                    raise ApiError(413, "body too large")
                 body = json.loads(self.rfile.read(length) or b"{}") if length else {}
                 if not isinstance(body, dict):
                     raise ApiError(400, "body must be a JSON object")
@@ -163,6 +182,9 @@ def make_server(host, port, token, store, worker):
                         return self._send(200, fn(body, match))
                 raise ApiError(404, "not found")
             except ApiError as e:
+                self._send(e.status, {"error": str(e)})
+            except uploads.UploadError as e:
+                self.close_connection = True  # the rest of the file may still be on its way
                 self._send(e.status, {"error": str(e)})
             except json.JSONDecodeError:
                 self._send(400, {"error": "invalid JSON"})

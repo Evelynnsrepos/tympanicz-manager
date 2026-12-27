@@ -140,7 +140,11 @@ void NavidromeSource::signOut()
     emit accountChanged();
 }
 
-void NavidromeSource::loadAlbums(const QString &sort) { loadAlbumPage(sort, 0, ++m_albumRun); }
+void NavidromeSource::loadAlbums(const QString &sort)
+{
+    m_albumSort = sort;
+    loadAlbumPage(sort, 0, ++m_albumRun);
+}
 
 // The server gives at most 500 albums at a time.
 void NavidromeSource::loadAlbumPage(const QString &sort, int offset, int run)

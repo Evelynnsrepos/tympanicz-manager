@@ -99,6 +99,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Spotify export script (Web API or data download) + import with matching and a review list
 - [x] Navidrome playlists created from YouTube playlists, lists and Spotify imports
 - [x] One script that sets up and updates the whole server (Audiobookshelf, Navidrome, downloader, Invidious, sync)
+- [x] Drag audiobooks, PDFs, ebooks, music or whole folders onto the window: sorted, checked by you, then uploaded to Audiobookshelf or the music server (+ in Library and Music does the same)
 - [ ] "Keep this playlist offline" (auto-download new songs on the phone)
 
 ## Later / nice to have

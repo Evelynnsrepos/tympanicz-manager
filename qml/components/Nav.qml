@@ -15,6 +15,7 @@ QtObject {
     signal menuRequested(var item)        // {itemId, episodeId?, title, author, ebook?}
     signal songsRequested()               // Music shows Navidrome.songs (an album or an artist)
     signal mixRequested(string id)        // Music shows this mixed playlist
+    signal addFilesRequested()            // Main opens the "Add files" sheet
     signal backRequested()                // the shell closes its top sheet or station (INPUT.md §3)
 
     function openMixer() { mixerRequested() }
@@ -23,6 +24,7 @@ QtObject {
     function openItem(itemId) { itemRequested(itemId) }
     function openMix(id) { go("mixes"); mixRequested(id) }
     function menu(item) { menuRequested(item) }
+    function addFiles() { addFilesRequested() }
     function back() { backRequested() }
     // One line of feedback with an optional action button, e.g. toast(qsTr("Removed"), qsTr("Undo"), fn).
     function toast(text, actionText, action) { toastRequested(text, actionText || "", action || null) }

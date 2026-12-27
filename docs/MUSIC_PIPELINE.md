@@ -99,6 +99,8 @@ Search lines are resolved with YouTube Music search (best "song" match, duration
 | `POST /jobs/{id}/cancel`, `/retry` | control |
 | `GET/POST/DELETE /subscriptions` | followed playlists/channels |
 | `POST /import/spotify` | upload the Spotify export file (Part 2) |
+| `POST /upload?name=<file name>` | the body is one of the user's own music files; filed as `<Artist>/<Album>/<file name>` by its tags, never over an existing file. `GET /upload` lists the types |
+| `POST /scan` | Navidrome looks for new songs |
 | `GET /events` | server-sent events for live progress |
 
 Modules: `api.py` (HTTP), `jobs.py` (queue + state in SQLite), `ytdlp_runner.py`,

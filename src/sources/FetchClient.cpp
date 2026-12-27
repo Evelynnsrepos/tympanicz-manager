@@ -6,9 +6,11 @@
 #include "core/SecretStore.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QSettings>
+#include <QTimer>
 #include <QUrl>
 
 FetchClient::FetchClient(QObject *parent) : QObject(parent)
@@ -58,13 +60,25 @@ void FetchClient::setOpenJobId(int id)
     poll();
 }
 
+QNetworkRequest FetchClient::requestTo(const QString &path) const
+{
+    QNetworkRequest req(QUrl(m_url + path));
+    req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
+    return req;
+}
+
+QString FetchClient::whyFailed(QNetworkReply *reply, const QVariantMap &answer)
+{
+    const QString why = answer.value("error").toString();
+    return why.isEmpty() ? reply->errorString() : why;
+}
+
 void FetchClient::request(const QByteArray &verb, const QString &path, const QVariantMap &body,
                           std::function<void(const QVariantMap &)> ok)
 {
     if (!configured())
         return;
-    QNetworkRequest req(QUrl(m_url + path));
-    req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
+    QNetworkRequest req = requestTo(path);
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     req.setTransferTimeout(60000);
     const QByteArray data = verb == "GET" ? QByteArray() : QJsonDocument::fromVariant(body).toJson(QJsonDocument::Compact);
@@ -73,8 +87,7 @@ void FetchClient::request(const QByteArray &verb, const QString &path, const QVa
         reply->deleteLater();
         const QVariantMap res = QJsonDocument::fromJson(reply->readAll()).toVariant().toMap();
         if (reply->error() != QNetworkReply::NoError) {
-            const QString why = res.value("error").toString();
-            setError(tr("Download service: %1").arg(why.isEmpty() ? reply->errorString() : why));
+            setError(tr("Download service: %1").arg(whyFailed(reply, res)));
             return;
         }
         setError({});
@@ -205,6 +218,44 @@ void FetchClient::unsubscribe(int id)
 {
     request("DELETE", QString("/subscriptions/%1").arg(id), {}, [this](const QVariantMap &) { refresh(); });
 }
+
+void FetchClient::checkUploads(const Done &done)
+{
+    QNetworkRequest req = requestTo("/upload");
+    req.setTransferTimeout(20000);
+    QNetworkReply *reply = m_net.get(req);
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
+        reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == 404)
+            done(tr("Your server's Get music service is too old to take files. Run server/install.sh there again to update it."));
+        else
+            done(status == 200 ? QString() : whyFailed(reply, QJsonDocument::fromJson(reply->readAll()).toVariant().toMap()));
+    });
+}
+
+QNetworkReply *FetchClient::uploadSong(const QString &path, const Done &done)
+{
+    auto *file = new QFile(path);
+    if (!file->open(QIODevice::ReadOnly)) {
+        delete file;
+        QTimer::singleShot(0, this, [done, error = tr("Can't read %1").arg(QFileInfo(path).fileName())] { done(error); });
+        return nullptr;
+    }
+    QNetworkRequest req = requestTo("/upload?name=" + QString::fromLatin1(QUrl::toPercentEncoding(QFileInfo(path).fileName())));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/octet-stream");
+    req.setTransferTimeout(120000);   // without any progress
+    QNetworkReply *reply = m_net.post(req, file);
+    file->setParent(reply);
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
+        reply->deleteLater();
+        const QVariantMap res = QJsonDocument::fromJson(reply->readAll()).toVariant().toMap();
+        done(reply->error() == QNetworkReply::NoError ? QString() : whyFailed(reply, res));
+    });
+    return reply;
+}
+
+void FetchClient::rescanMusic() { request("POST", "/scan", {}, {}); }
 
 void FetchClient::setError(const QString &e)
 {

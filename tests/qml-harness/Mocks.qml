@@ -112,6 +112,16 @@ QtObject {
     property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
         property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Kids" }]
         property string status: "Your Audiobookshelf account may not upload, so these books stay on this device. The server's admin can allow it under Users." }
+    property QtObject m_AddFiles: ListModel { property bool reading: false; property var kinds: ["audiobook", "ebook", "music"]; property bool sending: false; property bool canStart: true
+        property string status: ""; property bool booksReady: false; property bool musicReady: false; property string audiobookLibrary: "l1"; property string ebookLibrary: "l2"
+        property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Ebooks" }]
+        signal finished(int added, int failed)
+        function drop(u, k) { console.log("DROP", u, JSON.stringify(k)) } function setLibrary() {} function setKind(i, k) { setProperty(i, "kind", k) } function setTitle() {} function setAuthor() {} function remove(i) {} function start() {} function closed() {}
+        Component.onCompleted: {
+            append({ kind: "audiobook", title: m.books[0].title, author: m.books[0].author, files: 48, extras: 2, size: 1.3e9, sendState: "sending", progress: 0.4, error: "" })
+            append({ kind: "audiobook", title: m.books[0].title, author: m.books[0].author, files: 1, extras: 0, size: 4.1e8, sendState: "failed", progress: 0, error: "Your library already has a book with this title and author. Change the title to add this one too." })
+            append({ kind: "ebook", title: "A Field Guide to Fog", author: "", files: 1, extras: 0, size: 4.1e6, sendState: "", progress: 0, error: "" })
+            append({ kind: "music", title: "An Unreasonably Long Album Title (Extended Anniversary Edition)", author: "Some Artist With A Long Name", files: 14, extras: 1, size: 9.1e7, sendState: "", progress: 0, error: "" }) } }
     property QtObject m_Read4U: QtObject { property string path: "/home/someone-with-a-long-name/.local/share/read4u/bin/r4u"; property bool own: true; property bool ready: true; property bool busy: false
         property string status: "Read4U 0.1.0, using voices and settings just for Tympanicz."; property string voice: voices[0]; property string device: "cpu"
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]

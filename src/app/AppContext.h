@@ -29,6 +29,7 @@ class ShelfUploader;
 class Profile;
 class SyncClient;
 class ItemActions;
+class FileAdder;
 class MixPlaylists;
 class MixImporter;
 
@@ -91,6 +92,7 @@ private:
     void skipUnplayable(const QString &itemId);   // music queue: on to the next song that plays
     void updateNextQueued();   // tells each channel whether a song crossfade has a next item
     void wireMadeBooks();
+    void wireAddedFiles();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -118,6 +120,7 @@ private:
     ShelfUploader *m_shelf;
     Profile *m_profile;
     SyncClient *m_accountSync;
+    FileAdder *m_adder;
     ItemActions *m_actions;
     MixPlaylists *m_mixes;
     MixImporter *m_mixImport;
