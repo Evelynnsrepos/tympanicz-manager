@@ -10,7 +10,8 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(tympanicz
     src/app/main.cpp
-    src/app/AppContext.h src/app/AppContext.cpp
+    src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp
+    src/library/OfflineMusic.h src/library/OfflineMusic.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
@@ -26,8 +27,10 @@ qt_add_executable(tympanicz
     src/library/MixPlaylists.h src/library/MixPlaylists.cpp
     src/library/MixImporter.h src/library/MixImporter.cpp
     src/library/PlaylistFile.h src/library/PlaylistFile.cpp
-    src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp
+    src/downloads/DownloadManager.h src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp
     src/downloads/MadeBook.h src/downloads/MadeBook.cpp
+    src/media/ByteRanges.h src/media/RemoteFile.h src/media/RemoteFile.cpp src/media/StreamServer.h src/media/StreamServer.cpp
+    src/media/MediaWorker.h src/media/MediaWorker.cpp src/media/MediaStore.h src/media/MediaStore.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
     src/player/ChannelMixer.h src/player/ChannelMixer.cpp
@@ -44,7 +47,7 @@ qt_add_executable(tympanicz
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp
     src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
-    src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp
+    src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
     src/sources/FetchClient.h src/sources/FetchClient.cpp
     src/sources/SongMatch.h src/sources/SongMatch.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
@@ -270,6 +273,7 @@ option(TYMPANICZ_TESTS "Build unit tests" OFF)
 if(TYMPANICZ_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
+    set(MEDIA_SOURCES src/media/RemoteFile.cpp src/media/StreamServer.cpp src/media/MediaWorker.cpp src/media/MediaStore.cpp)
     qt_add_executable(test_theme tests/test_theme.cpp
         src/theme/ImagePalette.cpp src/theme/ImageCache.cpp src/theme/ShellColors.cpp
         src/theme/ThemeInstaller.cpp src/theme/ThemeEngine.cpp)
@@ -284,13 +288,14 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_queue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_queue COMMAND test_queue)
     qt_add_executable(test_mixes tests/test_mixes.cpp src/library/MixPlaylists.cpp src/library/MixImporter.cpp
-        src/library/PlaylistFile.cpp src/core/ZipFile.cpp src/sources/SongMatch.cpp src/sources/NavidromeSource.cpp
+        src/library/PlaylistFile.cpp src/core/ZipFile.cpp src/sources/SongMatch.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
         src/sources/YouTubeSource.cpp)
     target_include_directories(test_mixes PRIVATE src)
     target_link_libraries(test_mixes PRIVATE Qt6::Network Qt6::Test ZLIB::ZLIB)
     add_test(NAME test_mixes COMMAND test_mixes)
     qt_add_executable(test_abs tests/test_abs.cpp tests/FakeServer.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
-        src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/MadeBook.cpp src/ebook/EbookReader.cpp
+        src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp
+        src/ebook/EbookReader.cpp ${MEDIA_SOURCES}
         src/core/ZipFile.cpp)
     target_include_directories(test_abs PRIVATE src)
     target_link_libraries(test_abs PRIVATE Qt6::Gui Qt6::Network Qt6::Test ZLIB::ZLIB)
@@ -317,7 +322,14 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_cleanup PRIVATE src)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_cleanup COMMAND test_cleanup)
-    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp
+    qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+    target_include_directories(test_offline PRIVATE src)
+    target_link_libraries(test_offline PRIVATE Qt6::Network Qt6::Gui Qt6::Test)
+    add_test(NAME test_offline COMMAND test_offline)
+
+    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
         src/sources/FetchClient.cpp tests/FakeServer.h tests/FakeSecrets.h)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
@@ -335,6 +347,12 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_player PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_player COMMAND test_player)
     set_tests_properties(test_player PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_media tests/test_media.cpp tests/FakeServer.h ${MEDIA_SOURCES} src/player/PlayerEngine.cpp
+        src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_media PRIVATE src)
+    target_link_libraries(test_media PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
+    add_test(NAME test_media COMMAND test_media)
+    set_tests_properties(test_media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_mixer tests/test_mixer.cpp)
     target_include_directories(test_mixer PRIVATE src)
     target_link_libraries(test_mixer PRIVATE Qt6::Core Qt6::Test)

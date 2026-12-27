@@ -174,6 +174,9 @@ The full design is [CHANNELS.md](CHANNELS.md). In short:
    queues and the banner shows "3 changes to sync".
 5. **Coming back online:** the banner says "Back online. Synced 3 changes" for 4 s, then goes.
 
+- **Part of a book:** "Download part…" in the item detail: the next 1, 3 or 5 hours, the rest, or chosen
+  chapters. The detail and Downloads show which stretches are here. Offline, playback starts at the next
+  stretch that is here when the place itself isn't.
 - **Goes wrong:** storage limit reached → the download does not start, and the button says
   "Storage full", with a link to Downloads.
 - **Test:** turn the network off mid-download; it pauses and resumes on reconnect.
@@ -214,12 +217,12 @@ Library filter "Ebooks"; Downloads.
 
 **Doors:** Music › MY MUSIC; Home music shelf; Search.
 
-1. Chips: Albums · Artists · Playlists · Songs. Sort in the toolbar (newest, A–Z, artist, most
+1. Chips: Albums · Playlists · Liked songs · On this device; ○ Artists · Songs. Sort in the toolbar (newest, A–Z, artist, most
    played, recently played, random).
 2. Album detail (L2): cover, artist (link), year, tracks with numbers and lengths, Play,
    Shuffle, Download (ring). Each track has the A1 menu.
 3. Artist detail (L2): albums grid, top songs list, Play all, Shuffle.
-4. Playlist detail (L2): tracks, Play, Shuffle, Download, ○ Keep offline switch.
+4. Playlist detail (L2): tracks, Play, Shuffle, Keep offline (also for albums and Liked songs).
 5. Stream quality ("Stream as AAC") is in Settings › Connections › Music server, not here (MAP.md nesting
    rule 3: it is a default).
 

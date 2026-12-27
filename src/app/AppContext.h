@@ -13,6 +13,7 @@ class LibraryModel;
 class PlayerEngine;
 class ChannelMixer;
 class DownloadManager;
+class MediaStore;
 class ProgressSync;
 class ThemeEngine;
 class Tray;
@@ -31,6 +32,7 @@ class SyncClient;
 class ItemActions;
 class FileAdder;
 class MixPlaylists;
+class OfflineMusic;
 class MixImporter;
 
 class AppContext : public QObject
@@ -72,7 +74,7 @@ public:
     void setSetupDone(bool done);
     // GDPR erase: stops playback, removes saved logins and all local data, then quits.
     Q_INVOKABLE void deleteAllData();
-    // Save music-server songs (queue entries with "nd:" ids) for offline play.
+    // Save queue entries (books, episodes, music server songs) for offline play.
     Q_INVOKABLE void downloadSongs(const QVariantList &entries);
 
 signals:
@@ -91,8 +93,13 @@ private:
     void playEntry(const QVariantMap &entry);
     void skipUnplayable(const QString &itemId);   // music queue: on to the next song that plays
     void updateNextQueued();   // tells each channel whether a song crossfade has a next item
+    // AppMedia.cpp
+    void wireMedia();
     void wireMadeBooks();
     void wireAddedFiles();
+    QVariantMap buffered(QVariantMap info) const;   // player info with its server addresses going through MediaStore
+    QString songVariant(const QString &itemId) const;
+    void prepareNextSong();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -103,6 +110,7 @@ private:
     PlayerEngine *m_speech;   // Speech channel: audiobooks, podcasts
     PlayerEngine *m_music;    // Music channel
     ChannelMixer *m_mixer;    // focus (which channel is in front), mode, volumes, ducking
+    MediaStore *m_media;      // buffers what comes from the servers, and downloads it
     DownloadManager *m_downloads;
     ProgressSync *m_sync;
     ThemeEngine *m_theme;
@@ -123,9 +131,12 @@ private:
     FileAdder *m_adder;
     ItemActions *m_actions;
     MixPlaylists *m_mixes;
+    OfflineMusic *m_offline;
     MixImporter *m_mixImport;
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
+    QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for
+    QString m_preparedSong;            // the next one in the music queue, already being fetched
     int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
     bool m_renewing = false;       // a new Audiobookshelf playback session was asked for after a failure
     QString m_renewedSession;

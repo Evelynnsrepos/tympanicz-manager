@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -37,7 +38,7 @@ void ProgressSync::useAccount()
     const QString now = m_abs->accountId();
     if (now.isEmpty() || now == m_account)
         return;
-    m_others.insert(m_account, QVariantMap{{"local", m_local}, {"pending", m_pending}});
+    m_others.insert(m_account, QVariantMap{{"local", m_local}, {"pending", m_pending}, {"listens", m_listens.toJson().toVariantList()}});
     const QVariantMap next = m_others.take(now).toMap();
     // What was kept before the first login (or by an older version) belongs to whoever signs in first.
     const bool adopt = m_account.isEmpty();
@@ -50,6 +51,8 @@ void ProgressSync::useAccount()
     const QVariantMap waiting = std::exchange(m_pending, next.value("pending").toMap());
     if (adopt)
         m_pending.insert(waiting);
+    else
+        m_listens = ListenLog(QJsonArray::fromVariantList(next.value("listens").toList()));
     m_account = now;
     save();
     emit pendingChanged();
@@ -80,14 +83,37 @@ void ProgressSync::record(const QVariantMap &info, double currentTime, double ti
     save();
     emit pendingChanged();
 
+    // Counted on the server when it has a session for this, else kept here until it can be sent.
+    const auto keep = [=, account = m_account] {
+        if (timeListened > 0 && account == m_account) {
+            m_listens.add(info, currentTime, timeListened);
+            save();
+        }
+    };
     const QString sessionId = info.value("sessionId").toString();
-    if (!sessionId.isEmpty() && m_abs->loggedIn()) {
-        if (finished)
-            m_abs->closeSession(sessionId, currentTime, timeListened, duration);
-        else
-            m_abs->syncSession(sessionId, currentTime, timeListened, duration);
-    }
+    if (sessionId.isEmpty() || !m_abs->loggedIn())
+        keep();
+    else if (finished)
+        m_abs->closeSession(sessionId, currentTime, timeListened, duration, keep);
+    else
+        m_abs->syncSession(sessionId, currentTime, timeListened, duration, keep);
     flush();
+}
+
+void ProgressSync::sendListening()
+{
+    const QJsonArray sessions = m_listens.unsent();
+    if (sessions.isEmpty() || m_sendingListens || !m_abs->loggedIn() || !m_abs->online())
+        return;
+    m_sendingListens = true;
+    m_abs->postJson("/api/session/local-all", QJsonDocument(QJsonObject{{"sessions", sessions}, {"deviceInfo", AbsClient::deviceInfo()}}),
+                    [=, account = m_account](const QJsonDocument &) {
+        m_sendingListens = false;
+        if (account != m_account)
+            return;
+        m_listens.sent(sessions);
+        save();
+    }, [this](int, const QString &) { m_sendingListens = false; });
 }
 
 void ProgressSync::rename(const QString &from, const QString &to)
@@ -101,6 +127,7 @@ void ProgressSync::rename(const QString &from, const QString &to)
 
 void ProgressSync::flush()
 {
+    sendListening();
     if (!m_flushing)
         sendAfter({});
 }
@@ -156,6 +183,7 @@ void ProgressSync::load()
     m_local = root.value("local").toObject().toVariantMap();
     m_pending = root.value("pending").toObject().toVariantMap();
     m_others = root.value("others").toObject().toVariantMap();
+    m_listens = ListenLog(root.value("listens").toArray());
     m_account = root.value("account").toString();
 }
 
@@ -165,7 +193,7 @@ void ProgressSync::save() const
     if (!f.open(QIODevice::WriteOnly))
         return;
     f.write(QJsonDocument(QJsonObject{{"account", m_account}, {"local", QJsonObject::fromVariantMap(m_local)},
-                                      {"pending", QJsonObject::fromVariantMap(m_pending)},
+                                      {"pending", QJsonObject::fromVariantMap(m_pending)}, {"listens", m_listens.toJson()},
                                       {"others", QJsonObject::fromVariantMap(m_others)}}).toJson());
     f.commit();
 }

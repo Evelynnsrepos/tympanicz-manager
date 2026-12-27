@@ -1,12 +1,14 @@
 // ProgressSync: offline-safe listening progress. Every progress report is written to a
 // local store first, then pushed to Audiobookshelf; anything that fails stays pending and
 // is retried when the server is reachable again. Also picks the newest of local vs server
-// progress when an item is resumed.
+// progress when an item is resumed. Listening time the server missed goes there too (ListenLog).
 #pragma once
 
 #include <QObject>
 #include <QTimer>
 #include <QVariantMap>
+
+#include "ListenLog.h"
 
 class AbsClient;
 
@@ -35,13 +37,16 @@ private:
     static QString key(const QString &itemId, const QString &episodeId);
     void useAccount();
     void sendAfter(const QString &last);   // the first pending record after this key, then the next ones
+    void sendListening();
     void load();
     void save() const;
 
     AbsClient *m_abs;
     QVariantMap m_local;     // key -> {itemId, episodeId, currentTime, duration, progress, isFinished, lastUpdate}
     QVariantMap m_pending;   // same shape, not yet confirmed by the server
-    QVariantMap m_others;    // account -> {local, pending} of the logins that are not in use now
+    ListenLog m_listens;     // for the statistics
+    bool m_sendingListens = false;
+    QVariantMap m_others;    // account -> {local, pending, listens} of the logins that are not in use now
     QString m_account;       // AbsClient::accountId these records belong to
     QTimer m_retry;
     bool m_flushing = false;

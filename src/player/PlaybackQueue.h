@@ -36,6 +36,7 @@ public:
     Q_INVOKABLE void cycleRepeat();                        // off -> all -> one -> off
 
     QVariantMap current() const;
+    QVariantMap upcoming() const;   // the entry after it, or empty
     bool hasNext() const;   // whether next(true) brings another entry
     // Called when the current entry finished (auto=true) or the user pressed next/previous.
     // Returns the entry to play, or an empty map to stop.

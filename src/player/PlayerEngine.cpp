@@ -5,6 +5,10 @@
 #include <QSettings>
 #include <QtGlobal>
 #include <utility>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+#include <QPlaybackOptions>
+#include <chrono>
+#endif
 
 PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
 {
@@ -205,9 +209,21 @@ int PlayerEngine::trackAt(double seconds) const
     return 0;
 }
 
+void PlayerEngine::open(QMediaPlayer &deck, const QUrl &url)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    // MediaStore's addresses wait for the network by themselves; anywhere else a silent server is a broken one.
+    QPlaybackOptions options = deck.playbackOptions();
+    options.setNetworkTimeout(url.host() == QLatin1String("127.0.0.1") ? std::chrono::minutes(30) : std::chrono::seconds(20));
+    deck.setPlaybackOptions(options);
+#endif
+    deck.setSource(url);
+}
+
 void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
 {
     m_track = index;
+    m_stalled = false;
     // Stop first: ending the old file reports "loaded" once more, which must not use up the seek meant for the
     // new one (it restarted the old file mid-switch and playback hung at the start of the next chapter).
     m_pendingSeekMs = -1;
@@ -220,7 +236,7 @@ void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
     m_pendingPlay = autoplay;
     m_error.clear();
     emit errorChanged();
-    deck().setSource(m_tracks[index].url);
+    open(deck(), m_tracks[index].url);
     deck().setPlaybackRate(m_rate);
     if (m_pendingSeekMs == 0) {
         m_pendingSeekMs = -1;
@@ -299,7 +315,7 @@ void PlayerEngine::unload()
 bool PlayerEngine::buffering() const
 {
     const auto st = deck().mediaStatus();
-    return m_waiting || st == QMediaPlayer::LoadingMedia || st == QMediaPlayer::StalledMedia
+    return m_waiting || m_stalled || st == QMediaPlayer::LoadingMedia || st == QMediaPlayer::StalledMedia
            || st == QMediaPlayer::BufferingMedia;
 }
 

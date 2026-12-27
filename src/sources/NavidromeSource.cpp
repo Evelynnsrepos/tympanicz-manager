@@ -34,6 +34,7 @@ NavidromeSource::NavidromeSource(QObject *parent) : QObject(parent)
 #else
     m_transcode = s.value("navidrome/transcode", false).toBool();
 #endif
+    loadState();
 }
 
 QString NavidromeSource::tokenFor(const QString &password, const QString &salt)
@@ -110,12 +111,16 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
     m_user = user.trimmed();
     m_salt = QString::number(QRandomGenerator::global()->generate64(), 36);
     m_token = tokenFor(password, m_salt);
-    call("ping", {}, [this](const QVariantMap &) {
+    call("ping", {}, [=](const QVariantMap &) {
         QSettings s;
         s.setValue("navidrome/url", m_url);
         s.setValue("navidrome/user", m_user);
         SecretStore::write(kSecret, m_salt + ':' + m_token);
         emit accountChanged();
+        if (m_url != oldUrl || m_user != oldUser)
+            forgetState();   // someone else's
+        sendWaiting();
+        loadLiked();
         loadAlbums();
         loadPlaylists();
     }, [=] {   // wrong login or unreachable: nothing is saved, and an earlier login stays
@@ -134,7 +139,8 @@ void NavidromeSource::signOut()
     ++m_albumRun;
     m_albums.clear();
     m_playlists.clear();
-    setSongs({}, {});
+    showSongs({}, {});
+    forgetState();
     emit albumsChanged();
     emit playlistsChanged();
     emit accountChanged();
@@ -183,25 +189,35 @@ void NavidromeSource::loadPlaylists()
     });
 }
 
+void NavidromeSource::songsOf(const QString &kind, const QString &id, std::function<void(bool, const QVariantList &)> done)
+{
+    const bool album = kind == "album";
+    call(album ? "getAlbum" : "getPlaylist", {{"id", id}}, [=](const QVariantMap &body) {
+        QVariantList out;
+        for (const QVariant &v : body.value(album ? "album" : "playlist").toMap().value(album ? "song" : "entry").toList())
+            out.append(entryFor(v.toMap()));
+        done(true, out);
+    }, [done] { done(false, {}); });
+}
+
 void NavidromeSource::openAlbum(const QString &id, const QString &title)
 {
-    call("getAlbum", {{"id", id}}, [this, title](const QVariantMap &body) {
-        setSongs(title, body.value("album").toMap().value("song").toList());
-    });
+    songsOf("album", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs); });
 }
 
 void NavidromeSource::openPlaylist(const QString &id, const QString &title)
 {
-    call("getPlaylist", {{"id", id}}, [this, title](const QVariantMap &body) {
-        setSongs(title, body.value("playlist").toMap().value("entry").toList());
-    });
+    songsOf("playlist", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs); });
 }
 
 void NavidromeSource::search(const QString &query)
 {
     call("search3", {{"query", query}, {"songCount", "100"}, {"albumCount", "0"}, {"artistCount", "0"}},
          [this, query](const QVariantMap &body) {
-        setSongs(tr("Results for \"%1\"").arg(query), body.value("searchResult3").toMap().value("song").toList());
+        QVariantList out;
+        for (const QVariant &v : body.value("searchResult3").toMap().value("song").toList())
+            out.append(entryFor(v.toMap()));
+        showSongs(tr("Results for \"%1\"").arg(query), out);
     });
 }
 
@@ -230,11 +246,9 @@ QVariantMap NavidromeSource::entryFor(const QVariantMap &song)
             {"cover", apiUrl("getCoverArt", {{"id", song.value("coverArt").toString()}, {"size", "600"}}).toString()}};
 }
 
-void NavidromeSource::setSongs(const QString &title, const QVariantList &songs)
+void NavidromeSource::showSongs(const QString &title, const QVariantList &entries)
 {
-    m_songs.clear();
-    for (const QVariant &v : songs)
-        m_songs.append(entryFor(v.toMap()));
+    m_songs = entries;
     m_songsTitle = title;
     emit songsChanged();
 }
@@ -254,28 +268,26 @@ void NavidromeSource::resolve(const QString &itemId, std::function<void(const QV
               {"tracks", QVariantList{QVariantMap{{"url", apiUrl("stream", params)}, {"startOffset", 0},
                                                   {"duration", duration}}}}});
     };
-    if (m_known.contains(id)) {
-        build(m_known.value(id));
-        return;
-    }
-    call("getSong", {{"id", id}}, [build](const QVariantMap &body) { build(body.value("song").toMap()); }, [done] { done({}); });
+    withSong(itemId, build, [done] { done({}); });
 }
 
-QVariantMap NavidromeSource::downloadSpec(const QVariantMap &entry) const
+void NavidromeSource::withSong(const QString &itemId, std::function<void(const QVariantMap &)> ok, std::function<void()> fail)
 {
-    const QString id = entry.value("itemId").toString().mid(3);
-    const QVariantMap song = m_known.value(id);
-    return {{"itemId", entry.value("itemId")}, {"title", entry.value("title")}, {"author", entry.value("author")},
-            {"duration", entry.value("duration")}, {"mediaType", "music"},
-            {"ext", "." + song.value("suffix", "audio").toString()},
-            {"url", apiUrl("download", {{"id", id}})},
-            {"cover", apiUrl("getCoverArt", {{"id", song.value("coverArt").toString()}, {"size", "600"}})}};
+    const QString id = itemId.mid(3);
+    if (m_known.contains(id))
+        return ok(m_known.value(id));
+    call("getSong", {{"id", id}}, [ok](const QVariantMap &body) { ok(body.value("song").toMap()); }, fail);
 }
 
-void NavidromeSource::scrobble(const QString &itemId)
+void NavidromeSource::downloadSpec(const QString &itemId, std::function<void(const QVariantMap &)> done)
 {
-    if (owns(itemId) && signedIn())
-        call("scrobble", {{"id", itemId.mid(3)}, {"submission", "true"}}, [](const QVariantMap &) {});
+    withSong(itemId, [=](const QVariantMap &song) {
+        const QVariantMap e = entryFor(song);
+        done({{"itemId", itemId}, {"title", e.value("title")}, {"author", e.value("author")}, {"album", e.value("album")},
+              {"duration", e.value("duration")}, {"size", song.value("size")}, {"mediaType", "music"},
+              {"ext", "." + song.value("suffix", "audio").toString()},
+              {"url", apiUrl("download", {{"id", itemId.mid(3)}})}, {"cover", e.value("cover")}});
+    }, [done] { done({}); });
 }
 
 void NavidromeSource::setError(const QString &e)

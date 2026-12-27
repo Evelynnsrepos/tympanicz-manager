@@ -20,6 +20,10 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Two-way progress sync; "continue listening" and other home shelves
 - [x] Offline downloads: queue, storage limit, auto-delete when finished
 - [x] Offline progress, synced when back online
+- [x] Download part of a book (next hours, chosen chapters) and keep some hours ahead on the device while listening
+- [x] Downloads go on by themselves after a lost connection or a restart
+- [x] Steady streaming: 15 minutes ahead (adjustable), rides out dropouts, next song ready before it is needed
+- [x] Listening time and bookmarks made offline reach the server later, with the right day in the stats
 - [x] Playback speed 0.5x to 3x, remembered per book
 - [x] Skip forward/back with custom amounts; chapter list
 - [x] Sleep timer: fixed time, end of chapter, fade out, +5 min
@@ -101,7 +105,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Navidrome playlists created from YouTube playlists, lists and Spotify imports
 - [x] One script that sets up and updates the whole server (Audiobookshelf, Navidrome, downloader, Invidious, sync)
 - [x] Drag audiobooks, PDFs, ebooks, music or whole folders onto the window: sorted, checked by you, then uploaded to Audiobookshelf or the music server (+ in Library and Music does the same)
-- [ ] "Keep this playlist offline" (auto-download new songs on the phone)
+- [x] "Keep offline" for playlists, albums and liked songs: new songs are downloaded by themselves
+- [x] Liked songs (stars in Navidrome), also offline; plays count with the time they happened
 
 ## Later / nice to have
 - [ ] Chromecast / DLNA casting

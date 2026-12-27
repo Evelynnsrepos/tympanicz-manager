@@ -74,6 +74,8 @@ public:
     bool playing() const { return deck().playbackState() == QMediaPlayer::PlayingState; }
     bool buffering() const;
     bool waiting() const { return m_waiting; }
+    QUrl source() const { return deck().source(); }
+    void setStalled(bool on) { m_stalled = on; emit bufferingChanged(); }   // MediaStore is waiting for the network
     QString itemId() const { return m_info.value("itemId").toString(); }
     QString episodeId() const { return m_info.value("episodeId").toString(); }
     QString sessionId() const { return m_info.value("sessionId").toString(); }
@@ -144,6 +146,7 @@ private:
     double gain() const { return m_volume * m_fade * m_duck; }
     void setDeckVolume(int deck, float v) { m_out[deck].setVolume(v); m_cleanup.setVolume(deck, v); }
     void wireDeck(int index);
+    static void open(QMediaPlayer &deck, const QUrl &url);
     QMediaPlayer &deck() { return m_deck[m_active]; }
     const QMediaPlayer &deck() const { return m_deck[m_active]; }
     // Trims (PlayerEngineTrims.cpp)
@@ -166,7 +169,7 @@ private:
     QVariantAnimation m_fadeOut, m_fadeIn;   // song crossfade: old deck out, new deck in
     bool m_handingOff = false, m_nextQueued = false;
     int m_songXfade = 0;
-    bool m_waiting = false, m_switching = false;
+    bool m_stalled = false, m_waiting = false, m_switching = false;
     bool m_finished = false;   // reached the end (or an end trim); play() restarts
     QVariantList m_trims;
     SleepTimer m_sleep;

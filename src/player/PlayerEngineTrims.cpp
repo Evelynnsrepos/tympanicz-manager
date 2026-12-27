@@ -88,7 +88,7 @@ void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
         startFade();
         return;
     }
-    next.setSource(m_tracks[track].url);
+    open(next, m_tracks[track].url);
     // One-shot: wait for the idle deck to load before starting the fade.
     m_xfadeLoad = connect(&next, &QMediaPlayer::mediaStatusChanged, this, [this, startFade](QMediaPlayer::MediaStatus st) {
         if (st == QMediaPlayer::LoadedMedia || st == QMediaPlayer::BufferedMedia) {

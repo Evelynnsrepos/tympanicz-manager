@@ -5,6 +5,7 @@
 
 #include <QHash>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QTimer>
@@ -57,7 +58,8 @@ public:
     Q_INVOKABLE QString mediaUrl(const QString &contentUrl) const;   // adds server + token
     QUrl trackUrl(const QString &sessionId, const QVariantMap &track) const;   // one of a playback session's audioTracks
 
-    // Bookmarks are stored on the server per user: [{libraryItemId, title, time, createdAt}]
+    // Bookmarks (AbsLists.cpp) are stored on the server per user: [{libraryItemId, title, time, createdAt}]. Made
+    // or removed offline they wait in QSettings until the server is back.
     Q_INVOKABLE QVariantList bookmarksFor(const QString &itemId) const;
     Q_INVOKABLE void addBookmark(const QString &itemId, double time, const QString &title);
     Q_INVOKABLE void removeBookmark(const QString &itemId, double time);
@@ -79,8 +81,10 @@ public:
 
     // Playback sessions (server-side listening stats + progress).
     void startPlayback(const QString &itemId, const QString &episodeId = {});
-    void syncSession(const QString &sessionId, double currentTime, double timeListened, double duration);
-    void closeSession(const QString &sessionId, double currentTime, double timeListened, double duration);
+    // missed: the server didn't take it, so the listening time isn't counted there.
+    void syncSession(const QString &sessionId, double currentTime, double timeListened, double duration, std::function<void()> missed = {});
+    void closeSession(const QString &sessionId, double currentTime, double timeListened, double duration, std::function<void()> missed = {});
+    static QJsonObject deviceInfo();
     // Raw GET for modules that need a private reply (e.g. downloads fetching item details).
     void getJson(const QString &path, std::function<void(const QJsonDocument &)> ok,
                  std::function<void(int status, const QString &message)> fail = {})
@@ -131,6 +135,10 @@ private:
     void useAccount(const QString &server, const QString &username, const QString &token, const QString &refresh);
     void applyUser(const QVariantMap &user);
     void dropBookmark(const QString &itemId, double time);
+    void setBookmark(const QString &itemId, double time, const QString &title, bool on);   // here, not on the server
+    void keepBookmark(const QString &itemId, double time, const QString &title, bool on);  // for sendBookmarks()
+    void applyKeptBookmarks();
+    void sendBookmarks();
     void authorize();
     void setError(const QString &e);
     void setOnline(bool on);

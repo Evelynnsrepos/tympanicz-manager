@@ -20,7 +20,8 @@ There is no tracking, no analytics, no ads and no crash reporting.
 | Server address and username for each login | app settings | to reconnect |
 | Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain; on Android the app's private storage, excluded from cloud backup) | to stay signed in without storing them in plain text |
 | Settings, themes, background images, trims, playback speed, mixed playlists | app settings and app data folder | your preferences |
-| Listening progress waiting to be uploaded | app data folder | offline progress sync |
+| Listening progress, listening times, bookmarks, likes and song plays waiting to be uploaded | app data folder and settings | so nothing you do offline is lost |
+| Audio streamed lately from your own servers (up to 1 GB) | cache folder | steady playback on a bad connection |
 | Downloaded books, music and ebooks | app data folder | offline playback |
 
 Signing out removes that login's token from the keychain. Uninstalling the app (and, on desktop,
@@ -30,11 +31,11 @@ deleting its settings and data folders) removes everything else.
 
 | Recipient | When | What is sent |
 |---|---|---|
-| Your Audiobookshelf server | always, when signed in | login, playback sessions, progress, bookmarks, device name |
+| Your Audiobookshelf server | always, when signed in | login, playback sessions (also those from offline listening, with date, time and length), progress, bookmarks, device name |
 | Your Audiobookshelf server | when you make an audiobook, unless you turn it off under Create | the audiobook: audio, cover, title, author, chapter names |
 | Your Audiobookshelf server | when you add files to your library | the files you confirm in the "Add files" sheet, their title and author |
 | Your Get music service (tympanicz-fetch) | when you add music files | the files you confirm in the "Add files" sheet |
-| Your Navidrome server | if you add one | login, what you play, searches (also for songs of an imported playlist) |
+| Your Navidrome server | if you add one | login, what you play and when (also what you played offline), liked songs, searches (also for songs of an imported playlist) |
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
 | The Invidious instance you entered | when you search or play YouTube songs, open a playlist with YouTube songs, or import playlists | search terms (for an import: artist and title of songs your music server doesn't have), video ids; your IP address |
 | Any image link you set as a theme background, or that a theme you installed uses | once, when set | a normal download request; your IP address |

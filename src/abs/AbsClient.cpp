@@ -330,6 +330,7 @@ void AbsClient::applyUser(const QVariantMap &user)
     if (user.contains("username"))
         m_username = user.value("username").toString();
     m_bookmarks = user.value("bookmarks").toList();
+    applyKeptBookmarks();
     emit bookmarksChanged();
     m_progress.clear();
     for (const QVariant &v : user.value("mediaProgress").toList()) {
@@ -350,6 +351,7 @@ void AbsClient::fetchLibraries()
         m_retry.stop();
         m_libraries = doc.object().value("libraries").toArray().toVariantList();
         emit librariesChanged();
+        sendBookmarks();
     });
 }
 
@@ -399,51 +401,15 @@ QUrl AbsClient::trackUrl(const QString &sessionId, const QVariantMap &track) con
     return QUrl(m_server + "/public/session/" + sessionId + "/track/" + track.value("index").toString());
 }
 
-QVariantList AbsClient::bookmarksFor(const QString &itemId) const
+QJsonObject AbsClient::deviceInfo()
 {
-    QVariantList out;
-    for (const QVariant &v : m_bookmarks)
-        if (v.toMap().value("libraryItemId").toString() == itemId)
-            out.append(v);
-    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
-        return a.toMap().value("time").toDouble() < b.toMap().value("time").toDouble();
-    });
-    return out;
-}
-
-void AbsClient::addBookmark(const QString &itemId, double time, const QString &title)
-{
-    const QJsonObject body{{"time", int(time)}, {"title", title}};
-    request("POST", "/api/me/item/" + itemId + "/bookmark", QJsonDocument(body), [=](const QJsonDocument &doc) {
-        dropBookmark(itemId, time);   // the server keeps one per second
-        m_bookmarks.append(doc.object().toVariantMap());
-        emit bookmarksChanged();
-    });
-}
-
-void AbsClient::removeBookmark(const QString &itemId, double time)
-{
-    request("DELETE", "/api/me/item/" + itemId + "/bookmark/" + QString::number(int(time)), {},
-            [=](const QJsonDocument &) {
-        dropBookmark(itemId, time);
-        emit bookmarksChanged();
-    });
-}
-
-void AbsClient::dropBookmark(const QString &itemId, double time)
-{
-    m_bookmarks.removeIf([&](const QVariant &v) {
-        const QVariantMap b = v.toMap();
-        return b.value("libraryItemId").toString() == itemId && int(b.value("time").toDouble()) == int(time);
-    });
+    return {{"clientName", "Tympanicz"}, {"clientVersion", "0.1.0"}, {"deviceName", QSysInfo::machineHostName()},
+            {"manufacturer", QSysInfo::productType()}, {"model", QSysInfo::prettyProductName()}};
 }
 
 void AbsClient::startPlayback(const QString &itemId, const QString &episodeId)
 {
-    const QJsonObject device{{"clientName", "Tympanicz"}, {"clientVersion", "0.1.0"},
-                             {"deviceName", QSysInfo::machineHostName()},
-                             {"manufacturer", QSysInfo::productType()}, {"model", QSysInfo::prettyProductName()}};
-    const QJsonObject body{{"deviceInfo", device}, {"forceDirectPlay", true}, {"forceTranscode", false},
+    const QJsonObject body{{"deviceInfo", deviceInfo()}, {"forceDirectPlay", true}, {"forceTranscode", false},
                            {"supportedMimeTypes", QJsonArray{"audio/flac", "audio/mpeg", "audio/mp4", "audio/ogg",
                                                              "audio/aac", "audio/webm", "audio/x-m4b"}},
                            {"mediaPlayer", "qt"}};
@@ -455,16 +421,22 @@ void AbsClient::startPlayback(const QString &itemId, const QString &episodeId)
     }, [=](int, const QString &msg) { emit playbackFailed(msg); });
 }
 
-void AbsClient::syncSession(const QString &sessionId, double currentTime, double timeListened, double duration)
+void AbsClient::syncSession(const QString &sessionId, double currentTime, double timeListened, double duration, std::function<void()> missed)
 {
     const QJsonObject body{{"currentTime", currentTime}, {"timeListened", timeListened}, {"duration", duration}};
-    request("POST", "/api/session/" + sessionId + "/sync", QJsonDocument(body), {}, [](int, const QString &) {});
+    request("POST", "/api/session/" + sessionId + "/sync", QJsonDocument(body), {}, [=](int, const QString &) {
+        if (missed)
+            missed();
+    });
 }
 
-void AbsClient::closeSession(const QString &sessionId, double currentTime, double timeListened, double duration)
+void AbsClient::closeSession(const QString &sessionId, double currentTime, double timeListened, double duration, std::function<void()> missed)
 {
     const QJsonObject body{{"currentTime", currentTime}, {"timeListened", timeListened}, {"duration", duration}};
-    request("POST", "/api/session/" + sessionId + "/close", QJsonDocument(body), {}, [](int, const QString &) {});
+    request("POST", "/api/session/" + sessionId + "/close", QJsonDocument(body), {}, [=](int, const QString &) {
+        if (missed)
+            missed();
+    });
 }
 
 void AbsClient::updateProgress(const QString &itemId, const QString &episodeId, const QVariantMap &progress,
@@ -527,6 +499,8 @@ void AbsClient::setOnline(bool on)
     m_online = on;
     if (!on)
         m_retry.start();   // until the libraries load again
+    else
+        sendBookmarks();
     emit onlineChanged();
 }
 

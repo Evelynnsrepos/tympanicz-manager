@@ -1,6 +1,7 @@
 // Tests for everything that talks to Audiobookshelf, against a fake server: signing in and staying signed in
 // (AbsClient), the progress queue (ProgressSync), downloads (DownloadManager) and ebooks (EbookReader).
 #include <QDir>
+#include <QJsonArray>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -12,6 +13,8 @@
 #include "abs/AbsClient.h"
 #include "downloads/DownloadManager.h"
 #include "ebook/EbookReader.h"
+#include "media/MediaStore.h"
+#include "media/MediaWorker.h"
 #include "sync/ProgressSync.h"
 
 class AbsTest : public QObject
@@ -21,6 +24,7 @@ class AbsTest : public QObject
     QString m_token;        // what the server accepts now
     int m_refreshStatus = 200;
     QByteArray m_refreshBody;
+    QHash<QByteArray, QByteArray> m_posted;         // path -> last body
     QHash<QByteArray, FakeServer::Reply> m_files;   // extra answers by path
 
     static QString data(const QString &path) { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + '/' + path; }
@@ -42,6 +46,8 @@ class AbsTest : public QObject
             return {404, "Not Found"};
         if (!r.head.contains("Bearer " + m_token.toUtf8()) && !r.path.contains("token=" + m_token.toUtf8()))
             return {401, "Unauthorized"};
+        if (r.verb == "POST")
+            m_posted.insert(path, r.body);
         if (m_files.contains(path))
             return m_files.value(path);
         if (path == "/api/authorize")
@@ -69,6 +75,7 @@ private slots:
     {
         QSettings().clear();
         QDir(data("")).removeRecursively();
+        QDir(MediaWorker::cacheDir()).removeRecursively();
         QDir().mkpath(data(""));
         m_server.log.clear();
         m_files.clear();
@@ -213,6 +220,39 @@ private slots:
         QCOMPARE(sync.resumeTime("x", {}), 42.0);
         QTRY_COMPARE(m_server.count("PATCH /api/me/progress/x"), 1);
     }
+    void listeningOfflineIsCountedLater()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        ProgressSync sync(&abs);
+        m_server.setUp(false);
+        const QVariantMap info{{"itemId", "x"}, {"title", "T"}, {"duration", 100.0}};
+        sync.record(info, 15, 15, false);
+        QTRY_VERIFY(!abs.online());
+        sync.record(info, 30, 15, false);
+        QVariantMap streamed = info;
+        streamed["sessionId"] = "s1";
+        streamed["itemId"] = "y";
+        sync.record(streamed, 60, 20, false);   // had a session, but the server is gone
+        QTest::qWait(100);
+        abs.addBookmark("x", 5, "here");
+        QTRY_COMPARE(abs.bookmarksFor("x").size(), 1);
+        m_posted.clear();
+        m_server.setUp(true);
+        abs.restoreSession();
+        QTRY_VERIFY(m_posted.contains("/api/session/local-all"));
+        const QJsonArray sessions = QJsonDocument::fromJson(m_posted["/api/session/local-all"])["sessions"].toArray();
+        QCOMPARE(sessions.size(), 2);
+        QCOMPARE(sessions[0]["timeListening"].toDouble(), 30.0);
+        QCOMPARE(sessions[0]["libraryItemId"].toString(), QString("x"));
+        QCOMPARE(sessions[1]["timeListening"].toDouble(), 20.0);
+        QTRY_VERIFY(m_posted["/api/me/item/x/bookmark"].contains("here"));
+        QTest::qWait(100);
+        const int before = m_server.count("POST /api/session/local-all");
+        sync.flush();
+        QTest::qWait(100);
+        QCOMPARE(m_server.count("POST /api/session/local-all"), before);   // nothing new
+    }
     void progressFromOlderVersionsIsKept()
     {
         QFile f(data("progress.json"));
@@ -232,7 +272,8 @@ private slots:
     {
         AbsClient abs;
         QVERIFY(signIn(abs));
-        DownloadManager d(&abs);
+        MediaStore store;
+        DownloadManager d(&abs, &store);
         addBook("b1", 2);
         d.download("b1");
         QTRY_VERIFY(d.isDownloaded("b1"));
@@ -244,7 +285,8 @@ private slots:
     {
         AbsClient abs;
         QVERIFY(signIn(abs));
-        DownloadManager d(&abs);
+        MediaStore store;
+        DownloadManager d(&abs, &store);
         addBook("b1", 3);
         m_server.answer = [this](const FakeServer::Request &r) {
             const FakeServer::Reply a = answer(r);
@@ -262,7 +304,8 @@ private slots:
     {
         AbsClient abs;
         QVERIFY(signIn(abs));
-        DownloadManager d(&abs);
+        MediaStore store;
+        DownloadManager d(&abs, &store);
         addBook("b1", 1);
         m_files["/api/items/b1/cover"] = {200, "jpg"};
         d.download("b1");
@@ -281,7 +324,8 @@ private slots:
         QVERIFY(f.open(QIODevice::WriteOnly) && f.write(QByteArray(1000, 'x')) == 1000);
         f.close();
         AbsClient abs;
-        DownloadManager d(&abs);
+        MediaStore store;
+        DownloadManager d(&abs, &store);
         QCOMPARE(d.bytesUsed(), 0);
         QVERIFY(!QFile::exists(data("media/half")));
     }
@@ -289,7 +333,8 @@ private slots:
     {
         AbsClient abs;
         QVERIFY(signIn(abs));
-        DownloadManager d(&abs);
+        MediaStore store;
+        DownloadManager d(&abs, &store);
         d.setStorageLimitMb(100);
         m_files["/api/items/pod"] = {200, json("{'id':'pod','size':9000000000,'mediaType':'podcast','media':{'metadata':{'title':'P'},'episodes':["
             "{'id':'e1','title':'E','size':1000,'audioTrack':{'contentUrl':'/f/pod/0','duration':3,'metadata':{'ext':'.mp3'}}}]}}")};
@@ -298,6 +343,101 @@ private slots:
         QTRY_VERIFY(d.queue().isEmpty());
         QCOMPARE(d.error(), QString());
         QVERIFY(d.isDownloaded("pod", "e1"));
+    }
+
+    void aDownloadGoesOnAfterARestart()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        addBook("b1", 2);
+        {
+            MediaStore store;
+            DownloadManager d(&abs, &store);
+            m_files["/f/b1/1"] = {200, "au", 6};   // breaks off
+            d.download("b1", {}, "T");
+            QTRY_VERIFY(d.waiting());
+            QCOMPARE(d.error(), QString());
+        }
+        QVERIFY(QFile::exists(data("media/b1/track_000.mp3")));
+        const int before = m_server.count("GET /f/b1/0");
+        m_files["/f/b1/1"] = {200, "audio1"};
+        MediaStore store;
+        DownloadManager d(&abs, &store);
+        QCOMPARE(d.queue().size(), 1);
+        QCOMPARE(d.queue().first().toMap().value("title").toString(), QString("T"));
+        d.resume();
+        QTRY_VERIFY(d.isDownloaded("b1"));
+        QCOMPARE(m_server.count("GET /f/b1/0"), before);   // was there already
+        QVERIFY(d.queue().isEmpty());
+    }
+    void partOfABookThenTheRest()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        MediaStore store;
+        DownloadManager d(&abs, &store);
+        addBook("b1", 6);   // six files of one second
+        d.downloadPart("b1", {}, 3.0, 4.0);
+        QTRY_VERIFY(!d.parts("b1").isEmpty());
+        QVERIFY(!d.isDownloaded("b1"));
+        QVERIFY(QFile::exists(data("media/b1/track_003.mp3")) && !QFile::exists(data("media/b1/track_000.mp3")));
+        const QVariantList tracks = d.localInfo("b1").value("tracks").toList();
+        QVERIFY(tracks[3].toMap().value("url").toUrl().isLocalFile());
+        QVERIFY(tracks[0].toMap().value("url").toUrl().toString().contains("token=t1"));
+        QCOMPARE(d.downloads().size(), 1);
+        d.downloadPart("b1", {}, 4.0, 4.5);
+        QTRY_COMPARE(d.parts("b1").value(0).toMap().value("to").toDouble(), 4.5);
+        QCOMPARE(d.parts("b1").size(), 1);
+        d.download("b1");
+        QTRY_VERIFY(d.isDownloaded("b1"));
+        QCOMPARE(d.downloads().size(), 1);
+        QCOMPARE(m_server.count("GET /f/b1/3"), 1);
+        d.remove("b1");
+        QCOMPARE(d.bytesUsed(), 0);
+        d.download("b1");
+        QTRY_VERIFY(d.isDownloaded("b1"));
+        QVERIFY(QFile::exists(data("media/b1/track_003.mp3")));
+    }
+    void keepsAheadWhileListening()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        MediaStore store;
+        DownloadManager d(&abs, &store);
+        addBook("b1", 3);
+        d.listening("b1", {}, 0.5, 3);
+        QVERIFY(d.queue().isEmpty());   // off
+        d.setKeepAheadMinutes(60);
+        d.listening("b1", {}, 1.5, 3);
+        QTRY_VERIFY(!d.parts("b1").isEmpty());
+        QVERIFY(!QFile::exists(data("media/b1/track_000.mp3")));
+        d.listening("b1", {}, 2.0, 3);
+        QVERIFY(d.queue().isEmpty());   // already there
+    }
+    void songsAndEbooksDownloadToo()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        MediaStore store;
+        DownloadManager d(&abs, &store);
+        bool there = false;
+        d.setSongLookup([&](const QString &, std::function<void(const QVariantMap &)> done) {
+            done(there ? QVariantMap{{"title", "S"}, {"ext", ".opus"}, {"duration", 3}, {"url", m_server.url() + "/song?token=t1"}, {"mediaType", "music"}} : QVariantMap());
+        });
+        m_files["/song"] = {200, "opus"};
+        d.downloadForList({QVariantMap{{"itemId", "nd:1"}, {"title", "S"}}});
+        QVERIFY(d.waiting() && d.queue().size() == 1);   // its server is away
+        m_files["/api/items/e"] = {200, json("{'id':'e','mediaType':'book','media':{'metadata':{'title':'E'},'tracks':[],'ebookFile':{'ebookFormat':'epub'}}}")};
+        m_files["/api/items/e/ebook"] = {200, "epub"};
+        there = true;
+        d.download("e");   // starts at once, and the song comes after it
+        QTRY_VERIFY(d.isDownloaded("e") && d.isDownloaded("nd:1"));
+        QVERIFY(!d.pinned("nd:1") && d.pinned("e"));
+        QVERIFY(d.localInfo("e").isEmpty());
+        EbookReader reader(&abs);
+        QString got;
+        reader.fetch("e", "epub", [&](const QString &file) { got = file; });
+        QCOMPARE(got, data("media/e/ebook.epub"));
     }
 
     // ---- ebooks ----

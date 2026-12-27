@@ -30,16 +30,17 @@ Arrows point down only. A lower module never includes a higher one.
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, offline via `DownloadManager::downloadDirect`. `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, saved by `DownloadManager`; liked songs and plays made offline wait in `navidrome.json` (`NavidromeSync.cpp`). `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
 | adding | `src/adding/` | Files the user drops on the window (or chooses). `FileSorter`: which files belong together, and audiobook, ebook or music (pure, unit-tested). `TagReader`: tags and length through Qt Multimedia. `FileAdder` (`AddFiles` in QML): the list in the "Add files" sheet, and the uploads: books in one request to Audiobookshelf's `/api/upload` (`AbsUpload` in `abs`), music file by file to tympanicz-fetch's `/upload`. In a Flatpak the files come through the FileTransfer portal | step 4 |
-| library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models. `MixPlaylists` (`Mixes` in QML): the user's own playlists that mix music server and YouTube songs. `PlaylistFile` + `MixImporter` (`MixImport`): playlists from a Spotify data download, each song looked up in the music server, then on YouTube | step 2 |
-| downloads | `src/downloads/` | Download queue, resume, storage limits, auto-delete after finish, local file lookup. `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
-| sync | `src/sync/` | Offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp | step 2 |
+| library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models. `OfflineMusic` (`Offline` in QML): the albums and playlists kept on this device; it looks for new songs in them and downloads those. `MixPlaylists` (`Mixes` in QML): the user's own playlists that mix music server and YouTube songs. `PlaylistFile` + `MixImporter` (`MixImport`): playlists from a Spotify data download, each song looked up in the music server, then on YouTube | step 2 |
+| media | `src/media/` | Between the servers and the players and downloads. `MediaStore` (its API, `Media` in QML) and `MediaWorker` (its own thread), `RemoteFile` (one file being fetched in pieces, with retries), `ByteRanges` (which pieces are here; unit-tested), `StreamServer` (gives the pieces to the player on 127.0.0.1). See "Streaming and downloads" | step 4 |
+| downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
+| sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice) | step 2 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
-| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML; `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 
 QML:
 
@@ -96,6 +97,27 @@ One deck plays; the other is idle until a transition is needed.
   get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
   own mixing. The deck interface stays the same so callers don't change.
 
+## Streaming and downloads
+
+Every file of the user's own servers goes through `MediaStore`, also while streaming. The player gets an
+address on 127.0.0.1 (with a random secret in it, new at every start) and `RemoteFile` fetches ahead of it:
+15 minutes by default (`media/bufferMinutes`), and the next song or file as well. A lost connection is tried
+again and again, so playback only stops when the buffer is empty, and goes on by itself. What was streamed
+stays in the cache folder (`stream/`, 1 GB, oldest out first). YouTube audio does not go through here.
+
+A download is the same file with the cache path replaced by its place in `media/<key>/`: `track_000.m4b.part`
+with holes and the list of pieces in `track_000.m4b.have`, renamed when it is whole. So part of a book is
+simply some of its pieces: a time range becomes a byte range through the MP4 or MP3 header, assuming an even
+bitrate with a margin on both sides. `meta.json` lists the finished stretches under `parts`. A book that is
+partly here plays from both: `localInfo()` gives server addresses with a `path`, and only what is missing is fetched.
+
+FFmpeg reads through gaps of up to 8 MB in files with chapter titles instead of asking for the place it wants.
+`RemoteFile::planPart` therefore never leaves such a gap, and `PlayerEngine::seek` opens the file again when it
+is stuck waiting for the network.
+
+What is done offline is kept on this device until the server has it: progress and listening time (`progress.json`),
+bookmarks (`abs/keptBookmarks`), likes and plays (`navidrome.json`), each with the time it really happened.
+
 ## Made audiobooks
 
 A book is made while it is listened to. `AudiobookMaker` first makes everything up to and including the first
@@ -119,7 +141,8 @@ all of this.
 - **Mixed playlists**: one JSON file each in `<AppData>/mixes/`: `{name, created, songs: [{itemId, title, author, album, duration}]}`.
   Ids are `nd:`, `yt:`, or `want:<artist>|<title>` for an imported song that is not matched yet. Covers are never stored,
   because music server links carry the login token. Synced as `mix/<file>.json`.
-- **Downloads** in the app data dir under `media/<serverId>/<itemId>/`.
+- **Downloads** in the app data dir under `media/<itemId>/` (`media/<itemId>_<episodeId>/` for episodes); the queue in `downloads.json`.
+- **Lists kept offline**: `offline.json`. **Likes and plays on their way to the music server**: `navidrome.json`.
 - **Settings** in `QSettings` (no secrets). Tokens and passwords in the OS keychain through `SecretStore`
   (QtKeychain, fetched by CMake): libsecret/KWallet on Linux, Credential Manager on Windows,
   Keychain on macOS/iOS, Keystore on Android. Keys look like `abs:<server>|<user>`.

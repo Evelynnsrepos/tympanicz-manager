@@ -158,6 +158,7 @@ Built from one `ItemActions` model (law A1). Order is fixed; entries an item can
 | Add to playlist… | ✓ (ABS) | ✓ (ABS) | ✓ (Mixes) | ✓ (Mixes) | – |
 | Read | ebooks | – | – | – | – |
 | Download / Remove download | ✓ | ✓ | ✓ | – | music only |
+| Like / Unlike | – | – | ✓ (music server) | – | – |
 | Mark finished / played ○ | ✓ | ✓ | – | – | – |
 | Edit trims | ✓ | ✓ | ✓ | – | – |
 | Go to author / show / artist / album | ✓ | ✓ | ✓ | – | – |

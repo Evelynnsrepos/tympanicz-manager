@@ -1,11 +1,12 @@
 // NavidromeSource: music from a Navidrome (or any Subsonic API) server: sign in, albums, playlists,
-// search, stream URLs (optionally transcoded to AAC), offline download specs and play scrobbles.
+// search, stream URLs (optionally transcoded to AAC), offline download specs, liked songs and play counts.
 // Items get ids "nd:<songId>". Only a salted token is stored, never the password.
 #pragma once
 
 #include <QHash>
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 #include <functional>
@@ -22,6 +23,7 @@ class NavidromeSource : public QObject
     Q_PROPERTY(QVariantList playlists READ playlists NOTIFY playlistsChanged) // [{id, title, songCount, cover}]
     Q_PROPERTY(QVariantList songs READ songs NOTIFY songsChanged)           // queue entries of the open album/playlist/search
     Q_PROPERTY(QString songsTitle READ songsTitle NOTIFY songsChanged)
+    Q_PROPERTY(int likedCount READ likedCount NOTIFY likedChanged)           // use it in bindings that call isLiked()
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
@@ -60,8 +62,17 @@ public:
 
     // PlayerEngine info for "nd:<id>"; calls done with an empty map on failure.
     void resolve(const QString &itemId, std::function<void(const QVariantMap &)> done);
-    // What DownloadManager::downloadDirect needs to save a song (original file + cover).
-    QVariantMap downloadSpec(const QVariantMap &entry) const;
+    // What DownloadManager needs to save a song (original file + cover); empty when the server doesn't answer.
+    void downloadSpec(const QString &itemId, std::function<void(const QVariantMap &)> done);
+
+    // Liked songs and plays (NavidromeSync.cpp): both also work offline and reach the server later.
+    int likedCount() const { return int(m_liked.size()); }
+    Q_INVOKABLE bool isLiked(const QString &itemId) const { return m_liked.contains(itemId); }
+    Q_INVOKABLE void setLiked(const QString &itemId, bool on);
+    Q_INVOKABLE void openLiked();
+    void loadLiked(std::function<void(bool ok, const QVariantList &)> done = {});
+    // The songs of an album or playlist, without opening it.
+    void songsOf(const QString &kind, const QString &id, std::function<void(bool ok, const QVariantList &)> done);
     // Tells the server a song was played to the end (play counts, "most played").
     void scrobble(const QString &itemId);
 
@@ -71,6 +82,7 @@ signals:
     void albumsChanged();
     void playlistsChanged();
     void songsChanged();
+    void likedChanged();
     void busyChanged();
     void errorChanged();
 
@@ -79,8 +91,14 @@ private:
     QUrl apiUrl(const QString &method, const QList<QPair<QString, QString>> &params = {}) const;
     void call(const QString &method, const QList<QPair<QString, QString>> &params,
               std::function<void(const QVariantMap &)> ok, std::function<void()> fail = {});
+    void withSong(const QString &itemId, std::function<void(const QVariantMap &)> ok, std::function<void()> fail);
     QVariantMap entryFor(const QVariantMap &song);   // Subsonic song -> queue entry; remembers it
-    void setSongs(const QString &title, const QVariantList &songs);
+    void showSongs(const QString &title, const QVariantList &entries);
+    void loadState();
+    void saveState() const;
+    void forgetState();
+    void wait(const QString &method, const QVariantMap &params);
+    void sendWaiting();
     void setError(const QString &e);
 
     QNetworkAccessManager m_net;
@@ -88,6 +106,10 @@ private:
     bool m_transcode = false;
     QVariantList m_albums, m_playlists, m_songs;
     QHash<QString, QVariantMap> m_known;   // song id -> Subsonic song, for resolve() without a request
+    QStringList m_liked;      // item ids, newest first
+    QVariantList m_waiting;   // [{method, params}] the server doesn't know yet
+    QTimer m_retry;
+    bool m_sending = false;
     int m_albumRun = 0;   // the newest loadAlbums; answers for older ones are dropped
     int m_busy = 0;
 };

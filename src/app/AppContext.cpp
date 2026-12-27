@@ -10,6 +10,8 @@
 #include "library/LibraryModel.h"
 #include "library/MixImporter.h"
 #include "library/MixPlaylists.h"
+#include "library/OfflineMusic.h"
+#include "media/MediaStore.h"
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/ProgressSync.h"
@@ -61,7 +63,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_profile = new Profile(this);
     m_accountSync = new SyncClient(m_profile, this);
     m_abs = new AbsClient(this);
-    m_downloads = new DownloadManager(m_abs, this);
+    m_media = new MediaStore(this);
+    m_downloads = new DownloadManager(m_abs, m_media, this);
     m_sync = new ProgressSync(m_abs, this);
     m_actions = new ItemActions(this, m_downloads, m_abs, this);
     m_library = new LibraryModel(m_abs, this);
@@ -83,6 +86,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         QSettings().remove("spotify");
     }
     m_mixes = new MixPlaylists(this);
+    m_offline = new OfflineMusic(m_navidrome, m_mixes, m_downloads, this);
     m_mixImport = new MixImporter(m_mixes, m_navidrome, m_youtube, this);
     m_mixes->setCoverLookup([this](const QString &id) {
         return YouTubeSource::owns(id) ? m_youtube->coverFor(id) : m_navidrome->coverFor(id);
@@ -96,6 +100,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     wireMadeBooks();
     m_adder = new FileAdder(m_abs, m_fetch, this);
     wireAddedFiles();
+    wireMedia();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -151,8 +156,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
                 m_unplayable = 0;
             if (finished)
                 m_navidrome->scrobble(info.value("itemId").toString());
-            // Made audiobooks stay: they can't be downloaded again.
-            if (finished && m_downloads->autoDeleteFinished() && !m_downloads->localId(info.value("itemId").toString()).startsWith("tts_"))
+            // Made audiobooks stay: they can't be downloaded again. So does music: it is for hearing again.
+            if (finished && m_downloads->autoDeleteFinished() && e == m_speech && !m_downloads->localId(info.value("itemId").toString()).startsWith("tts_"))
                 m_downloads->remove(info.value("itemId").toString(), info.value("episodeId").toString());
         });
         connect(e, &PlayerEngine::moreNeeded, m_maker, &AudiobookMaker::needNow);
@@ -226,6 +231,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     registerMediaKeys(this, m_mixer);
 #endif
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
+    m_downloads->resume();
 }
 
 void AppContext::expose(QQmlContext *ctx)
@@ -241,6 +247,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("SpeechQueue", m_speechQueue);
     ctx->setContextProperty("MusicQueue", m_musicQueue);
     ctx->setContextProperty("Downloads", m_downloads);
+    ctx->setContextProperty("Media", m_media);
     ctx->setContextProperty("Sync", m_sync);
     ctx->setContextProperty("Theme", m_theme);
     ctx->setContextProperty("Tray", m_tray);
@@ -258,6 +265,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AddFiles", m_adder);
     ctx->setContextProperty("Actions", m_actions);
     ctx->setContextProperty("Mixes", m_mixes);
+    ctx->setContextProperty("Offline", m_offline);
     ctx->setContextProperty("MixImport", m_mixImport);
 }
 
@@ -278,40 +286,6 @@ PlaybackQueue *AppContext::queueFor(const QString &itemId) const
 void AppContext::useOfflineLibrary()
 {
     m_library->setItems(m_downloads->offlineItems());
-}
-
-// Books made on this device grow while they play, and get a second identity once they are on the server.
-void AppContext::wireMadeBooks()
-{
-    m_maker->setPlaceOf([this](const QString &id) {
-        const QString there = m_downloads->serverId(id);
-        return m_sync->resumeTime(there.isEmpty() ? id : there, {});
-    });
-    connect(m_maker, &AudiobookMaker::bookChanged, this, [this](const QString &id, bool replaced) {
-        m_shelf->sync(id);
-        if (m_downloads->localId(m_speech->itemId()) != id)
-            return;
-        QVariantMap info = m_downloads->localInfo(m_speech->itemId());
-        if (!replaced) {
-            m_speech->extend(info);
-            return;
-        }
-        info.insert("currentTime", m_speech->position());   // its files are new ones now
-        m_speech->load(info, m_speech->playing() || m_speech->waiting());
-    });
-    connect(m_shelf, &ShelfUploader::linked, this, [this](const QString &id, const QString &serverId) {
-        m_sync->rename(id, serverId);
-        m_library->reload();
-    });
-}
-
-// The servers need a moment to read new files (Audiobookshelf waits ten seconds for more), so look twice.
-void AppContext::wireAddedFiles()
-{
-    for (const int seconds : {15, 45}) {
-        connect(m_adder, &FileAdder::booksAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_library, &LibraryModel::reload); });
-        connect(m_adder, &FileAdder::musicAdded, this, [=] { QTimer::singleShot(seconds * 1000, m_navidrome, &NavidromeSource::reloadAlbums); });
-    }
 }
 
 void AppContext::recordProgress(QVariantMap info, double t, double listened, bool finished)
@@ -359,11 +333,12 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
     }
     const auto start = [this, itemId, episodeId] {
         QVariantMap local = m_downloads->localInfo(itemId, episodeId);
-        if (!local.isEmpty()) {
+        if (m_downloads->isDownloaded(itemId, episodeId) || (!local.isEmpty() && !m_abs->online())) {
             local.insert("currentTime", m_sync->resumeTime(itemId, episodeId));
             loadAndTrack(local);
             return;
         }
+        m_asked = {itemId, episodeId};
         m_abs->startPlayback(itemId, episodeId);
     };
     if (itemId.startsWith("tts_"))
@@ -393,7 +368,7 @@ void AppContext::playFromSession(const QVariantMap &session)
         m_renewedSession = session.value("id").toString();   // when this one fails too, it isn't the session
         info.insert("currentTime", m_speech->position());
         info.insert("trims", m_speech->trims());
-        m_speech->load(info, m_speech->wasToPlay());
+        m_speech->load(buffered(info), m_speech->wasToPlay());
         return;
     }
     loadAndTrack(info);
@@ -402,7 +377,7 @@ void AppContext::playFromSession(const QVariantMap &session)
 void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
-    QVariantMap info = infoIn;
+    QVariantMap info = buffered(infoIn);
     // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
     info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
     const bool automatic = m_autoNext == itemId + '|' + episodeId;
@@ -531,13 +506,6 @@ void AppContext::moveTaskToBack()
     if (activity.isValid())
         activity.callMethod<jboolean>("moveTaskToBack", "(Z)Z", jboolean(true));
 #endif
-}
-
-void AppContext::downloadSongs(const QVariantList &entries)
-{
-    for (const QVariant &e : entries)
-        if (NavidromeSource::owns(e.toMap().value("itemId").toString()))
-            m_downloads->downloadDirect(m_navidrome->downloadSpec(e.toMap()));
 }
 
 QVariantMap AppContext::parseLink(const QString &address) const { return DeepLink::parse(address); }

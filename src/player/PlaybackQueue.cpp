@@ -106,6 +106,14 @@ bool PlaybackQueue::hasNext() const
     return (m_removed ? m_pos : m_pos + 1) < m_order.size() || (m_repeat == "all" && m_order.size() > 1);
 }
 
+QVariantMap PlaybackQueue::upcoming() const
+{
+    if (!hasNext())
+        return {};
+    const int at = m_removed ? m_pos : m_pos + 1;
+    return m_items[m_order[at < m_order.size() ? at : 0]].toMap();
+}
+
 QVariantMap PlaybackQueue::jumpTo(int position)
 {
     if (position < 0 || position >= m_order.size())

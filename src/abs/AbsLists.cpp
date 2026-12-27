@@ -1,11 +1,102 @@
-// AbsClient, part 2: playlists (/api/playlists), collections and listening stats
+// AbsClient, part 2: bookmarks (also made offline), playlists (/api/playlists), collections and listening stats
 // (/api/me/listening-stats), with stats summarised here so QML only displays them.
 #include "AbsClient.h"
 
 #include <QDate>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSettings>
 #include <algorithm>
+
+QVariantList AbsClient::bookmarksFor(const QString &itemId) const
+{
+    QVariantList out;
+    for (const QVariant &v : m_bookmarks)
+        if (v.toMap().value("libraryItemId").toString() == itemId)
+            out.append(v);
+    std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value("time").toDouble() < b.toMap().value("time").toDouble();
+    });
+    return out;
+}
+
+void AbsClient::addBookmark(const QString &itemId, double time, const QString &title)
+{
+    request("POST", "/api/me/item/" + itemId + "/bookmark", QJsonDocument(QJsonObject{{"time", int(time)}, {"title", title}}),
+            [=](const QJsonDocument &doc) {
+        dropBookmark(itemId, time);   // the server keeps one per second
+        m_bookmarks.append(doc.object().toVariantMap());
+        emit bookmarksChanged();
+    }, [=, account = accountId()](int status, const QString &message) {
+        status == 0 && account == accountId() ? keepBookmark(itemId, time, title, true) : setError(message);
+    });
+}
+
+void AbsClient::removeBookmark(const QString &itemId, double time)
+{
+    request("DELETE", "/api/me/item/" + itemId + "/bookmark/" + QString::number(int(time)), {}, [=](const QJsonDocument &) {
+        dropBookmark(itemId, time);
+        emit bookmarksChanged();
+    }, [=, account = accountId()](int status, const QString &message) {
+        status == 0 && account == accountId() ? keepBookmark(itemId, time, {}, false) : setError(message);
+    });
+}
+
+void AbsClient::dropBookmark(const QString &itemId, double time)
+{
+    m_bookmarks.removeIf([&](const QVariant &v) {
+        const QVariantMap b = v.toMap();
+        return b.value("libraryItemId").toString() == itemId && int(b.value("time").toDouble()) == int(time);
+    });
+}
+
+void AbsClient::setBookmark(const QString &itemId, double time, const QString &title, bool on)
+{
+    dropBookmark(itemId, time);
+    if (on)
+        m_bookmarks.append(QVariantMap{{"libraryItemId", itemId}, {"time", int(time)}, {"title", title}});
+}
+
+void AbsClient::keepBookmark(const QString &itemId, double time, const QString &title, bool on)
+{
+    QVariantList kept = QSettings().value("abs/keptBookmarks").toList();
+    kept.append(QVariantMap{{"account", accountId()}, {"itemId", itemId}, {"time", int(time)}, {"title", title}, {"on", on}});
+    QSettings().setValue("abs/keptBookmarks", kept);
+    setBookmark(itemId, time, title, on);
+    emit bookmarksChanged();
+}
+
+void AbsClient::applyKeptBookmarks()
+{
+    for (const QVariant &v : QSettings().value("abs/keptBookmarks").toList()) {
+        const QVariantMap b = v.toMap();
+        if (b.value("account") == accountId())
+            setBookmark(b.value("itemId").toString(), b.value("time").toDouble(), b.value("title").toString(), b.value("on").toBool());
+    }
+}
+
+// In the order they were made. Any that fail to arrive are kept again.
+void AbsClient::sendBookmarks()
+{
+    const QVariantList kept = QSettings().value("abs/keptBookmarks").toList();
+    if (kept.isEmpty())
+        return;
+    QVariantList others;
+    for (const QVariant &v : kept)
+        if (v.toMap().value("account") != accountId())
+            others.append(v);
+    QSettings().setValue("abs/keptBookmarks", others);
+    for (const QVariant &v : kept) {
+        const QVariantMap b = v.toMap();
+        if (b.value("account") != accountId())
+            continue;
+        const QString itemId = b.value("itemId").toString();
+        if (b.value("on").toBool())
+            addBookmark(itemId, b.value("time").toDouble(), b.value("title").toString());
+        else
+            removeBookmark(itemId, b.value("time").toDouble());
+    }
+}
 
 void AbsClient::fetchPlaylists()
 {

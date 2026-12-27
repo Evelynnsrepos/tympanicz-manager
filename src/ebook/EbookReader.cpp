@@ -123,10 +123,12 @@ void EbookReader::openItem(const QString &itemId, const QString &title, const QS
 void EbookReader::fetch(const QString &itemId, const QString &ext, const std::function<void(const QString &)> &done)
 {
     const QString file = cacheRoot() + '/' + itemId + '.' + ext;
-    if (QFile::exists(file)) {
-        done(file);
-        return;
-    }
+    // One kept with DownloadManager (media/<item>/ebook.<ext>) comes first: it is there offline.
+    for (const QString &f : {QFileInfo(cacheRoot()).path() + "/media/" + itemId + "/ebook." + ext, file})
+        if (QFile::exists(f)) {
+            done(f);
+            return;
+        }
     setBusy(true);
     m_abs->freshToken([=] { download(itemId, file, done); });
 }

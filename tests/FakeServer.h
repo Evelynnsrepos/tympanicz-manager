@@ -12,7 +12,7 @@ class FakeServer : public QTcpServer
 {
 public:
     struct Request { QByteArray verb, path, head, body; };
-    struct Reply { int status = 200; QByteArray body = "{}"; qsizetype claimed = -1; };   // claimed: Content-Length, when it lies
+    struct Reply { int status = 200; QByteArray body = "{}"; qsizetype claimed = -1; QByteArray headers; };   // claimed: Content-Length, when it lies
 
     std::function<Reply(const Request &)> answer;
     QStringList log;
@@ -30,6 +30,20 @@ public:
     QString url() const { return QString("http://127.0.0.1:%1").arg(m_port); }
     void setUp(bool up) { up ? void(listen(QHostAddress::LocalHost, m_port)) : close(); }
     int count(const QString &call) const { return int(log.count(call)); }
+
+    // Answers a Range request the way real servers do.
+    static Reply ranged(const Request &r, const QByteArray &whole)
+    {
+        const qsizetype at = r.head.toLower().indexOf("range: bytes=");
+        if (at < 0)
+            return {200, whole};
+        const QByteArray range = r.head.mid(at + 13).split('\r').first();
+        const qsizetype from = range.split('-').first().toLongLong();
+        const QByteArray last = range.split('-').last();
+        const qsizetype to = last.isEmpty() ? whole.size() : qMin(whole.size(), qsizetype(last.toLongLong() + 1));
+        return {206, whole.mid(from, to - from), -1,
+                "Content-Range: bytes " + QByteArray::number(from) + '-' + QByteArray::number(to - 1) + '/' + QByteArray::number(whole.size()) + "\r\n"};
+    }
 
 private:
     void read(QTcpSocket *s)
@@ -51,7 +65,7 @@ private:
         log << QString::fromUtf8(r.verb + ' ' + r.path.split('?').first());
         const Reply a = answer ? answer(r) : Reply{};
         s->write("HTTP/1.1 " + QByteArray::number(a.status) + " X\r\nConnection: close\r\nContent-Length: "
-                 + QByteArray::number(a.claimed < 0 ? a.body.size() : a.claimed) + "\r\n\r\n" + a.body);
+                 + QByteArray::number(a.claimed < 0 ? a.body.size() : a.claimed) + "\r\n" + a.headers + "\r\n" + a.body);
         s->disconnectFromHost();
     }
     quint16 m_port = 0;
