@@ -1,6 +1,6 @@
 # Homebrew cask for the macOS build. Bump `version` with CMakeLists.txt (scripts/check-rules.sh checks).
 cask "tympanicz" do
-  version "0.9.0"
+  version "0.9.1"
   sha256 :no_check
 
   url "https://github.com/Evelynnsrepos/tympanicz-manager/releases/latest/download/tympanicz-macos.dmg"
