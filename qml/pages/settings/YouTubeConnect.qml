@@ -9,7 +9,7 @@ ColumnLayout {
     Heading { level: 3; text: qsTr("YouTube") }
     RowLayout {
         Layout.fillWidth: true
-        TField { id: inst; Layout.fillWidth: true; text: YouTube.instance; placeholderText: "https://invidious.example.org"; onAccepted: YouTube.instance = text }
+        TField { id: inst; pasteButton: true; Layout.fillWidth: true; text: YouTube.instance; placeholderText: "https://invidious.example.org"; onAccepted: YouTube.instance = text }
         TButton { text: qsTr("Save"); onClicked: YouTube.instance = inst.text }
     }
     Text {

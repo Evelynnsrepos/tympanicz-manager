@@ -186,6 +186,12 @@ QtObject {
             bookCount: 31, finished: 24, songCount: 812, plays: 9124, days: 301, busiest: { date: new Date(2026, 9, 12), seconds: 41000 }, streak: 64,
             months: [120, 180, 90, 210, 260, 170, 140, 300, 280, 410, 330, 190], hours: [], mood: "evening", undated: 5000 })
         function open(y) { fresh = 0; if (y) year = y } function save() { return true } function saveInto() { return true } function copy() {} function addToShare() {} function share() {} }
+    property QtObject m_Transfer: QtObject { property string state: "idle"; property bool gives: true; property bool canScan: true; property string number: "4821"
+        property string code: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='45' height='45'><rect width='45' height='45' fill='white'/><rect x='4' y='4' width='37' height='37'/></svg>"
+        property string otherName: "evelynns-extraordinarily-long-desktop-name"; property string problem: "Can't reach the other device. Both have to be in the same home network (or both in Tailscale), and the code has to be open there."
+        property var got: ["Audiobookshelf", "Music server", "Get music", "Sync server", "Settings and themes"]
+        property var todo: ["Sync server: sign in once under Settings > Account & data. The server couldn't be reached, or needs an update to give out logins."]
+        function show(g) { gives = g; state = "code" } function openCamera() { state = "searching" } function watch() {} function confirm() { state = "waiting" } function stop() { state = "idle" } }
     property QtObject m_Podcasts: QtObject { property bool canManage: true; property bool searching: false; property string error: ""; property string subscribing: ""
         property string show: "The Extraordinarily Long Podcast About Lighthouses, Fog and Everything In Between"
         property var shows: ({ p1: { title: show, feedUrl: "f1", libraryId: "l3", subscribed: true } }); property var freshShows: ["b2"]; property var fetching: ["u2"]

@@ -14,9 +14,9 @@ ColumnLayout {
         visible: !Navidrome.signedIn
         Layout.fillWidth: true
         columns: card.width > 600 ? 4 : 1
-        TField { id: ndUrl; Layout.fillWidth: true; text: Navidrome.serverUrl; placeholderText: "http://192.168.178.60:4533" }
-        TField { id: ndUser; Layout.fillWidth: true; text: Navidrome.username; placeholderText: qsTr("Username") }
-        TField { id: ndPass; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("Password"); onAccepted: signIn.clicked() }
+        TField { id: ndUrl; pasteButton: true; Layout.fillWidth: true; text: Navidrome.serverUrl; placeholderText: "http://192.168.178.60:4533" }
+        TField { id: ndUser; pasteButton: true; Layout.fillWidth: true; text: Navidrome.username; placeholderText: qsTr("Username") }
+        TField { id: ndPass; pasteButton: true; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("Password"); onAccepted: signIn.clicked() }
         TButton { id: signIn; text: qsTr("Sign in"); primary: true; enabled: !Navidrome.busy; onClicked: Navidrome.signIn(ndUrl.text, ndUser.text, ndPass.text) }
     }
     Text {

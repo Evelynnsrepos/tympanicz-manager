@@ -47,6 +47,12 @@ void migratePlaintextTokens()
         s.setValue("abs/accounts", list);
 }
 
+// What a token says about itself (the middle part of a JWT). Empty for anything else.
+QJsonObject contents(const QString &token)
+{
+    return QJsonDocument::fromJson(QByteArray::fromBase64(token.section('.', 1, 1).toLatin1(), QByteArray::Base64UrlEncoding)).object();
+}
+
 QString progressKey(const QString &itemId, const QString &episodeId)
 {
     return episodeId.isEmpty() ? itemId : itemId + '/' + episodeId;
@@ -292,6 +298,10 @@ void AbsClient::logout()
         QNetworkReply *reply = m_net.post(req, QByteArray("{}"));
         connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
     }
+    // A login that came from another device is a key of its own there: take it back.
+    const QJsonObject key = contents(m_token);
+    if (key.value("type") == "api" && m_online)
+        request("DELETE", "/api/api-keys/" + key.value("keyId").toString(), {}, {}, [](int, const QString &) {});
     // Forget this account; fall back to another saved one if there is any.
     QSettings s;
     QVariantList list = s.value("abs/accounts").toList();
@@ -305,6 +315,35 @@ void AbsClient::logout()
     emit sessionChanged();
     if (!list.isEmpty())
         switchAccount(0);
+}
+
+// Audiobookshelf changes the refresh token at every use, so two devices with the same one would sign each other out.
+void AbsClient::newDeviceLogin(const QString &device, std::function<void(const QJsonObject &)> done)
+{
+    const QJsonObject login{{"server", m_server}, {"username", m_username}};
+    const auto with = [login](const QString &token) {
+        QJsonObject l = login;
+        l.insert("token", token);
+        return l;
+    };
+    if (!loggedIn())
+        return done({});
+    if (contents(m_token).value("type").toString().isEmpty())
+        return done(with(m_token));   // servers before 2.26: one lasting token for all devices
+    const auto without = [=](int, const QString &) { done(login); };
+    getJson("/api/me", [=](const QJsonDocument &me) {
+        postJson("/api/api-keys", QJsonDocument(QJsonObject{{"name", "Tympanicz: " + device}, {"userId", me.object().value("id")}, {"isActive", true}}),
+                 [=](const QJsonDocument &made) { done(with(made.object().value("apiKey").toObject().value("apiKey").toString())); }, without);
+    }, without);
+}
+
+void AbsClient::useLogin(const QString &server, const QString &username, const QString &token)
+{
+    useAccount(server, username, token, {});
+    saveSession();
+    emit librariesChanged();
+    emit sessionChanged();
+    authorize();
 }
 
 void AbsClient::forgetAll()
@@ -324,8 +363,10 @@ void AbsClient::forgetAll()
 void AbsClient::applyUser(const QVariantMap &user)
 {
     const QString access = user.value("accessToken").toString();
-    if (!access.isEmpty() || !user.value("token").toString().isEmpty())
-        m_token = access.isEmpty() ? user.value("token").toString() : access;
+    if (!access.isEmpty())
+        m_token = access;
+    else if (m_token.isEmpty())   // from an old server at sign-in; later it must not replace a key from newDeviceLogin
+        m_token = user.value("token").toString();
     if (!user.value("refreshToken").toString().isEmpty())
         m_refresh = user.value("refreshToken").toString();
     if (user.contains("username"))

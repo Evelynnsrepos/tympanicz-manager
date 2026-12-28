@@ -45,6 +45,7 @@ public:
     QString error() const { return m_error; }
     QString message() const { return m_message; }
 
+    QString token() const { return m_token; }
     Q_INVOKABLE void configure(const QString &url, const QString &token);
     Q_INVOKABLE void refresh();
     // text: a link, a search / "Artist - Title", or several lines (a playlist list)

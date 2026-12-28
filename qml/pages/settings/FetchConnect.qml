@@ -14,8 +14,8 @@ ColumnLayout {
         visible: card.editing
         Layout.fillWidth: true
         columns: card.width > 600 ? 3 : 1
-        TField { id: fUrl; Layout.fillWidth: true; text: Fetch.serverUrl; placeholderText: "http://192.168.178.60:8765" }
-        TField { id: fToken; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("FETCH_TOKEN from the server's .env") }
+        TField { id: fUrl; pasteButton: true; Layout.fillWidth: true; text: Fetch.serverUrl; placeholderText: "http://192.168.178.60:8765" }
+        TField { id: fToken; pasteButton: true; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("FETCH_TOKEN from the server's .env") }
         TButton { text: qsTr("Connect"); primary: true; onClicked: { Fetch.configure(fUrl.text, fToken.text); card.editing = false } }
     }
     Text {

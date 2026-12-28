@@ -37,6 +37,10 @@ public:
                                  const QString &password);
     // Other devices: sign in; server data wins on the first sync.
     Q_INVOKABLE void signIn(const QString &server, const QString &username, const QString &password);
+    // A sign-in of its own for another device: {server, username, token, accountId}. Without a token from a server that is
+    // too old or away, empty when not linked. The other device takes it with useLogin.
+    void newDeviceLogin(std::function<void(const QJsonObject &)> done);
+    void useLogin(const QJsonObject &login);
     Q_INVOKABLE void syncNow();
     // Every 15 seconds instead of every minute, for as long as someone needs it.
     void setFast(const QString &who, bool on);

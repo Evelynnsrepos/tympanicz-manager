@@ -21,10 +21,10 @@ ColumnLayout {
         Note {
             text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions, played songs and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
         }
-        TField { id: serverField; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
-        TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }
-        TField { id: passField; placeholderText: qsTr("Password (10+ characters)"); echoMode: TextInput.Password; Layout.fillWidth: true }
-        TField { id: inviteField; placeholderText: qsTr("Invite code (only to link a new account)"); Layout.fillWidth: true }
+        TField { id: serverField; pasteButton: true; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
+        TField { id: userField; pasteButton: true; placeholderText: qsTr("Username"); Layout.fillWidth: true }
+        TField { id: passField; pasteButton: true; placeholderText: qsTr("Password (10+ characters)"); echoMode: TextInput.Password; Layout.fillWidth: true }
+        TField { id: inviteField; pasteButton: true; placeholderText: qsTr("Invite code (only to link a new account)"); Layout.fillWidth: true }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing

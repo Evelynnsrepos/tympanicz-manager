@@ -15,6 +15,7 @@
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/Handoff.h"
+#include "transfer/SetupTransfer.h"
 #include "sync/ProgressSync.h"
 #include "podcasts/Podcasts.h"
 #include "theme/ShellColors.h"
@@ -139,19 +140,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         QSettings().setValue("theme/path", m_theme->path());
         applyFont();
     });
-    // A theme picked or edited on another device shows up here without a restart.
-    connect(m_accountSync, &SyncClient::applied, this, [this](const QStringList &keys) {
-        for (const QString &k : keys)
-            if (k == "set/theme/path" || (k.startsWith("theme/") && m_theme->path().endsWith(k.mid(6)))) {
-                m_theme->load(QSettings().value("theme/path", m_theme->path()).toString());
-                break;
-            }
-        for (const QString &k : keys)
-            if (k.startsWith("mix/")) {
-                m_mixes->reload();
-                break;
-            }
-    });
+    wireSetup();
 
     m_library->setDownloadedCheck([this](const QString &id) { return m_downloads->isDownloaded(id); });
     connect(m_downloads, &DownloadManager::downloadsChanged, m_library, &LibraryModel::refreshState);
@@ -296,6 +285,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("MixImport", m_mixImport);
     ctx->setContextProperty("Podcasts", m_podcasts);
     ctx->setContextProperty("Wrapped", m_wrapped);
+    ctx->setContextProperty("Transfer", m_transfer);
 }
 
 void AppContext::exposeFocused()

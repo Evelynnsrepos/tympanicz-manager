@@ -113,17 +113,7 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
     m_salt = QString::number(QRandomGenerator::global()->generate64(), 36);
     m_token = tokenFor(password, m_salt);
     call("ping", {}, [=](const QVariantMap &) {
-        QSettings s;
-        s.setValue("navidrome/url", m_url);
-        s.setValue("navidrome/user", m_user);
-        SecretStore::write(kSecret, m_salt + ':' + m_token);
-        emit accountChanged();
-        if (m_url != oldUrl || m_user != oldUser)
-            forgetState();   // someone else's
-        sendWaiting();
-        loadLiked();
-        loadAlbums();
-        loadPlaylists();
+        keepLogin(m_url != oldUrl || m_user != oldUser);
     }, [=] {   // wrong login or unreachable: nothing is saved, and an earlier login stays
         m_url = oldUrl;
         m_user = oldUser;
@@ -131,6 +121,36 @@ void NavidromeSource::signIn(const QString &url, const QString &user, const QStr
         m_token = oldToken;
         emit accountChanged();
     });
+}
+
+void NavidromeSource::keepLogin(bool someoneElse)
+{
+    QSettings s;
+    s.setValue("navidrome/url", m_url);
+    s.setValue("navidrome/user", m_user);
+    SecretStore::write(kSecret, m_salt + ':' + m_token);
+    emit accountChanged();
+    if (someoneElse)
+        forgetState();
+    sendWaiting();
+    loadLiked();
+    loadAlbums();
+    loadPlaylists();
+}
+
+QJsonObject NavidromeSource::login() const
+{
+    return signedIn() ? QJsonObject{{"server", m_url}, {"username", m_user}, {"salt", m_salt}, {"token", m_token}} : QJsonObject();
+}
+
+void NavidromeSource::useLogin(const QJsonObject &login)
+{
+    const bool someoneElse = m_url != login.value("server").toString() || m_user != login.value("username").toString();
+    m_url = login.value("server").toString();
+    m_user = login.value("username").toString();
+    m_salt = login.value("salt").toString();
+    m_token = login.value("token").toString();
+    keepLogin(someoneElse);
 }
 
 void NavidromeSource::signOut()

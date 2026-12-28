@@ -53,6 +53,7 @@ void Api::install(QHttpServer &server)
     server.route("/api/v1/info", M::Get, [this] { return info(); });
     server.route("/api/v1/link", M::Post, [this](const QHttpServerRequest &r) { return link(json(r)); });
     server.route("/api/v1/login", M::Post, [this](const QHttpServerRequest &r) { return login(json(r)); });
+    server.route("/api/v1/session", M::Post, [this](const QHttpServerRequest &r) { return newSession(bearer(r)); });
     server.route("/api/v1/logout", M::Post, [this](const QHttpServerRequest &r) { return logout(bearer(r)); });
     server.route("/api/v1/sync", M::Get, [this](const QHttpServerRequest &r) {
         return pull(bearer(r), QUrlQuery(r.url()).queryItemValue("since").toLongLong());
@@ -116,6 +117,12 @@ QHttpServerResponse Api::login(const QJsonObject &body)
     }
     m_limiter.succeeded(username);
     return issueToken(a.id);
+}
+
+QHttpServerResponse Api::newSession(const QString &token)
+{
+    const QString account = accountFor(token);
+    return account.isEmpty() ? error(Status::Unauthorized, "sign in again") : issueToken(account);
 }
 
 QHttpServerResponse Api::logout(const QString &token)

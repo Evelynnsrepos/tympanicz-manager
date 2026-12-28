@@ -1,5 +1,5 @@
-// AccountSettings: Settings › Account & data: the local Tympanicz profile (name, id), the sync
-// server, and the GDPR tools: export my data, delete all my data (with a confirm).
+// AccountSettings: Settings › Account & data: the local Tympanicz profile (name, id), setting up another
+// device, the sync server, and the GDPR tools: export my data, delete all my data (with a confirm).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -24,6 +24,13 @@ ColumnLayout {
         TButton { text: qsTr("Delete all my data…"); onClicked: deleteDialog.open() }
     }
     Text { visible: Profile.status.length > 0; text: Profile.status; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
+
+    Heading { level: 2; text: qsTr("Your other devices"); Layout.topMargin: Theme.spacing * 2 }
+    Text {
+        text: qsTr("Set up your phone from your computer, or the other way round: all server logins and settings at once, with a QR code.")
+        color: Theme.textMuted; wrapMode: Text.Wrap; Layout.fillWidth: true
+    }
+    TButton { text: qsTr("Set up with a code"); primary: true; onClicked: Nav.setUp() }
 
     Heading { level: 2; text: qsTr("Sync server"); Layout.topMargin: Theme.spacing * 2 }
     SyncSettings { Layout.fillWidth: true }

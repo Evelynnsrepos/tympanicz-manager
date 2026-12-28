@@ -54,6 +54,9 @@ Item {
                     visible: page.step === 0
                     spacing: Theme.spacing * 1.5
                     Layout.fillWidth: true
+                    Note { text: qsTr("Is Tympanicz set up on another device already? Bring everything over with one code.") }
+                    TButton { Layout.fillWidth: true; text: qsTr("Set up with a code"); onClicked: Nav.setUp() }
+                    Heading { level: 3; text: qsTr("Or start here") }
                     Note { text: qsTr("Your account lives on this device. No email, nothing is sent to the Tympanicz project. You can link it to a sync server you run yourself, now or later.") }
                     TField { id: nameField; Layout.fillWidth: true; placeholderText: qsTr("Your name"); text: Profile.name; inputMethodHints: Qt.ImhNone }
                     TCheckBox { id: useSync; text: qsTr("I have my own Tympanicz sync server") }
@@ -73,9 +76,9 @@ Item {
                     spacing: Theme.spacing * 1.5
                     Layout.fillWidth: true
                     Note { text: qsTr("Sign in to your Audiobookshelf server for audiobooks, podcasts and ebooks. At home you can type just the address and port, like 192.168.1.5:13378.") }
-                    TField { id: absUrl; Layout.fillWidth: true; placeholderText: "https://abs.example.com"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
-                    TField { id: absUser; Layout.fillWidth: true; placeholderText: qsTr("Username") }
-                    TField { id: absPass; Layout.fillWidth: true; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: absGo.clicked() }
+                    TField { id: absUrl; pasteButton: true; Layout.fillWidth: true; placeholderText: "https://abs.example.com"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
+                    TField { id: absUser; pasteButton: true; Layout.fillWidth: true; placeholderText: qsTr("Username") }
+                    TField { id: absPass; pasteButton: true; Layout.fillWidth: true; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: absGo.clicked() }
                     Error { text: Abs.error }
                     Note { visible: Abs.loggedIn; text: qsTr("Signed in as %1").arg(Abs.username) }
                     TButton {
@@ -101,9 +104,9 @@ Item {
                     Layout.fillWidth: true
                     Note { text: qsTr("Your Navidrome (or other Subsonic) server plays your music. Usually http://<server>:4533.") }
                     Note { visible: Navidrome.signedIn; text: qsTr("Connected as %1 @ %2").arg(Navidrome.username).arg(Navidrome.serverUrl) }
-                    TField { id: ndUrl; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: "192.168.178.60:4533"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
-                    TField { id: ndUser; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: qsTr("Username") }
-                    TField { id: ndPass; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: ndGo.clicked() }
+                    TField { id: ndUrl; pasteButton: true; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: "192.168.178.60:4533"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
+                    TField { id: ndUser; pasteButton: true; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: qsTr("Username") }
+                    TField { id: ndPass; pasteButton: true; visible: !Navidrome.signedIn; Layout.fillWidth: true; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: ndGo.clicked() }
                     Error { visible: !Navidrome.signedIn && text.length > 0; text: Navidrome.error }
                     TButton {
                         id: ndGo
@@ -117,8 +120,8 @@ Item {
 
                     Note { text: qsTr("Optional: the Get music service (tympanicz-fetch), usually http://<server>:8765, with the FETCH_TOKEN from its .env file.") }
                     Note { visible: Fetch.configured; text: qsTr("Get music: %1").arg(Fetch.serverUrl) }
-                    TField { id: fUrl; Layout.fillWidth: true; text: Fetch.serverUrl; placeholderText: "192.168.178.60:8765"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
-                    TField { id: fToken; Layout.fillWidth: true; placeholderText: qsTr("FETCH_TOKEN"); echoMode: TextInput.Password }
+                    TField { id: fUrl; pasteButton: true; Layout.fillWidth: true; text: Fetch.serverUrl; placeholderText: "192.168.178.60:8765"; inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText }
+                    TField { id: fToken; pasteButton: true; Layout.fillWidth: true; placeholderText: qsTr("FETCH_TOKEN"); echoMode: TextInput.Password }
 
                     RowLayout {
                         Layout.fillWidth: true

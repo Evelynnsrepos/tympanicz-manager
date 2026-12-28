@@ -30,6 +30,7 @@ keeps its id and data.
 |---|---|
 | `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. |
 | `POST /api/v1/login` | Username + password -> session token (kept in the keychain; the server stores only its SHA-256). |
+| `POST /api/v1/session` | With a valid token: a session of its own for another device of the account (setting it up with a QR code). |
 | `POST /api/v1/logout` | Ends this device's session. |
 | `GET /api/v1/sync?since=<t>` / `PUT /api/v1/sync` | Per-key documents with `updatedAt` (client clock, decides conflicts) and `changed` (server clock, drives `since`). Last write wins. |
 | `POST /api/v1/devices/wait`, `PUT /api/v1/devices/state`, `POST /api/v1/devices/command` | The account's devices show each other what plays and control each other. In memory only. See "Controlling another device" in ARCHITECTURE.md. |

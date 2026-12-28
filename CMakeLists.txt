@@ -10,7 +10,9 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(tympanicz
     src/app/main.cpp
-    src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp
+    src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp src/app/AppSetup.cpp
+    src/transfer/Curve25519.h src/transfer/Curve25519.cpp src/transfer/QrCode.h src/transfer/QrCode.cpp src/transfer/SecretChannel.h src/transfer/SecretChannel.cpp
+    src/transfer/DeviceLink.h src/transfer/DeviceLink.cpp src/transfer/SetupBundle.h src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.h src/transfer/SetupTransfer.cpp
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
@@ -154,6 +156,7 @@ qt_add_qml_module(tympanicz
         qml/pages/settings/Read4USettings.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
+        qml/setup/SetupSheet.qml qml/setup/CodeScanner.qml
         qml/wrapped/WrappedView.qml qml/wrapped/WrappedCard.qml qml/wrapped/WrappedArt.qml
         qml/wrapped/WrappedRanking.qml qml/wrapped/WrappedBars.qml qml/wrapped/WrappedTotals.qml
         qml/pages/ReaderView.qml
@@ -228,6 +231,14 @@ if(ANDROID)
     target_sources(tympanicz PRIVATE src/app/AndroidMedia.h src/app/AndroidMedia.cpp)
     find_package(Qt6 REQUIRED COMPONENTS CorePrivate)   # main.cpp: starting without a window
     target_link_libraries(tympanicz PRIVATE Qt6::CorePrivate)
+    # Android has no OpenSSL that apps may use and Qt doesn't bring one: without this, no https address opens.
+    include(FetchContent)
+    FetchContent_Declare(android_openssl
+        URL https://github.com/KDAB/android_openssl/archive/b71f1470962019bd89534a2919f5925f93bc5779.tar.gz
+        URL_HASH SHA256=6c1dfff0af367bba2f2c2a27f1c2061019537524dc7892ee8efbdc8e1c6224fa)
+    FetchContent_MakeAvailable(android_openssl)
+    include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
+    add_android_openssl_libraries(tympanicz)
 endif()
 # App icon: Windows .rc, macOS .icns, iOS asset catalog (Android picks up packaging/android/res).
 if(WIN32)
@@ -268,6 +279,28 @@ if(NOT ZLIB_FOUND)
     add_library(ZLIB::ZLIB ALIAS zlibstatic)
 endif()
 target_link_libraries(tympanicz PRIVATE ZLIB::ZLIB)
+# Reading QR codes with the camera (src/transfer/QrScanner). Showing them needs nothing.
+option(TYMPANICZ_SCANNER "Scan QR codes with the camera" ${ANDROID})
+if(TYMPANICZ_SCANNER)
+    include(FetchContent)
+    set(ZXING_WRITERS OFF CACHE STRING "" FORCE)
+    set(ZXING_READERS ON CACHE BOOL "" FORCE)
+    set(ZXING_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(ZXING_C_API OFF CACHE BOOL "" FORCE)
+    set(ZXING_BLACKBOX_TESTS OFF CACHE BOOL "" FORCE)
+    set(ZXING_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(zxing
+        URL https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v2.3.0.tar.gz
+        URL_HASH SHA256=64e4139103fdbc57752698ee15b5f0b0f7af9a0331ecbdc492047e0772c417ba)
+    FetchContent_MakeAvailable(zxing)
+    if(NOT MSVC)   # fast enough for a live picture, and without its debug files, also in a debug build
+        target_compile_options(ZXing PRIVATE -O2 -DNDEBUG)
+    endif()
+    target_sources(tympanicz PRIVATE src/transfer/QrScanner.h src/transfer/QrScanner.cpp)
+    target_compile_definitions(tympanicz PRIVATE TYMPANICZ_SCANNER)
+    target_link_libraries(tympanicz PRIVATE ZXing::ZXing)
+endif()
 # Logins live in the OS keychain through QtKeychain: built from source as a static library, or the
 # system's copy for distro packages (they build without network).
 option(TYMPANICZ_SYSTEM_KEYCHAIN "Link the system's QtKeychain instead of downloading it" OFF)
@@ -413,6 +446,21 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
+    # Two devices in one program: the code, the connection and the setup that goes over
+    qt_add_executable(test_transfer tests/test_transfer.cpp tests/FakeServer.h tests/FakeSecrets.h
+        src/transfer/Curve25519.cpp src/transfer/QrCode.cpp src/transfer/SecretChannel.cpp src/transfer/DeviceLink.cpp
+        src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp
+        src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/sources/FetchClient.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp)
+    target_include_directories(test_transfer PRIVATE src)
+    target_link_libraries(test_transfer PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    if(TYMPANICZ_SCANNER)
+        target_sources(test_transfer PRIVATE src/transfer/QrScanner.cpp)
+        target_compile_definitions(test_transfer PRIVATE TYMPANICZ_SCANNER)
+        target_link_libraries(test_transfer PRIVATE Qt6::Multimedia ZXing::ZXing)
+    endif()
+    add_test(NAME test_transfer COMMAND test_transfer)
+    set_tests_properties(test_transfer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Autoplay with the real queue and a fake music server
     qt_add_executable(test_autoplay tests/test_autoplay.cpp src/app/Autoplay.h src/app/Autoplay.cpp src/player/PlaybackQueue.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp tests/FakeServer.h tests/FakeSecrets.h)
