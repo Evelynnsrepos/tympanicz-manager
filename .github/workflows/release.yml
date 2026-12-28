@@ -44,6 +44,7 @@ jobs:
 
   android:
     uses: ./.github/workflows/android.yml
+    secrets: inherit   # the signing key
 
   publish:
     needs: [windows, android]
@@ -73,7 +74,7 @@ jobs:
             **Linux:** apt, dnf, pacman, Nix and Flatpak, see the [install guide](https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md).
             **Windows:** unzip and run `Tympanicz.exe`.
             **macOS:** open the dmg and drag Tympanicz to Applications. If it isn't listed below yet, it follows once GitHub has built it. It isn't notarized yet, so right-click > Open the first time.
-            **Android:** install the APK (debug-signed, allow installs from unknown sources).
+            **Android:** install the APK (allow installs from unknown sources). If Android refuses the update, don't uninstall the app, see [Android](https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md#android).
 
   add-macos:
     needs: [macos, publish]

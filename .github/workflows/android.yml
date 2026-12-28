@@ -1,5 +1,5 @@
 # Builds the Android APK (arm64) and, from main, publishes it to the rolling "nightly" GitHub release.
-# Started by hand it only builds, and with "emulator" ticked it also runs tests/android/run.sh.
+# Started by hand it only builds, and with "emulator" ticked it also runs the tests in tests/android.
 name: Android
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       emulator:
-        description: Test background playback and Android Auto on an emulator
+        description: Test updating, background playback and Android Auto on an emulator
         type: boolean
         default: false
   workflow_call:   # used by release.yml
@@ -52,6 +52,19 @@ jobs:
           apk=$(find build-android -name '*.apk' | head -n 1)
           echo "Found $apk"
           cp "$apk" tympanicz-android-arm64.apk
+      # Android only installs an update with the installed app's key, so never publish an APK without it.
+      - name: Sign with the permanent key (scripts/android/make-key.sh)
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+        run: |
+          if [ -z "$ANDROID_KEY" ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::warning::No ANDROID_KEY secret, this APK can't update an installed app"; exit 0; fi
+            echo "::error::The ANDROID_KEY secret is missing. Run scripts/android/make-key.sh once."; exit 1
+          fi
+          base64 -d <<< "$ANDROID_KEY" > "$RUNNER_TEMP/android.p12"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/android.p12" --ks-type PKCS12 --ks-pass pass:tympanicz tympanicz-android-arm64.apk
+          rm "$RUNNER_TEMP/android.p12"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs tympanicz-android-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
           name: tympanicz-android-arm64
@@ -63,7 +76,7 @@ jobs:
           tag_name: nightly
           name: Nightly build
           prerelease: true
-          body: Latest build from main. Android APK is debug-signed (uninstall before updating if Android refuses).
+          body: Latest build from main. If Android refuses the APK, don't uninstall the app, see [Android](https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md#android).
           files: tympanicz-android-arm64.apk
 
   emulator:
@@ -110,4 +123,4 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: ${{ matrix.target }}
-          script: tests/android/run.sh test.apk
+          script: tests/android/update.sh test.apk && tests/android/run.sh test.apk

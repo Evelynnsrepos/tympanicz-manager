@@ -14,6 +14,7 @@ The packages are for 64-bit Intel/AMD; the Nix flake also builds on ARM.
 | Any other Linux, including Ubuntu 24.04 and Mint 22 (their Qt is too old for the apt package) | [Flatpak](#flatpak) |
 | macOS (Apple silicon) | [Homebrew](#homebrew) |
 | Windows | [Scoop](#scoop) |
+| Android | [the APK](#android) |
 
 Every box with a command holds exactly one. Copy the whole box, paste it into a terminal (Ctrl+Shift+V on Linux,
 Cmd+V on macOS), press Enter and wait until it is done before you go on to the next one. Commands that
@@ -205,6 +206,45 @@ To take the permission back:
 ```sh
 flatpak override --user --no-talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz
 ```
+
+## Android
+
+Open the [latest release](https://github.com/Evelynnsrepos/tympanicz-manager/releases/latest) on your phone, tap
+`tympanicz-android-arm64.apk` and open the downloaded file. Allow installs from your browser if Android asks. To update,
+do the same with the newer release: your logins and downloads stay.
+
+### If Android refuses the update
+
+Versions up to 0.9.1 were each signed with a different key, and Android only accepts an update with the same key. Newer
+versions all share one key, so this happens once. **Don't uninstall the app**, that deletes its logins and downloads.
+Move it over with a computer (Linux or macOS) instead:
+
+1. On the phone, open **Settings > About phone** and tap **Build number** seven times. Then search the settings for
+   **USB debugging** and turn it on.
+2. Connect the phone to the computer with a USB cable, and allow the computer when the phone asks.
+3. Install `adb` on the computer. It is in the package `adb` (Debian, Ubuntu), `android-tools` (Fedora, Arch, Nix) or
+   `android-platform-tools` (Homebrew).
+4. Download the new app to the computer:
+
+   ```sh
+   curl -fLO https://github.com/Evelynnsrepos/tympanicz-manager/releases/latest/download/tympanicz-android-arm64.apk
+   ```
+
+5. Download the script that moves it over:
+
+   ```sh
+   curl -fLO https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/scripts/android/update.sh
+   ```
+
+6. Run it. It copies the app's data to the computer, replaces the app and puts the data back. The computer needs as
+   much free space as your downloads take up:
+
+   ```sh
+   bash update.sh tympanicz-android-arm64.apk
+   ```
+
+7. Open Tympanicz and check that everything is there. Then delete the `tympanicz-phone-….tar` file, because it holds
+   your logins, and turn USB debugging off again.
 
 ## Android Auto
 

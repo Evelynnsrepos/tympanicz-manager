@@ -111,6 +111,10 @@ New syncable settings go into the allow-list in `src/account/LocalDocs.cpp`.
 Android: background playback and Android Auto can only be tested on Android. Start the Android workflow by hand with
 "emulator" ticked, or run `tests/android/run.sh APK` with an emulator or spare phone connected (it replaces the app's data).
 
+Android updates: CI signs every published APK with the permanent key in the `ANDROID_KEY` secret (made once by
+`scripts/android/make-key.sh`; the owner keeps a copy). Never replace it: Android would refuse every update after that.
+Keep the builds debuggable until nobody has a version from before the key: `scripts/android/update.sh` needs it.
+
 ## Releasing
 
 Bump `project(tympanicz VERSION x.y.z)` in CMakeLists.txt and `version` in `Casks/tympanicz.rb` and
