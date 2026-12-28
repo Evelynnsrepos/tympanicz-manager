@@ -59,7 +59,7 @@ silenced() { grep -iE "AudioHardening.*$app"; }   # Android 17 mutes what it thi
 echo "== Like Android Auto, with the app closed"
 adb shell am instrument -w "$app.probe/.Probe" | tee "$work/probe.log"
 grep -q "PROBE ok: all" "$work/probe.log" || fail "Android Auto test"
-adb logcat -d | sed '/ Probe *: finished/q' | silenced && fail "Android silenced it"
+adb logcat -d | sed '/ Probe *: finished/,$d' | silenced && fail "Android silenced it"
 
 echo "== With the window, then with the screen off"
 adb shell am force-stop "$app"
