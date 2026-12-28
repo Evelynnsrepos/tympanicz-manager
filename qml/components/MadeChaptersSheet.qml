@@ -88,9 +88,10 @@ TaskSheet {
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSize * 0.85
                         text: row.chapter.state === "made" ? App.formatTime(row.chapter.seconds)
-                            : [row.chapter.state === "making" ? qsTr("Making…") : row.chapter.state === "waiting" ? qsTr("Waiting") : "",
+                            : [row.chapter.state === "making" ? qsTr("Making, %1%").arg(Math.floor(AudiobookMaker.chapterProgress * 100)) : row.chapter.state === "waiting" ? qsTr("Waiting") : "",
                                qsTr("about %1").arg(App.formatTime(row.chapter.seconds))].filter(t => t).join(" · ")
                     }
+                    TProgress { Layout.fillWidth: true; Layout.topMargin: 2; visible: row.chapter.state === "making"; value: AudiobookMaker.chapterProgress }
                 }
                 Icon { visible: row.chapter.state === "made"; Layout.rightMargin: Theme.spacing; name: "check"; color: Theme.accent }
                 IconButton {

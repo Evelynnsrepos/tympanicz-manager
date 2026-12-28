@@ -1,6 +1,6 @@
 // Tests for AudiobookMaker with a stand-in r4u: a book that is made again survives being stopped and goes on where it
 // was, presets reach r4u, a failed chapter says why. And for MakeWorker: a pause that was set in Read4U reaches the device that asked, its Resume lifts it, and
-// presets from there are checked.
+// presets from there are checked. Also the book folder, progress inside a chapter, and chapters going to Audiobookshelf.
 #include "FakeSecrets.h"
 #include "FakeServer.h"
 #include "abs/AbsClient.h"
@@ -9,6 +9,7 @@
 #include "core/Device.h"
 #include "downloads/DownloadManager.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/BookFolder.h"
 #include "ebook/EbookReader.h"
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
@@ -23,20 +24,23 @@
 #include <QtTest>
 
 // 22050 Hz, one second for each line. It hangs at a line with the word that is in the file "hang", waits while there is a
-// file "paused" next to it, and writes down what it was called with and what it read.
+// file "paused" next to it, says when each line starts if there is a file "timed", and writes down what it was called with and what it read.
 const char kR4u[] = R"sh(#!/bin/sh
 d="$(dirname "$0")"
 [ "$1" = info ] || echo "$*" >> "$d/args"
 case "$1" in
 info) printf '{"version":"0.3.0","engines":[],"voices":[{"label":"mine","engine":"kokoro","preset":""},{"label":"slow","engine":"voxcpm","preset":""}],"builtin":["kokoro:a"],"presets":{"en":["kokoro:a"],"de":["pocket:b"]},"gpu_limit":100,"book_presets":[{"name":"fast","quality":"fast","voices":{"en":"mine","de":"slow"},"own":false},{"name":"heavy","quality":"best","voices":{"en":"slow","de":"slow"},"own":true}],"books_paused":%s,"profiles":{"en":{"studio":"mine"},"de":{"studio":"slow"}}}' "$([ -f "$d/paused" ] && echo true || echo false)"; exit;;
 books) rm "$d/paused"; exit;;
+extract) printf '{"title":"The Tale","lang":"en","chapters":[{"title":"One","sentences":["This is One."]},{"title":"Two","sentences":["This is Two."]}]}'; exit;;
 synth) ;;
 *) exit;;
 esac
 [ -f "$d/broken" ] && { cat "$d/broken" >&2; exit 1; }
 while [ -f "$d/paused" ]; do sleep 0.1; done
 printf 'RIFF....WAVEfmt \020\000\000\000\001\000\001\000\042\126\000\000\104\254\000\000\002\000\020\000data....'
+at=0
 while read -r line; do
+    [ -f "$d/timed" ] && printf '{"at":%s,"text":"%s"}\n' "$at" "$line" >&2; at=$((at+1))
     echo "$line" >> "$d/heard"
     [ -f "$d/hang" ] && case "$line" in *"$(cat "$d/hang")"*) exec sleep 60;; esac
     head -c 44100 /dev/zero
@@ -93,7 +97,7 @@ private slots:
     {
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).removeRecursively();
         QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
-        for (const char *f : {"args", "heard", "hang", "paused", "broken"})
+        for (const char *f : {"args", "heard", "hang", "paused", "broken", "timed"})
             QFile::remove(path(f));
         QSettings s;
         s.clear();
@@ -187,6 +191,90 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!a.maker.busy(), 20000);
         QCOMPARE(a.maker.chapters(id).value(1).toMap().value("state").toString(), QString("made"));
         QCOMPARE(a.maker.chapters(id).value(0).toMap().value("state").toString(), QString());
+    }
+
+    void fromTheBookFolder()
+    {
+        QVERIFY(QDir(m_dir.path()).mkpath("books/Author"));
+        put("books/Author/Tale.epub", "PK\3\4 not a real one");
+        put("books/Notes.txt", "Hello there.");
+        put("books/cover.jpg", "x");
+        App a;
+        {
+            BookFolder folder(&a.downloads);
+            QVERIFY(folder.books().isEmpty());
+            folder.choose(QUrl::fromLocalFile(path("books")));
+        }
+        BookFolder folder(&a.downloads);                                       // after a restart
+        QCOMPARE(folder.books().size(), 2);
+        const QVariantMap tale = folder.books().value(1).toMap();
+        QCOMPARE(tale.value("title").toString(), QString("Tale"));
+        QCOMPARE(tale.value("format").toString(), QString("epub"));
+        a.maker.makeFromFile(QUrl(tale.value("file").toString()), true);
+        QTRY_COMPARE(folder.books().size(), 1);                                // it is under the made ones now
+        QCOMPARE(a.downloads.downloads().value(0).toMap().value("title").toString(), QString("The Tale"));
+        put("books/New.pdf", "%PDF-");
+        QTRY_COMPARE(folder.books().size(), 2);
+        a.downloads.remove(a.downloads.downloads().value(0).toMap().value("itemId").toString(), {});
+        QTRY_COMPARE(folder.books().size(), 3);
+    }
+
+    void progressInsideAChapter()
+    {
+        put("timed", "");
+        put("hang", "seven");
+        QByteArray text = "Chapter One\n\n";
+        for (const char *n : {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"})
+            text += QByteArray("Here comes sentence number ") + n + ". ";
+        put("Tale.txt", text);
+        App a;
+        a.maker.makeFromFile(QUrl::fromLocalFile(path("Tale.txt")));
+        QTRY_VERIFY_WITH_TIMEOUT(a.maker.chapterProgress() > 0.4 && a.maker.chapterProgress() < 0.7, 10000);
+        QCOMPARE(a.maker.progress(), a.maker.chapterProgress());               // the only chapter
+        a.maker.cancel();
+        QCOMPARE(a.maker.progress(), 0.0);
+    }
+
+    void chaptersGoToTheServer()
+    {
+        const auto before = m_server.answer;
+        const auto back = qScopeGuard([&] { m_server.answer = before; });
+        m_server.answer = [before](const FakeServer::Request &r) -> FakeServer::Reply {
+            if (r.path == "/api/libraries")
+                return {200, "{\"libraries\":[{\"id\":\"e\",\"name\":\"Ebooks\",\"mediaType\":\"book\"},{\"id\":\"a\",\"name\":\"Audiobooks\",\"mediaType\":\"book\"}]}"};
+            if (r.path == "/api/me")
+                return {200, "{\"type\":\"admin\",\"permissions\":{\"upload\":true}}"};
+            return before(r);
+        };
+        QSettings s;
+        s.setValue("abs/server", m_server.url());
+        s.setValue("abs/username", "eve");
+        SecretStore::write("abs:" + m_server.url() + "|eve", "t");
+        App a;
+        ShelfUploader shelf(&a.abs, &a.downloads);
+        a.abs.restoreSession();
+        QTRY_COMPARE(shelf.library(), QString("a"));                           // not the ebooks, though they come first
+        MadeBook::Text text;
+        text.engine = "read4u";
+        text.add("One", {"This is One."});
+        text.add("Two", {"This is Two."});
+        const MadeBook book(a.downloads.rootPath() + "/tts_e");
+        QVERIFY(book.create({{"itemId", "tts_e"}, {"title", "Tale"}, {"firstPart", 1},
+                             {"shelf", QVariantMap{{"server", m_server.url()}, {"library", "a"}, {"title", "Tale"}, {"serverId", "li"}}}}, text));
+        QFile file(a.downloads.rootPath() + "/tts_e/1.m4a");
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("x") == 1);
+        file.close();
+        QVERIFY(book.addChapter(0, "1.m4a", 1));
+        a.downloads.scan();
+        QSignalSpy grown(&shelf, &ShelfUploader::grown);
+        m_server.log.clear();
+        shelf.sync("tts_e");
+        QTRY_COMPARE(grown.size(), 1);
+        QVERIFY(m_server.log.contains("POST /api/upload"));
+        QVERIFY(m_server.log.indexOf("POST /api/items/li/scan") > m_server.log.indexOf("POST /api/upload"));
+        shelf.sync("tts_e");                                                   // nothing new
+        QTest::qWait(200);
+        QCOMPARE(grown.size(), 1);
     }
 
     void forAnotherDevice()

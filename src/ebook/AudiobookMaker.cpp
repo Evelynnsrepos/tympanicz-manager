@@ -34,6 +34,17 @@ AudiobookMaker::AudiobookMaker(AbsClient *abs, EbookReader *reader, DownloadMana
     m_engine = s.value("audiobookMaker/engine", r4u->installed() ? "read4u" : "system").toString();
     m_piperPath = s.value("audiobookMaker/piperPath", "piper").toString();
     m_piperModel = s.value("audiobookMaker/piperModel").toString();
+    connect(this, &AudiobookMaker::stateChanged, this, &AudiobookMaker::progressed);
+    m_pulse.setInterval(1000);
+    connect(&m_pulse, &QTimer::timeout, this, [this] {
+        const double now = m_voice->progress();
+        if (!m_busy || m_chapter < 0)
+            m_pulse.stop();
+        else if (now > m_spoken) {
+            m_spoken = now;
+            emit progressed();
+        }
+    });
     connect(m_voice, &ChapterVoice::failed, this, &AudiobookMaker::fail);
     connect(m_voice, &ChapterVoice::done, this, &AudiobookMaker::chapterSpoken);
     connect(m_voice, &ChapterVoice::saving, this, [this] {
@@ -153,18 +164,19 @@ void AudiobookMaker::makeFromFile(const QUrl &url, bool choose)
     const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();   // content:// on Android
     QFile f(path);
     const bool open = f.open(QIODevice::ReadOnly);
-    const bool pdf = open && f.peek(5) == "%PDF-";
+    const bool packed = open && (f.peek(5) == "%PDF-" || f.peek(4) == "PK\3\4");   // PDF, or a zip: EPUB, Word
     QCryptographicHash hash(QCryptographicHash::Sha1);
     if (!open || !hash.addData(&f)) {
         setStatus(tr("Could not open %1").arg(path));
         return;
     }
-    if (!pdf && !engineReady(m_engine))
+    if (!packed && !engineReady(m_engine))
         return;
     // By content: the same book made again (another voice) replaces the old one and keeps your place.
     prepare("file_" + QString::fromLatin1(hash.result().toHex().left(16)), QFileInfo(path).completeBaseName());
     m_choose = choose;
-    if (pdf) {
+    m_source = path;
+    if (packed) {
         extract(path);
         return;
     }
@@ -184,6 +196,7 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     m_id = "tts_" + itemId;
     m_title = title;
     m_author.clear();
+    m_source.clear();
     m_cover.clear();
     m_text = {};
     m_chapter = -1;
@@ -191,10 +204,10 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     m_choose = false;
 }
 
-void AudiobookMaker::extract(const QString &pdf)
+void AudiobookMaker::extract(const QString &file)
 {
     if (m_with != "read4u") {
-        fail(tr("Only Read4U can read a PDF's chapters. Choose Read4U above."));
+        fail(tr("Only Read4U can read the chapters of this kind of file. Choose Read4U above."));
         return;
     }
     setStatus(tr("Finding the chapters of \"%1\"… The first time, Read4U also downloads its parts, which takes a few minutes.").arg(m_title));
@@ -207,7 +220,7 @@ void AudiobookMaker::extract(const QString &pdf)
         if (e == QProcess::FailedToStart)
             fail(tr("Could not start %1. Install it and set its path.").arg(m_r4u->path()));
     });
-    m_r4u->prepare(m_proc, {"extract", pdf, "--cover"});   // a Read4U that doesn't know --cover ignores it
+    m_r4u->prepare(m_proc, {"extract", file, "--cover"});   // a Read4U that doesn't know --cover ignores it
     connect(m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;
@@ -276,6 +289,7 @@ void AudiobookMaker::start()
     const QVariantMap old = before.meta();
     const bool again = !old.value("tracks").toList().isEmpty();
     if (m_choose && again && old.contains("chapterCount")) {   // it is there already: go on with that one
+        before.patch({{"source", m_source}});
         m_busy = false;
         setStatus({});
         emit chaptersReady(m_id);
@@ -283,7 +297,7 @@ void AudiobookMaker::start()
         return;
     }
     const int first = MadeBook::firstPart(m_text, m_title);
-    QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}};
+    QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}, {"source", m_source}};
     if (again) {
         // Made again: the old one stays until the new one reaches the listener's place.
         m_swapAt = first;
@@ -346,6 +360,8 @@ void AudiobookMaker::speakChapter()
     }
     m_clock.start();
     m_quiet.start();
+    m_spoken = 0;
+    m_pulse.start();
     saySpeaking();
     // shortcut: without a voice of its own, a book's later chapters use the Piper model or Read4U voice chosen then.
     m_voice->speak({m_text.engine, m_piperPath, m_piperModel, m_text.lang, title,

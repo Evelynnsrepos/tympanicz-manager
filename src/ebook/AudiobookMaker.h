@@ -30,7 +30,8 @@ class AudiobookMaker : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
-    Q_PROPERTY(double progress READ progress NOTIFY stateChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY progressed)               // of everything asked for, for this book
+    Q_PROPERTY(double chapterProgress READ chapterProgress NOTIFY progressed) // of the chapter being spoken
     Q_PROPERTY(QString status READ status NOTIFY stateChanged)
     Q_PROPERTY(QString current READ current NOTIFY stateChanged)   // id of the book being made
     Q_PROPERTY(int making READ making NOTIFY stateChanged)         // the chapter being added to it, -1 = none yet
@@ -54,7 +55,7 @@ public:
     Q_INVOKABLE void make(bool choose = false);
     // A PDF on the server, without opening it: downloads it and lets Read4U find the chapters.
     Q_INVOKABLE void makeFromItem(const QString &itemId, const QString &title, const QString &format, bool choose = false);
-    // A PDF (chapters through Read4U) or text file (TextBook, any voice) on this device.
+    // A PDF, EPUB or Word file (chapters through Read4U) or text file (TextBook, any voice) on this device.
     Q_INVOKABLE void makeFromFile(const QUrl &file, bool choose = false);
     // For another device: always with Read4U, whatever voice is chosen here.
     void makeForOther(const QString &itemId, const QString &title, const QString &format, const QString &voice);
@@ -100,6 +101,7 @@ public:
 
     bool busy() const { return m_busy; }
     double progress() const;
+    double chapterProgress() const { return m_busy && m_chapter >= 0 ? m_spoken : 0; }
     bool keeps() const { return m_busy && m_chapter >= 0; }
     bool waits() const;
     int making() const { return m_busy && continuing() ? m_chapter : -1; }
@@ -119,6 +121,7 @@ public:
 
 signals:
     void stateChanged();
+    void progressed();                   // with every stateChanged, and once a second while speaking
     void settingsChanged();
     // A chapter or a cover was added. replaced: the whole book is new (made again).
     void bookChanged(const QString &itemId, bool replaced);
@@ -132,7 +135,7 @@ signals:
 private:
     bool engineReady(const QString &engine);
     void prepare(const QString &itemId, const QString &title);   // sets m_with too; busy from here on; start() once the text is in
-    void extract(const QString &pdf);
+    void extract(const QString &file);
     void extracted(const QJsonObject &book);
     void fetchDetails(const QString &itemId);   // cover and author of a library ebook
     void start();
@@ -167,6 +170,7 @@ private:
     QString m_id, m_title, m_author;     // the book being made
     QByteArray m_cover;                  // found for a book that is not saved yet
     MadeBook::Text m_text;
+    QString m_source;                    // the file on this device it is made from
     QString m_file;                      // of the chapter being made
     int m_chapter = -1;                  // -1 = the text is not there yet
     int m_made = 0;                      // chapters since this book's turn began
@@ -178,6 +182,8 @@ private:
     QSet<QString> m_heldOff;             // cancelled or failed: not made on its own again until asked
     QVariantMap m_problems;
     QElapsedTimer m_clock;
+    double m_spoken = 0;                 // 0..1 of the chapter
+    QTimer m_pulse;                      // looks how far the voice is
     QTimer m_quiet;                      // runs out when Read4U says nothing for a while: is it paused?
     bool m_busy = false;
 };

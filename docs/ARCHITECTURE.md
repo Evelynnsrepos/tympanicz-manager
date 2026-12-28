@@ -319,6 +319,13 @@ an item of the folder, that item and the local book are the same thing: `Downloa
 translate, the local files play, and the place is kept under the server's id. `AppContext::wireMadeBooks` connects
 all of this.
 
+When more of a book is on the server, an admin's `ShelfUploader` has the server read it at once (it waits
+ten seconds by itself), then `linked` or `grown` makes `OtherDevices::tellBooks` publish a new `books` time with this
+device's state. Devices whose app is on screen hear `booksChanged` and load their library again.
+
+`BookFolder` lists the books in a folder the user chose, without those that have been made (`source` in `meta.json`).
+`ChapterVoice::progress` follows the times Read4U writes for each sentence; `AudiobookMaker` looks once a second.
+
 Until a voice is chosen, it is Read4U where that is installed (`Read4USetup::installed`), else the system's.
 Having a book made on another device (the phone asks, the PC or the server makes it): [REMOTE-MAKING.md](REMOTE-MAKING.md).
 

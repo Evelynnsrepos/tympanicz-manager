@@ -152,7 +152,7 @@ QtObject {
     property QtObject m_ReadAloud: QtObject { property bool available: true; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
-        property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
+        property real progress: 0.4; property real chapterProgress: 0.62; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
         property string current: ""; property int making: -1; property bool keeps: true; property var problems: ({ "tts_file_1": "Read4U stopped: torch.OutOfMemoryError: the graphics card has no memory left for this voice" }); property bool waits: true; property string bookVoice: ""; function dropRemake() {} property var queue: ({}); signal said(string text); signal chaptersReady(string itemId)
         function chapters() { return Array.from({ length: 48 }, (_, i) => ({ title: i % 3 ? "The Keeper's Seventh Daughter Climbs the Unreasonably Tall Lighthouse Once More" : "Fog", state: ["made", "made", "made", "", "", "made", "made", "making", "waiting"][i] || "", seconds: 1100 + i * 37 })) }
         function makeChapter() {} function makeFrom() {} function dontMake() {} function pause() {} function goOn() {} function usesRead4U() { return true } function setVoice() {}
@@ -167,6 +167,9 @@ QtObject {
         function request() {} function requestFile() {} function stop() {} function useServer() {} function waitForComputer() {} function makeAll() {} function pause() {} function resume() {} function setJobVoice() {} function changePreset() {}
         property var bookVoices: m.m_Read4U.bookVoices
         property var voices: ["quick", "my-own-cloned-voice-with-quite-a-long-name"]; property string voice: "" }
+    property QtObject m_BookFolder: QtObject { property string folder: "/home/evelyn/Documents/Books and other extraordinarily long folder names/To listen"
+        property var books: [{ file: "file:///a.epub", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", format: "epub" }, { file: "file:///b.pdf", title: "Fog", format: "pdf" }]
+        function choose() {} function look() {} }
     property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
         property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Kids" }]
         property string status: "Your Audiobookshelf account may not upload, so these books stay on this device. The server's admin can allow it under Users." }

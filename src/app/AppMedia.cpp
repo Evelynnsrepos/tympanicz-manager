@@ -221,7 +221,9 @@ void AppContext::wireMadeBooks()
     connect(m_shelf, &ShelfUploader::linked, this, [this](const QString &id, const QString &serverId) {
         m_sync->rename(id, serverId);
         m_library->reload();
+        m_others->tellBooks();
     });
+    connect(m_shelf, &ShelfUploader::grown, this, [this] { m_others->tellBooks(); });
 }
 
 // A chapter was made into a gap: the listener's place, trims and bookmarks behind it move along.
@@ -355,6 +357,7 @@ void AppContext::wireOtherDevices()
     m_actions->setOtherDevices(m_others);
     connect(m_others, &OtherDevices::playAsked, this, &AppContext::playItem);
     connect(m_others, &OtherDevices::jumpAsked, this, [this](int position) { playQueuePosition(position); });
+    connect(m_others, &OtherDevices::booksChanged, m_library, &LibraryModel::reload);   // the computer made a chapter
     connect(m_others, &OtherDevices::takeAsked, m_handoff, &Handoff::takeOver);
 }
 

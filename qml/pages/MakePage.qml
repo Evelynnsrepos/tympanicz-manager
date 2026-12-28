@@ -1,4 +1,5 @@
-// MakePage: make an audiobook. Choose a PDF or text file on this device (AudiobookDialog asks for the voice),
+// MakePage: make an audiobook. Choose a PDF, EPUB, Word or text file on this device, or a folder whose books are then
+// listed here (BookFolder; not on phones). AudiobookDialog asks for the voice. Also
 // follow the one being made here and those that another device makes, play the ones made before, give them a cover, choose which of
 // their chapters are made, stop and go on, and choose whether they go on Audiobookshelf. (They are also in Downloads.)
 import QtQuick
@@ -13,6 +14,11 @@ PageScaffold {
     subtitle: qsTr("Make an audiobook")
     readonly property var made: Downloads.downloads.filter(d => d.itemId.startsWith("tts_"))   // AudiobookMaker's ids
 
+    readonly property var found: Ui.phone ? [] : BookFolder.books
+    function begin(file, title) {
+        audiobookDialog.book = { file: file, title: title }
+        audiobookDialog.open()
+    }
     flickable: books
 
     ListView {
@@ -20,23 +26,73 @@ PageScaffold {
         anchors.fill: parent
         clip: true
         spacing: Theme.spacing
-        model: page.made
-        delegate: MadeBookRow {
-            compact: page.compact
-            onChaptersRequested: itemId => chaptersSheet.show(itemId)
-            onCoverFileRequested: itemId => { coverDialog.itemId = itemId; coverDialog.open() }
+        model: page.made.concat(page.found)
+        delegate: Loader {
+            required property var modelData
+            required property int index
+            width: ListView.view.width
+            sourceComponent: modelData.file ? foundRow : madeRow
+        }
+        Component {
+            id: madeRow
+            MadeBookRow {
+                modelData: parent.modelData
+                compact: page.compact
+                onChaptersRequested: itemId => chaptersSheet.show(itemId)
+                onCoverFileRequested: itemId => { coverDialog.itemId = itemId; coverDialog.open() }
+            }
+        }
+        Component {
+            id: foundRow
+            ColumnLayout {
+                id: found
+                readonly property var book: parent.modelData
+                readonly property bool first: parent.index === page.made.length
+                spacing: Theme.spacing
+                Heading { Layout.fillWidth: true; Layout.topMargin: Theme.spacing; level: 3; visible: found.first; text: qsTr("In your book folder") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing
+                    Text { Layout.fillWidth: true; text: found.book.title; color: Theme.text; elide: Text.ElideRight }
+                    Text { text: found.book.format.toUpperCase(); color: Theme.textMuted }
+                    TButton {
+                        text: qsTr("Make audiobook…")
+                        Accessible.name: text + " " + found.book.title
+                        onClicked: page.begin(found.book.file, found.book.title)
+                    }
+                }
+            }
         }
         // Part of the list, so it scrolls away on small screens.
         header: ColumnLayout {
             width: ListView.view.width
             spacing: Theme.spacing
 
-            TButton {
-                primary: true
-                iconName: "plus"
-                enabled: !AudiobookMaker.busy
-                text: qsTr("Choose a PDF or text file…")
-                onClicked: fileDialog.open()
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.spacing
+                TButton {
+                    primary: true
+                    iconName: "plus"
+                    enabled: !AudiobookMaker.busy
+                    text: qsTr("Choose a book file…")
+                    onClicked: fileDialog.open()
+                }
+                TButton {
+                    visible: !Ui.phone
+                    iconName: "folder"
+                    text: BookFolder.folder ? qsTr("Change the book folder…") : qsTr("Choose a book folder…")
+                    onClicked: folderDialog.open()
+                }
+                TButton { visible: !Ui.phone && BookFolder.folder.length > 0; text: qsTr("Forget the folder"); onClicked: BookFolder.choose("") }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: !Ui.phone
+                wrapMode: Text.Wrap
+                color: Theme.textMuted
+                text: BookFolder.folder ? qsTr("Books in %1 without an audiobook: %2. New files show up by themselves.").arg(BookFolder.folder).arg(page.found.length)
+                                        : qsTr("Every PDF, EPUB, Word and text file in your book folder shows up here, ready to be made into an audiobook.")
             }
             Text {
                 Layout.fillWidth: true
@@ -89,13 +145,17 @@ PageScaffold {
 
     FileDialog {
         id: fileDialog
-        title: qsTr("Choose a PDF or text file")
-        nameFilters: [qsTr("Books (*.pdf *.txt)")]
+        title: qsTr("Choose a book file")
+        nameFilters: [qsTr("Books (*.pdf *.epub *.docx *.txt)")]
         onAccepted: {
             const file = selectedFile.toString()
-            audiobookDialog.book = { file: file, title: decodeURIComponent(file.split("/").pop()) }
-            audiobookDialog.open()
+            page.begin(file, decodeURIComponent(file.split("/").pop()))
         }
+    }
+    FolderDialog {
+        id: folderDialog
+        title: qsTr("Choose a book folder")
+        onAccepted: BookFolder.choose(selectedFolder)
     }
     FileDialog {
         id: coverDialog

@@ -84,6 +84,33 @@ void ChapterVoice::keepPart()
     part.save(m_job.part, partText());
 }
 
+double ChapterVoice::progress() const
+{
+    if (!speaking())
+        return m_busy ? 1 : 0;
+    qsizetype all = 0, spoken = 0;
+    int sentence = m_job.engine == "system" ? m_sentence : m_before.next;
+    double seconds = 0;
+    if (m_job.engine != "system" && m_proc) {
+        const bool header = m_pcm.startsWith("RIFF") && m_pcm.size() >= 44;
+        const int rate = header ? int(qFromLittleEndian<quint32>(m_pcm.constData() + 24)) : m_format.sampleRate();
+        seconds = rate > 0 ? m_pcm.size() / 2.0 / rate : 0;
+        m_proc->setReadChannel(QProcess::StandardError);
+        const QList<SpokenText::Line> lines = SpokenText::fromRead4U(m_proc->peek(m_proc->bytesAvailable()));
+        m_proc->setReadChannel(QProcess::StandardOutput);
+        if (!lines.isEmpty()) {
+            sentence += ChapterPart::reached(m_job.sentences.mid(m_before.next), lines, seconds).first;
+            seconds = 0;
+        }
+    }
+    for (int i = 0; i < m_job.sentences.size(); ++i) {
+        all += m_job.sentences[i].size();
+        spoken += i < sentence ? m_job.sentences[i].size() : 0;
+    }
+    // Piper and older Read4Us don't say where they are: about 15 characters a second, a calm narrator.
+    return all > 0 ? qMin(0.99, (spoken + seconds * 15) / all) : 0;
+}
+
 void ChapterVoice::stop(bool keep)
 {
     if (!m_busy)

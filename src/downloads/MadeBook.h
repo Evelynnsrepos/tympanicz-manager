@@ -6,7 +6,8 @@
 // before nextChapter that are not made), wanted (asked for, not made yet), voice
 // (one of Read4U's or "preset:<name>", for those not made yet; empty = its audiobook voice), remake (> 0: a new version is
 // begun in .making-<id> and replaces this one with that many chapters), firstPart (made before the book is ready),
-// share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter) and shelf
+// share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter), source (the file on
+// this device it was made from) and shelf
 // (ShelfUploader).
 #pragma once
 

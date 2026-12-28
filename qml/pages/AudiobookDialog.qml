@@ -1,4 +1,4 @@
-// AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDFs via
+// AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDF, EPUB and Word files via
 // Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local
 // Piper model or Read4U with its settings), start (or first choose the chapters)/cancel, and follow progress. Or have another device make it
 // (MakeTarget). The result appears under Create and Downloads.
@@ -20,7 +20,7 @@ Popup {
     // { itemId, title, format } of a server book that is not open in the reader, or { file, title } on
     // this device; null = the open EPUB.
     property var book: null
-    readonly property bool needsRead4U: book !== null && (book.format === "pdf" || /\.pdf$/i.test(book.file || ""))
+    readonly property bool needsRead4U: book !== null && (book.format === "pdf" || /\.(pdf|epub|docx)$/i.test(book.file || ""))
     function startElsewhere() {
         if (!book) MakeElsewhere.request(Reader.itemId, Reader.title, "epub")
         else if (book.file) MakeElsewhere.requestFile(book.file, book.title)

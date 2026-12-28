@@ -6,6 +6,7 @@
 // or {server, deleted} once someone deleted the item on the server: it is left alone then. Uploads go one file at a time and are retried when the server is back.
 #pragma once
 
+#include <QHash>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QStringList>
@@ -24,7 +25,7 @@ class ShelfUploader : public QObject
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY changed)
     Q_PROPERTY(QVariantList libraries READ libraries NOTIFY changed)   // the server's book libraries
-    Q_PROPERTY(QString library READ library WRITE setLibrary NOTIFY changed)   // id; the first one until chosen
+    Q_PROPERTY(QString library READ library WRITE setLibrary NOTIFY changed)   // id; until chosen, the one for audiobooks
     Q_PROPERTY(QString status READ status NOTIFY changed)              // empty when all is well
 
 public:
@@ -47,6 +48,8 @@ signals:
     void changed();
     // The book is an item on the server now.
     void linked(const QString &itemId, const QString &serverId);
+    // More of a linked book is there: other devices can play it.
+    void grown(const QString &itemId);
 
 private:
     using Done = std::function<void(int status, const QByteArray &body)>;   // status 0: no connection
@@ -62,6 +65,7 @@ private:
     void deletedThere(const QString &id);
     void sent(const QString &id, const QVariantMap &shelf);
     void find(const QString &id, int attempt);   // the server's item for the folder
+    void announce(const QString &id);            // has the server read a new file, then grown()
     void stop(int status);                       // something went wrong: say it, or wait for the connection
     void setStatus(const QString &s);
     QVariantMap shelfOf(const QString &id) const;
@@ -74,6 +78,7 @@ private:
     QNetworkAccessManager m_net;
     QTimer m_retry;
     QStringList m_queue, m_searching;
+    QHash<QString, qint64> m_newsAt;   // when a chapter was sent last, ms
     QString m_status;
     bool m_enabled = true, m_busy = false, m_admin = false;
 };

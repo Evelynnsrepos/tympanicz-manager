@@ -12,7 +12,7 @@ double AudiobookMaker::progress() const
 {
     if (!m_busy || m_chapter < 0)
         return 0;
-    return m_swapAt > 0 ? double(m_chapter) / m_swapAt : double(m_made) / (m_made + qMax(qsizetype(1), m_wanted.value(m_id).size()));
+    return m_swapAt > 0 ? (m_chapter + m_spoken) / m_swapAt : (m_made + m_spoken) / (m_made + qMax(qsizetype(1), m_wanted.value(m_id).size()));
 }
 
 QVariantMap AudiobookMaker::queue() const

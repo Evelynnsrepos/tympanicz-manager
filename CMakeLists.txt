@@ -49,6 +49,7 @@ qt_add_executable(tympanicz
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp src/ebook/ComicBook.h src/ebook/ComicBook.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
+    src/ebook/BookFolder.h src/ebook/BookFolder.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
     src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp src/ebook/ChapterPart.h src/ebook/ChapterPart.cpp
@@ -394,7 +395,7 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_chapterpart PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_chapterpart COMMAND test_chapterpart)
     set_tests_properties(test_chapterpart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    qt_add_executable(test_maker tests/test_maker.cpp tests/FakeServer.h tests/FakeSecrets.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
+    qt_add_executable(test_maker tests/test_maker.cpp tests/FakeServer.h tests/FakeSecrets.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp src/ebook/BookFolder.cpp
         src/ebook/ChapterVoice.cpp src/ebook/ChapterPart.cpp src/ebook/Read4USetup.cpp src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp src/ebook/ReadAloud.cpp
         src/ebook/TextBook.cpp src/ebook/ShelfUploader.cpp src/making/MakeWorker.cpp src/making/JobDocs.cpp src/account/LocalDocs.cpp
         src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/core/ZipFile.cpp

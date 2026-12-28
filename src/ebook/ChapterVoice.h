@@ -41,6 +41,7 @@ public:
     void speak(const Job &job);
     void stop(bool keep = false);        // neither done nor failed follows; keep: Read4U goes on here next time
     bool speaking() const { return m_busy && m_fed < 0; }   // not saving yet
+    double progress() const;             // 0..1 of the chapter that is spoken by now
 
 signals:
     void spoke();                        // Read4U or Piper finished a bit more

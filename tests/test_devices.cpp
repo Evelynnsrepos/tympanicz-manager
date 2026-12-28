@@ -149,6 +149,9 @@ private slots:
         // Only what changed goes out.
         w.music.setVolume(0.25);
         QTRY_COMPARE(w.server.state["volume"].toDouble(), 0.25);
+        QVERIFY(!w.server.state.contains("books"));
+        w.devices.tellBooks();                                               // a chapter was made here
+        QTRY_VERIFY(w.server.state["books"].toDouble() > 0);
         QVERIFY(!w.server.published.contains("queue\""));
 
         QSignalSpy jump(&w.devices, &OtherDevices::jumpAsked), item(&w.devices, &OtherDevices::playAsked), take(&w.devices, &OtherDevices::takeAsked);
@@ -215,11 +218,13 @@ private slots:
         QCOMPARE(w.server.commands.at(2)["command"]["arg"]["by"].toInt(), 1);
 
         // Its answer to an earlier value doesn't pull the slider back.
+        QSignalSpy books(&w.devices, &OtherDevices::booksChanged);
         w.server.tell({{"seq", 6}, {"online", QJsonArray{"pc", "tab"}}, {"devices", QJsonArray{
-            QJsonObject{{"id", "pc"}, {"name", "desk"}, {"state", QJsonObject{{"volume", 0.6}, {"title", "Two"}, {"position", 0.0}}}}}}});
+            QJsonObject{{"id", "pc"}, {"name", "desk"}, {"state", QJsonObject{{"volume", 0.6}, {"books", 7.0}, {"title", "Two"}, {"position", 0.0}}}}}}});
         QTRY_COMPARE(w.devices.current()["title"].toString(), QString("Two"));
         QCOMPARE(w.devices.current()["volume"].toDouble(), 0.9);
         QCOMPARE(w.devices.queue().size(), 2);   // not sent again, still known
+        QCOMPARE(books.size(), 1);
 
         QSignalSpy take(&w.devices, &OtherDevices::takeAsked);
         w.devices.playHere();

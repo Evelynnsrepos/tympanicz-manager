@@ -34,6 +34,7 @@
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/BookFolder.h"
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
 #include "making/MakeRequests.h"
@@ -275,6 +276,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
+    ctx->setContextProperty("BookFolder", new BookFolder(m_downloads, this));
     ctx->setContextProperty("Shelf", m_shelf);
     ctx->setContextProperty("MakeForOthers", m_worker);
     ctx->setContextProperty("MakeElsewhere", m_requests);
