@@ -5,7 +5,7 @@
 set -euo pipefail
 apk=$(realpath "$1")
 update=$(cd "$(dirname "$0")/../../scripts/android" && pwd)/update.sh
-app=io.github.evelynnsrepos.tympanicz
+. "$(dirname "$0")/lib.sh"
 tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -28,17 +28,17 @@ sums > before
 cat before
 
 echo "== Another key"
-if adb install -r new.apk > /dev/null 2>&1; then echo "FAIL: Android took another key"; exit 1; fi
+if adb install -r new.apk > /dev/null 2>&1; then fail "Android took another key"; fi
 for key in new old new old new; do   # a copy that stops early only shows up now and then
     "$update" $key.apk
     sums > after
-    diff before after || { echo "FAIL: data changed"; exit 1; }
+    diff before after || { fail "data changed"; }
 done
 
 echo "== Same key"
 "$update" new.apk | grep -x "Updated."
-sums | diff before - || { echo "FAIL: data changed"; exit 1; }
+sums | diff before - || { fail "data changed"; }
 adb shell am start -W -n "$app/.media.MainActivity" > /dev/null
 sleep 10
-adb shell pidof "$app" > /dev/null || { echo "FAIL: the app doesn't start with the moved data"; exit 1; }
+adb shell pidof "$app" > /dev/null || { fail "the app doesn't start with the moved data"; }
 echo "ok: updates keep the data"

@@ -5,7 +5,7 @@
 set -euo pipefail
 apk=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
-app=io.github.evelynnsrepos.tympanicz
+. "$here/lib.sh"
 tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
 platform=$(ls -d "$ANDROID_SDK_ROOT"/platforms/* | sort -V | tail -n 1)
 work=$(mktemp -d)
@@ -48,10 +48,6 @@ adb push "$work/files.tar" /data/local/tmp/tympanicz.tar > /dev/null
 adb shell "chmod 644 /data/local/tmp/tympanicz.tar; run-as $app tar -xf /data/local/tmp/tympanicz.tar"
 adb logcat -c
 
-fail() { echo "FAIL: $1"; adb logcat -d | grep -E "Tympanicz|tympanicz|Qt|AndroidRuntime|DEBUG|AudioHardening|ActivityManager.*$app" | grep -v AppsFilter | tail -n 150; exit 1; }
-session() { adb shell dumpsys media_session | grep -A 40 "tympanicz" || true; }
-playing() { session | grep -qE "state=(PLAYING\(3\)|3)[,}]"; }
-wait_for() { for _ in $(seq "$1"); do "$2" && return 0; sleep 1; done; return 1; }
 
 adb shell cmd audio set-enable-hardening enable 2>&1 | head -n 3 || true   # Android 17: treat this app like a new one
 silenced() { grep -iE "AudioHardening.*$app"; }   # Android 17 mutes what it thinks nobody asked for
@@ -66,7 +62,7 @@ adb shell am force-stop "$app"
 adb logcat -c
 adb shell am start -W -n "$app/.media.MainActivity" > /dev/null
 sleep 8
-adb shell am start-foreground-service -n "$app/.media.MediaService" -a play > /dev/null
+play
 wait_for 30 playing || { session; fail "play with the window open"; }
 adb shell dumpsys activity services "$app" | grep -qE "isForeground=true" || fail "no foreground service"
 adb shell dumpsys notification --noredact | grep -q "pkg=$app" || fail "no notification"
@@ -83,18 +79,15 @@ adb logcat -d | silenced && fail "Android silenced it"
 echo "ok: plays on with the screen off, and the headset buttons work"
 
 echo "== The back button"
-shot() { adb exec-out screencap -p > "${SHOTS:-$work}/$1.png"; }
-in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app/"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 tap() { adb shell input tap $((width * $1 / 100)) $((height * $2 / 100)); sleep 2; }
-mkdir -p "${SHOTS:-$work}"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell am force-stop "$app"
 adb logcat -c
-adb shell am start -W -n "$app/.media.MainActivity" -e applicationArguments --ui-test > /dev/null   # the pages, without the setup
+open_app
 sleep 10
-adb shell am start-foreground-service -n "$app/.media.MediaService" -a play > /dev/null
+play
 wait_for 30 playing || { session; shot no-play; fail "play for the back button"; }
 pid=$(adb shell pidof "$app")
 read -r width height <<< "$(adb shell wm size | tail -n 1 | sed 's/.*: //; s/x/ /')"

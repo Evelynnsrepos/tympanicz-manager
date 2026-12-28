@@ -1,13 +1,15 @@
 # Builds the Android APK (arm64) and, from main, publishes it to the rolling "nightly" GitHub release.
-# Started by hand it only builds, and with "emulator" ticked it also runs the tests in tests/android.
+# Every change on unstable runs the tests in tests/android on emulators. Started by hand it builds, and with
+# "emulator" ticked it also runs those tests.
 name: Android
 on:
   push:
-    branches: [main]
+    branches: [main, unstable]
+    paths-ignore: ['**.md', 'server/**', 'docs/**', 'packaging/linux/**']
   workflow_dispatch:
     inputs:
       emulator:
-        description: Test updating, background playback and Android Auto on an emulator
+        description: Run the tests in tests/android on emulators
         type: boolean
         default: false
   workflow_call:   # used by release.yml
@@ -21,6 +23,7 @@ concurrency:
 
 jobs:
   apk:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/unstable'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +83,7 @@ jobs:
           files: tympanicz-android-arm64.apk
 
   emulator:
-    if: github.event_name == 'workflow_dispatch' && inputs.emulator
+    if: github.event_name == 'push' && github.ref == 'refs/heads/unstable' || github.event_name == 'workflow_dispatch' && inputs.emulator
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -123,11 +126,11 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: ${{ matrix.target }}
-          script: tests/android/update.sh test.apk && tests/android/run.sh test.apk && tests/android/https.sh test.apk
+          script: tests/android/all.sh test.apk
         env:
           SHOTS: ${{ github.workspace }}/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: back-button-${{ matrix.api }}-${{ matrix.target }}
+          name: android-screens-${{ matrix.api }}-${{ matrix.target }}
           path: shots

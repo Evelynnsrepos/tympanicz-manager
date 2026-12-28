@@ -109,8 +109,11 @@ flatpak run io.github.evelynnsrepos.tympanicz
 Sync server (optional, needs Qt HttpServer 6.8+): `cmake -S server -B build-server -DTYMPANICZ_SYNC_TESTS=ON`.
 New syncable settings go into the allow-list in `src/account/LocalDocs.cpp`.
 
-Android: background playback and Android Auto can only be tested on Android. Start the Android workflow by hand with
-"emulator" ticked, or run `tests/android/run.sh APK` with an emulator or spare phone connected (it replaces the app's data).
+Android: background playback and Android Auto can only be tested on Android. Every
+push to `unstable` runs `tests/android/all.sh` on emulators (Android 14, 16, 17): updating, background playback, the back
+button, turning the phone, random touches, logins and https. Screenshots are in the run's `android-screens-*` artifacts.
+Move `unstable` to `main` only after that run is green. By hand: `all.sh APK` with an emulator or spare phone connected
+(it replaces the app's data).
 
 Android updates: CI signs every published APK with the permanent key in the `ANDROID_KEY` secret (made once by
 `scripts/android/make-key.sh`; the owner keeps a copy). Never replace it: Android would refuse every update after that.
