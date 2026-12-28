@@ -5,6 +5,8 @@ Tympanicz on a single device.
 
 **What it does**
 
+- Signs you in everywhere: on a new device you only sign in to this server, and it brings your logins for Audiobookshelf,
+  Navidrome and Get music along. They are encrypted with your sync password.
 - Keeps your play queue, volume, settings, themes, trims, mixed playlists, playback speeds and ebook positions the
   same on all your devices.
 - Lets you go on listening on another device where you stopped.
@@ -14,7 +16,6 @@ Tympanicz on a single device.
 **What it doesn't do**
 
 - It doesn't store books, music or podcasts. Those are on Audiobookshelf and Navidrome.
-- It doesn't store your logins for them. [A code](#3-sign-in-on-your-other-devices) brings those from device to device.
 - Progress in audiobooks syncs through Audiobookshelf, also without this server.
 
 Nothing goes to the Tympanicz project.
@@ -111,9 +112,30 @@ Start with the device whose settings you want to keep, because they are uploaded
 
 It now says **Synced as** with your username. The invite code is used up.
 
+With way A you are signed in to Audiobookshelf and Navidrome now too:
+
+- **You run the server:** use the username and password from `tympanicz.conf` here. Then Get music is connected as well.
+- **Everyone else** gets a new account on both, with the username and password chosen here and without administrator rights.
+  To turn that off, set `MAKE_ACCOUNTS=no` in `tympanicz.conf` and run the script again.
+
+With way B, sign in to your other servers in the app once. The app adds those logins to the sync server by itself, and
+**New devices that sign in here also get** lists them.
+
+**Linked with version 0.10 or older?** Update the app and type your sync password once under **Settings > Account & data**, then press
+**Save my logins**. From then on new devices get them.
+
 ## 3. Sign in on your other devices
 
-**The quick way: with a code.** It brings over this server and all your other ones (Audiobookshelf, Navidrome, Get music) with
+**With your sync password.** It brings your settings and your logins for Audiobookshelf, Navidrome and Get music.
+
+1. Open **Settings > Account & data > Sync server** there, or tick **I have my own Tympanicz sync server** on the first page.
+2. Fill in the same address, username and password. Leave the invite code empty.
+3. Press **Sign in to existing account**. The rest is signed in within a few seconds.
+
+If a setting differs, the one from the server is used. You stay signed in after closing the app. Signing out of
+Audiobookshelf or Navidrome on one device leaves the others signed in.
+
+**Without typing: with a code.** It brings over this server and all your other ones (Audiobookshelf, Navidrome, Get music) with
 their logins, and your settings. You need an Android phone, in the same home network as the other device.
 
 1. On the computer, open **Settings > Account & data > Set up with a code**. If Tympanicz is new there, the button is on the
@@ -125,18 +147,11 @@ their logins, and your settings. You need an Android phone, in the same home net
 
 At the end it lists what works now. You stay signed in on both devices.
 
-**By hand:**
-
-1. Open **Settings > Account & data > Sync server** there.
-2. Fill in the same address, username and password. Leave the invite code empty.
-3. Press **Sign in to existing account**.
-
-If a setting differs, the one from the server is used. You stay signed in after closing the app.
-
 ### More people
 
 Everyone gets their own account, and nobody sees another person's data in the app. [Make an invite code](#a-new-invite-code) for each person;
-they do step 2 with it on their first device. As the owner of the server you could read what is stored, so if you host
+they do step 2 with it on their first device. With way A that also makes their Audiobookshelf and Navidrome accounts, so everyone has
+their own progress and playlists. As the owner of the server you could read the stored settings, though not the logins, so if you host
 for others, give them the filled-in [privacy notice](../server/PRIVACY-TEMPLATE.md).
 
 ## Everyday use
@@ -278,6 +293,8 @@ sudo docker exec tympanicz-sync tympanicz-sync --create-invite
 | **invite code is wrong or already used** | [Make a new one](#a-new-invite-code). On a second device, use **Sign in to existing account** instead. |
 | **username or profile already exists on this server** | You have an account already. Use **Sign in to existing account**. |
 | **too many wrong passwords, try again later** | Wait a minute. Each further wrong try doubles the wait, up to an hour. |
+| **… has somebody called … already** | The name is taken on Audiobookshelf or Navidrome, with another password. If that is you, sign in there once under Settings > Connections (or Music). |
+| A new device isn't signed in to Audiobookshelf | Its password was changed since. Sign in there by hand once; other new devices then get the new one. |
 | **Your sync server is too old for this** | [Update it](#updating). |
 | **No other device is on** | Open Tympanicz on the computer, signed in to the same account, with **My other devices may control this one** ticked. |
 
@@ -339,7 +356,8 @@ the server has about you. **Delete account on server** removes it there at once;
 
 ## What is stored
 
-Your username, a scrambled (hashed) password and the synced data listed at the top. No email, no IP addresses, no log of
+Your username, a scrambled (hashed) password, the synced data listed at the top, and your server logins, encrypted. Only your sync
+password opens those, so a stolen database or backup doesn't give them away if that password is a good one. No email, no IP addresses, no log of
 what you do. More in the [privacy policy](PRIVACY.md) and, for developers, [ACCOUNTS.md](ACCOUNTS.md).
 
 ## Without Docker

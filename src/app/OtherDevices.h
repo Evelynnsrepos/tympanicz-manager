@@ -63,7 +63,11 @@ public:
     Q_INVOKABLE void playThere();                    // the other way around
     Q_INVOKABLE void playItem(const QString &itemId, const QString &episodeId = {});   // there
 
+    // A made audiobook is on the server, or more of it: the others hear booksChanged() right away.
+    void tellBooks();
+
 signals:
+    void booksChanged();
     void watchingChanged();
     void allowedChanged();
     void devicesChanged();
@@ -116,6 +120,9 @@ private:
     QVariantMap m_told;            // what the server has of this device
     bool m_fresh = false;          // the server wants all of it
     bool m_telling = false, m_tellAgain = false;
+
+    qint64 m_books = 0;            // when tellBooks() was called last, ms
+    QHash<QString, QVariant> m_booksSeen;   // the others' m_books
 
     QElapsedTimer m_clock;
     QMap<QString, Other> m_devices;

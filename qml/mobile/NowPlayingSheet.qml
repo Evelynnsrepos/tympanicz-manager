@@ -2,7 +2,8 @@
 // rising from the mini player. Cover, title, author and chapter in the theme fonts, the wavy seek,
 // Lucide transport, then round buttons (speed, sleep, mix, more) that open small sheets, one that puts a made
 // audiobook's text in place of the cover, and
-// the handle row that opens the lists. Swipe down or Back closes it. With two channels the
+// the handle row that opens the lists. Upright the cover takes all the height the controls leave; held sideways the
+// cover (or text) stands on the left and the controls on the right. Swipe down or Back closes it. With two channels the
 // channel tabs at the top (or a sideways swipe on the cover) switch which one it shows.
 import QtQuick
 import QtQuick.Controls
@@ -15,7 +16,8 @@ Popup {
     readonly property bool chaptered: player.chapters.length > 1
     readonly property bool hasText: ReadAlong.available && !player.itemId.startsWith("nd:") && !player.itemId.startsWith("yt:")
     readonly property bool reading: hasText && ReadAlong.shown
-    readonly property real side: Math.min(width - Ui.margin * 2, height * 0.4)
+    readonly property bool sideways: width > height
+    readonly property real gap: Theme.spacing * (Ui.low ? 0.6 : 1)
 
     parent: Overlay.overlay
     width: parent.width
@@ -23,8 +25,10 @@ Popup {
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
-    padding: Ui.margin
-    topPadding: Theme.spacing
+    leftPadding: Ui.margin + Ui.safe.left
+    rightPadding: Ui.margin + Ui.safe.right
+    topPadding: Theme.spacing * (Ui.low ? 0.5 : 1) + Ui.safe.top
+    bottomPadding: Theme.spacing * (Ui.low ? 0.8 : 1.5) + Ui.safe.bottom
     enter: Transition {
         NumberAnimation { property: Motion.reduce ? "opacity" : "y"; from: Motion.reduce ? 0 : sheet.parent.height; to: Motion.reduce ? 1 : 0
                           duration: Motion.durMedium; easing.type: Motion.ease }
@@ -45,6 +49,7 @@ Popup {
         property string label
         property bool on: false
         signal clicked()
+        width: Ui.touchMin + 8
         spacing: Theme.spacing * 0.3
         IconButton {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -56,28 +61,30 @@ Popup {
             onClicked: rb.clicked()
             background: Rectangle { radius: Ui.pill(width); color: Theme.surfaceAlt; border.color: rb.on ? Theme.accent : Theme.border }
         }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.label; color: rb.on ? Theme.accent : Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, rb.width + Theme.spacing); elide: Text.ElideRight; text: rb.label; color: rb.on ? Theme.accent : Theme.textMuted; font.pixelSize: Theme.fontSize * 0.8 }
     }
 
     contentItem: Item {
-        Column {
-            id: col
-            width: parent.width
-            spacing: Theme.spacing
-
-            Item {   // collapse arrow, then the channel tabs while two channels are loaded
-                width: parent.width
-                height: Ui.touchMin
-                IconButton { id: collapse; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
-                ChannelTabs { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, parent.width - collapse.width - Theme.spacing) }
-            }
-            ReadAlongView { id: words; visible: sheet.reading; width: parent.width; height: sheet.side }
+        id: room
+        Item {   // collapse arrow, then the channel tabs while two channels are loaded
+            id: bar
+            width: stage.width
+            height: Ui.touchMin
+            IconButton { id: collapse; anchors.verticalCenter: parent.verticalCenter; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
+            ChannelTabs { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, parent.width - collapse.width - Theme.spacing) }
+        }
+        Item {   // the cover or the text: all the room the controls leave
+            id: stage
+            y: bar.height + sheet.gap
+            width: !sheet.sideways ? parent.width : sheet.reading ? parent.width * 0.5 : Math.min(room.height - y, parent.width * 0.45)
+            height: sheet.sideways ? room.height - y : controls.y - y - sheet.gap
+            ReadAlongView { id: words; visible: sheet.reading; anchors.fill: parent }
             RingCover {
                 id: art
                 visible: !sheet.reading
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: sheet.side
-                height: sheet.side
+                anchors.centerIn: parent
+                width: Math.min(parent.width, parent.height)
+                height: width
                 player: sheet.player
                 // Double-tap the left or right half to skip back or forward (buttons below, law N6).
                 TapHandler {
@@ -91,6 +98,14 @@ Popup {
                     onActiveChanged: if (!active && Math.abs(translation.x) > 60) Mixer.swapFocus()
                 }
             }
+        }
+        Column {
+            id: controls
+            x: sheet.sideways ? stage.width + Theme.spacing * 2.5 : 0
+            y: sheet.sideways ? Math.max(0, (handle.y - height) / 2) : handle.y - height - sheet.gap
+            width: parent.width - x
+            spacing: sheet.gap
+
             Column {
                 width: parent.width
                 Swap {
@@ -118,21 +133,22 @@ Popup {
                 Text { id: posText; text: App.formatTime(seek.value - seek.from); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
                 Text { anchors.right: parent.right; text: sheet.player.buffering ? qsTr("Loading…") : "-" + App.formatTime((seek.to - seek.value) / sheet.player.rate); color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85 }
             }
-            Row {
+            Row {   // spread over the width, for the thumb
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.spacing
-                IconButton { iconName: "skip-back"; tip: sheet.chaptered ? qsTr("Previous chapter") : qsTr("Previous"); Accessible.name: tip
-                             onClicked: sheet.chaptered ? sheet.player.previousChapter() : App.previousInQueue() }
-                IconButton { iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(sheet.player.skipBackSeconds); Accessible.name: tip; onClicked: sheet.player.skipBack() }
-                IconButton { big: true; implicitWidth: 64; iconSize: 26; iconName: sheet.player.playing ? "pause" : "play"
-                             tip: sheet.player.playing ? qsTr("Pause") : qsTr("Play"); Accessible.name: tip; onClicked: sheet.player.toggle() }
-                IconButton { iconName: "rotate-cw"; tip: qsTr("Forward %1 s").arg(sheet.player.skipForwardSeconds); Accessible.name: tip; onClicked: sheet.player.skipForward() }
-                IconButton { iconName: "skip-forward"; tip: sheet.chaptered ? qsTr("Next chapter") : qsTr("Next"); Accessible.name: tip
-                             onClicked: sheet.chaptered ? sheet.player.nextChapter() : App.nextInQueue() }
+                spacing: Math.max(0, Math.min(Theme.spacing * 2.5, (parent.width - 4 * Ui.touchMin - 72) / 4))
+                component Key: IconButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Ui.touchMin; iconSize: 24; Accessible.name: tip }
+                Key { iconName: "skip-back"; tip: sheet.chaptered ? qsTr("Previous chapter") : qsTr("Previous")
+                      onClicked: sheet.chaptered ? sheet.player.previousChapter() : App.previousInQueue() }
+                Key { iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(sheet.player.skipBackSeconds); onClicked: sheet.player.skipBack() }
+                Key { big: true; implicitWidth: Ui.low ? 64 : 72; iconSize: 28; iconName: sheet.player.playing ? "pause" : "play"
+                      tip: sheet.player.playing ? qsTr("Pause") : qsTr("Play"); onClicked: sheet.player.toggle() }
+                Key { iconName: "rotate-cw"; tip: qsTr("Forward %1 s").arg(sheet.player.skipForwardSeconds); onClicked: sheet.player.skipForward() }
+                Key { iconName: "skip-forward"; tip: sheet.chaptered ? qsTr("Next chapter") : qsTr("Next")
+                      onClicked: sheet.chaptered ? sheet.player.nextChapter() : App.nextInQueue() }
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.spacing * (like.visible || sheet.hasText ? 1.5 : 2.5)
+                spacing: Math.max(0, Math.min(Theme.spacing * 2.5, (parent.width - visibleChildren.length * (Ui.touchMin + 8)) / Math.max(1, visibleChildren.length - 1)))
                 RoundButton { id: like; readonly property bool liked: Navidrome.likedCount >= 0 && Navidrome.isLiked(sheet.player.itemId)
                               visible: sheet.player.itemId.startsWith("nd:"); iconName: "heart"; label: qsTr("Like"); on: liked; onClicked: Navidrome.setLiked(sheet.player.itemId, !liked) }
                 RoundButton { visible: sheet.hasText; iconName: "captions"; label: qsTr("Text"); on: ReadAlong.shown; onClicked: ReadAlong.shown = !ReadAlong.shown }
@@ -146,8 +162,11 @@ Popup {
 
         // Handle row: opens the lists (tap, or swipe up on it; never from the screen edge).
         Item {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: Ui.touchMin
+            id: handle
+            x: controls.x
+            y: room.height - height
+            width: controls.width
+            height: Ui.low ? 32 : Ui.touchMin
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 4; radius: 2; color: Theme.border }
             Heading {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }

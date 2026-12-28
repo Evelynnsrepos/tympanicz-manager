@@ -12,7 +12,7 @@ def call(url, body=None, token=None, timeout=30):
     """JSON in and out. POSTs when there is a body."""
     headers = {"Content-Type": "application/json", "x-return-tokens": "true"}
     if token:
-        headers["Authorization"] = f"Bearer {token}"
+        headers["Authorization"] = headers["X-ND-Authorization"] = f"Bearer {token}"  # Navidrome's own name for it
     data = None if body is None else json.dumps(body).encode()
     with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=timeout) as r:
         raw = r.read()

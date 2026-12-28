@@ -58,6 +58,7 @@ void DownloadManager::remove(const QString &itemId, const QString &episodeId)
     for (int i = 0; i < tracks; ++i)
         m_store->forget(MediaStore::idFor(itemId, episodeId, i));
     itemDir(k).removeRecursively();
+    itemDir(".making-" + k).removeRecursively();   // a new version of it (AudiobookMaker)
     rescan(k);
 }
 

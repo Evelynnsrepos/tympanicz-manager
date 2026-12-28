@@ -8,7 +8,7 @@ import Tympanicz
 Column {
     id: mixer
     signal swapped()   // a title was tapped: the host sheet closes
-    spacing: Theme.spacing * 1.2
+    spacing: Theme.spacing * (Ui.low ? 0.8 : 1.2)
 
     component ChannelRow: Column {
         id: row
@@ -16,7 +16,7 @@ Column {
         property string name
         property string iconName
         property bool isMusic: false
-        width: mixer.width
+        width: mixer.half
         spacing: Theme.spacing * 0.2
 
         Item {
@@ -62,32 +62,38 @@ Column {
         }
     }
 
-    ChannelRow { player: Mixer.speech; name: qsTr("Speech"); iconName: "book-headphones" }
-    ChannelRow { player: Mixer.music; name: qsTr("Music"); iconName: "music"; isMusic: true }
+    readonly property real half: Ui.low ? (width - pairs.spacing * 2) / 2 : width   // held sideways: two by two
+    Flow {
+        id: pairs
+        width: parent.width
+        spacing: mixer.spacing
+        ChannelRow { player: Mixer.speech; name: qsTr("Speech"); iconName: "book-headphones" }
+        ChannelRow { player: Mixer.music; name: qsTr("Music"); iconName: "music"; isMusic: true }
 
-    Column {
-        width: parent.width
-        spacing: Theme.spacing * 0.4
-        Heading { level: 3; text: qsTr("Listening") }
-        Flow {
-            width: parent.width
-            spacing: Theme.spacing * 0.6
-            Chip { text: qsTr("One at a time"); on: Mixer.mode === "one"; onClicked: Mixer.mode = "one" }
-            Chip { text: qsTr("Both together"); on: Mixer.mode === "both"; onClicked: Mixer.mode = "both" }
+        Column {
+            width: mixer.half
+            spacing: Theme.spacing * 0.4
+            Heading { level: 3; text: qsTr("Listening") }
+            Flow {
+                width: parent.width
+                spacing: Theme.spacing * 0.6
+                Chip { text: qsTr("One at a time"); on: Mixer.mode === "one"; onClicked: Mixer.mode = "one" }
+                Chip { text: qsTr("Both together"); on: Mixer.mode === "both"; onClicked: Mixer.mode = "both" }
+            }
         }
-    }
-    Column {
-        width: parent.width
-        spacing: Theme.spacing * 0.4
-        Chip { text: qsTr("Lower music under speech"); iconName: Mixer.duck ? "check" : ""; on: Mixer.duck; onClicked: Mixer.duck = !Mixer.duck }
-        Level {
-            width: parent.width
-            visible: Mixer.duck
-            label: qsTr("Music level under speech")
-            from: 0; to: 1; stepSize: 0.05
-            value: Mixer.duckLevel
-            ticks: [[0.3, "30 %"], [0.5, "50 %"], [1, "100 %"]]
-            onMoved: (v) => Mixer.duckLevel = v
+        Column {
+            width: mixer.half
+            spacing: Theme.spacing * 0.4
+            Chip { text: qsTr("Lower music under speech"); iconName: Mixer.duck ? "check" : ""; on: Mixer.duck; onClicked: Mixer.duck = !Mixer.duck }
+            Level {
+                width: parent.width
+                visible: Mixer.duck
+                label: qsTr("Music level under speech")
+                from: 0; to: 1; stepSize: 0.05
+                value: Mixer.duckLevel
+                ticks: [[0.3, "30 %"], [0.5, "50 %"], [1, "100 %"]]
+                onMoved: (v) => Mixer.duckLevel = v
+            }
         }
     }
     TButton {

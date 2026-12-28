@@ -80,7 +80,7 @@ echo "ok: plays on with the screen off, and the headset buttons work"
 
 echo "== The back button"
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
-tap() { adb shell input tap $((width * $1 / 100)) $((height * $2 / 100)); sleep 2; }
+tap() { adb shell input tap "$1" "$2"; sleep 2; }
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell am force-stop "$app"
@@ -90,11 +90,13 @@ sleep 10
 play
 wait_for 30 playing || { session; shot no-play; fail "play for the back button"; }
 pid=$(adb shell pidof "$app")
-read -r width height <<< "$(adb shell wm size | tail -n 1 | sed 's/.*: //; s/x/ /')"
-sleep 2; shot back-1-home
-tap 30 "${DOCK:-91}"; shot back-2-library
-tap 50 "${DOCK:-91}"; shot back-3-music
-tap 40 "${MINI:-82}"; shot back-4-player
+sleep 3; shot back-1-home
+# The app says where its buttons are (MobileShell.qml), so it works on any screen and with any system bars.
+read -r library_x library_y music_x music_y mini_x mini_y <<< "$(adb logcat -d | grep -oE 'ui-test taps: [0-9 ]+' | tail -n 1 | cut -d: -f2)"
+[ -n "$mini_y" ] || fail "the app did not say where its buttons are"
+tap "$library_x" "$library_y"; shot back-2-library
+tap "$music_x" "$music_y"; shot back-3-music
+tap "$mini_x" "$mini_y"; shot back-4-player
 back; shot back-5-music; in_front || fail "back in the player closed the app"
 back; shot back-6-library; in_front || fail "back on the third page closed the app"
 back; shot back-7-home; in_front || fail "back on the second page closed the app"

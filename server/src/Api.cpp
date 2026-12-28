@@ -7,6 +7,7 @@
 #include <QHttpServerRequest>
 #include <QHttpServerResponder>
 #include <QJsonDocument>
+#include <QNetworkReply>
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUrlQuery>
@@ -51,7 +52,10 @@ void Api::install(QHttpServer &server)
 {
     using M = QHttpServerRequest::Method;
     server.route("/api/v1/info", M::Get, [this] { return info(); });
-    server.route("/api/v1/link", M::Post, [this](const QHttpServerRequest &r) { return link(json(r)); });
+    server.route("/api/v1/link", M::Post, [this](const QHttpServerRequest &r, QHttpServerResponder &responder) {
+        const auto held = std::make_shared<QHttpServerResponder>(std::move(responder));
+        linkWithAccounts(json(r), [held](QHttpServerResponse answer) { held->sendResponse(answer); });
+    });
     server.route("/api/v1/login", M::Post, [this](const QHttpServerRequest &r) { return login(json(r)); });
     server.route("/api/v1/session", M::Post, [this](const QHttpServerRequest &r) { return newSession(bearer(r)); });
     server.route("/api/v1/logout", M::Post, [this](const QHttpServerRequest &r) { return logout(bearer(r)); });
@@ -100,6 +104,30 @@ QHttpServerResponse Api::link(const QJsonObject &body)
         return error(Status::Conflict, "username or profile already exists on this server");
     m_store.putDocs(id, body.value("docs").toArray());
     return issueToken(id);
+}
+
+void Api::linkWithAccounts(const QJsonObject &body, std::function<void(QHttpServerResponse)> reply)
+{
+    QHttpServerResponse linked = link(body);
+    if (linked.statusCode() != Status::Ok || m_accountsToken.isEmpty())
+        return reply(std::move(linked));
+    QNetworkRequest req(m_accountsUrl);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    req.setRawHeader("Authorization", "Bearer " + m_accountsToken.toUtf8());
+    req.setTransferTimeout(20000);   // the app waits 30 seconds
+    const QJsonObject user{{"username", body.value("username").toString().trimmed()}, {"password", body.value("password")}};
+    QNetworkReply *made = m_net.post(req, QJsonDocument(user).toJson());
+    QObject::connect(made, &QNetworkReply::finished, made, [made, reply, answer = QJsonDocument::fromJson(linked.data()).object()]() mutable {
+        made->deleteLater();
+        // The sync account is there either way; what is missing can be signed in to by hand.
+        if (made->error() != QNetworkReply::NoError)
+            qWarning("Accounts for a new user: %s", qPrintable(made->errorString()));
+        const QJsonObject got = QJsonDocument::fromJson(made->readAll()).object();
+        for (const QString key : {"logins", "taken"})
+            if (got.contains(key))
+                answer.insert(key, got.value(key));
+        reply(QHttpServerResponse(answer));
+    });
 }
 
 QHttpServerResponse Api::login(const QJsonObject &body)

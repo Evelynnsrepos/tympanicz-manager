@@ -23,6 +23,7 @@ class MakeRequests : public QObject
     Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY changed)   // "here", "server" or a maker's id
     Q_PROPERTY(bool available READ available NOTIFY changed)            // signed in, so there is a choice at all
     Q_PROPERTY(QStringList voices READ voices NOTIFY changed)           // Read4U voices of `target`; the server tells them with its first book
+    Q_PROPERTY(QVariantMap bookVoices READ bookVoices NOTIFY changed)   // of `target`, see Read4USetup; no `presets`: it can't make any
     Q_PROPERTY(QString voice READ voice WRITE setVoice NOTIFY changed)  // for new books there, "" = its own choice
     Q_PROPERTY(bool serverStepsIn READ serverStepsIn WRITE setServerStepsIn NOTIFY changed)   // when the computer is off
     // [{id, title, text, warning, state, progress, book, canStop, canUseServer, canWait, canMakeAll,
@@ -48,6 +49,7 @@ public:
     bool serverStepsIn() const { return m_stepsIn; }
     void setServerStepsIn(bool on);
     QStringList voices() const { return voicesOf(target()); }
+    QVariantMap bookVoices() const;
     QString voice() const;
     void setVoice(const QString &voice);
     QVariantList jobs() const;
@@ -62,6 +64,9 @@ public:
     Q_INVOKABLE void resume(const QString &id);
     Q_INVOKABLE void setJobVoice(const QString &id, const QString &voice);   // for what isn't made yet
     Q_INVOKABLE void makeAll(const QString &job);
+
+    // A Read4U preset on the computer `target`: {name, quality, en, de}, or {name, remove: true}. Done when it is on.
+    Q_INVOKABLE void changePreset(const QVariantMap &preset);
 
     // For a book that still gets longer: {files, whole, done}. Empty for any other.
     QVariantMap growing(const QString &itemId) const;

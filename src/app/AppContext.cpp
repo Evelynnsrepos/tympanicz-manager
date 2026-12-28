@@ -15,6 +15,7 @@
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/Handoff.h"
+#include "transfer/LoginVault.h"
 #include "transfer/SetupTransfer.h"
 #include "sync/ProgressSync.h"
 #include "podcasts/Podcasts.h"
@@ -33,6 +34,7 @@
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/BookFolder.h"
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
 #include "making/MakeRequests.h"
@@ -274,6 +276,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
+    ctx->setContextProperty("BookFolder", new BookFolder(m_downloads, this));
     ctx->setContextProperty("Shelf", m_shelf);
     ctx->setContextProperty("MakeForOthers", m_worker);
     ctx->setContextProperty("MakeElsewhere", m_requests);
@@ -286,6 +289,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Podcasts", m_podcasts);
     ctx->setContextProperty("Wrapped", m_wrapped);
     ctx->setContextProperty("Transfer", m_transfer);
+    ctx->setContextProperty("Logins", m_logins);
 }
 
 void AppContext::exposeFocused()

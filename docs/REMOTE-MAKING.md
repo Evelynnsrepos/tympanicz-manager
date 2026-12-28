@@ -27,8 +27,9 @@ overwrites what another one said.
 
 | Key | Written by | Content |
 |---|---|---|
-| `maker/<device id>` | a PC that makes books for others | name, `at` (every minute), `voices`: the ones set up in its Read4U |
+| `maker/<device id>` | a PC that makes books for others | name, `at` (every minute), `voices`: what a book can be read with there (see below), and for making presets `presets`, `en` and `de` |
 | `job/<id>` | the device that asks | item id, format, title, where it is made (`pc`, `server`), which PC, whether all chapters, `voice`, `paused`, `go` (another value with every "resume") |
+| `makerpreset/<id>` | the device where a preset was made | `maker`, `name`, `quality`, `en`, `de`, or `remove`; the PC deletes it when it is done |
 | `jobstate/<id>` | that PC | `queued`, `making`, `ready`, `paused` (`here`: at the PC), `done` or `failed`, the `voice` and `go` it knows, chapters, the audiobook's item id and length |
 
 - While a book is being made, both sync every 15 seconds instead of every minute.
@@ -39,6 +40,8 @@ overwrites what another one said.
 - The asking device deletes the job when the book is whole or stopped; the PC then deletes its `jobstate`.
 - A job is input from outside: only an item id on the Audiobookshelf the PC is signed in to, never a path, a
   program or a setting. The voice counts only if it is in the PC's own list. The device is the PC's own.
+- `makerpreset` is the one exception that changes a setting, and only a Read4U preset: `Read4USetup::savePreset` takes
+  it only if its voices and its quality are ones that Read4U on the PC offers, and its name is made of letters and numbers.
 
 ## Phone and server: tags on the ebook
 
@@ -47,7 +50,7 @@ overwrites what another one said.
 | `make-audiobook` | app | please make it. Taking it off stops the server, also in the middle of a chapter |
 | `make-audiobook:all` | app | every chapter, not only while listening |
 | `make-audiobook:pause` | app | wait. Taking it off goes on |
-| `make-audiobook:voice:<name>` | app | the Read4U voice for what isn't made yet; one the server doesn't know counts as none |
+| `make-audiobook:voice:<name>` | app | the Read4U voice, or `preset:<name>`, for what isn't made yet; one the server doesn't know counts as none |
 | `make-audiobook:voices:<name>\|<name>` | server | the voices to choose from |
 | `make-audiobook:continue:<audiobook>:<made>:<count>` | app | go on with an audiobook that a PC began |
 | `make-audiobook:state:<making, ready, paused or done>:<made>:<count>:<audiobook>:<seconds>:<whole>` | server | how far it is |
@@ -59,13 +62,18 @@ compares the tags with what it wants each time it looks, and takes them off twic
 
 ## Pause, resume and another voice
 
-All three work from the asking device, and pause and resume at the PC too (Create). The voices are the ones set up in
-Read4U, each with its own engine, speed and quality, so a fast and a careful voice are two entries there.
+All three work from the asking device, and pause and resume at the PC too (Create). The list of voices starts with
+Read4U's book presets, written `preset:<name>`: a voice per language and a quality under one name. `best` and `fast`
+always exist, more are made in Settings > Read4U, or on the phone where a book is asked for. After them come the voices
+set up in Read4U. An older Read4U has only those. Voices and presets whose engine isn't installed are left out.
 
 - **Pause** stops the voice at once. The whole sentences of the chapter so far are kept (`ChapterPart` on the PC,
   `parts.py` on the server), and **resume** goes on with the next one, also after a restart. That needs
   `r4u synth --timing`; with an older Read4U the chapter starts over. Finished chapters always stay.
 - What was paused at the PC can be resumed on the phone: `go` changes, so the PC knows that it is a new wish.
+- Read4U has a pause of its own, for all books of all programs on the computer (`r4u books pause`, or in its window). Then
+  `r4u` only stays silent, so `AudiobookMaker` asks `r4u info` after 30 silent seconds. The book counts as paused at the
+  PC, and resuming it, there or on the phone, lifts that pause.
 - A paused book is nobody's emergency: the server never steps in for it, whether the PC is on or not.
 - **Another voice** counts for what isn't made yet. The chapter being spoken starts over with it, so no chapter has
   two voices. After the server took over, the PC's voice name counts only if the server has one of the same name.
@@ -109,4 +117,4 @@ the sync server. Text files can't be handed over, because Audiobookshelf doesn't
 | `BookTags` | the tags for the server |
 | `BookSender` | uploads a local file and finds it again as a library ebook |
 
-Tests: `tests/test_making.cpp`, `tests/test_chapterpart.cpp`, `server/read4u/tests/`.
+Tests: `tests/test_making.cpp`, `tests/test_maker.cpp`, `tests/test_chapterpart.cpp`, `server/read4u/tests/`.

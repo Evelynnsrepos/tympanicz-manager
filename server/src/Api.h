@@ -6,6 +6,9 @@
 #include "Relay.h"
 
 #include <QHttpServerResponse>
+#include <QNetworkAccessManager>
+#include <QUrl>
+#include <functional>
 
 class QHttpServer;
 class QHttpServerRequest;
@@ -20,6 +23,9 @@ public:
     // Route handlers, public so tests can call them without a socket.
     QHttpServerResponse info() const;
     QHttpServerResponse link(const QJsonObject &body);
+    // Also makes the new user's Audiobookshelf and Navidrome accounts, where tympanicz-fetch does that (setAccountsService).
+    void linkWithAccounts(const QJsonObject &body, std::function<void(QHttpServerResponse)> reply);
+    void setAccountsService(const QUrl &url, const QString &token) { m_accountsUrl = url; m_accountsToken = token; }
     QHttpServerResponse login(const QJsonObject &body);
     QHttpServerResponse newSession(const QString &token);   // for another device of the same account
     QHttpServerResponse logout(const QString &token);
@@ -39,4 +45,7 @@ private:
     Store &m_store;
     LoginLimiter m_limiter;
     Relay m_relay;
+    QUrl m_accountsUrl;
+    QString m_accountsToken;
+    QNetworkAccessManager m_net;
 };

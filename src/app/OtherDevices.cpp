@@ -9,6 +9,7 @@
 #include "player/PlaybackQueue.h"
 #include "player/PlayerEngine.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QNetworkReply>
 #include <QSettings>
@@ -160,7 +161,15 @@ QVariantMap OtherDevices::here() const
     s.insert("queueIndex", q.value("index"));
     s.insert("shuffle", q.value("shuffle"));
     s.insert("repeat", q.value("repeat"));
+    if (m_books > 0)
+        s.insert("books", m_books);
     return s;
+}
+
+void OtherDevices::tellBooks()
+{
+    m_books = QDateTime::currentMSecsSinceEpoch();
+    m_soon.start();
 }
 
 void OtherDevices::publish()
@@ -239,6 +248,8 @@ void OtherDevices::show(const QJsonObject &answer)
         if (m_clock.elapsed() - m_volumeMovedAt < 800)
             news.remove("volume");   // still the echo of a drag on the slider here
         d.state.insert(news);
+        if (news.contains("books") && std::exchange(m_booksSeen[v["id"].toString()], news.value("books")) != news.value("books"))
+            emit booksChanged();
         if (news.contains("position")) {
             d.at = news.value("position").toDouble();
             d.toldAt = m_clock.elapsed() - v["age"].toInteger();

@@ -6,6 +6,7 @@
 #include "core/HomeNetwork.h"
 #include "core/SecretStore.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
 #include <QHostAddress>
@@ -13,15 +14,19 @@
 #include <QJsonDocument>
 #include <QLocale>
 #include <QNetworkReply>
+#include <QPasswordDigestor>
 #include <QSaveFile>
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
 #include <QUrl>
+#include <memory>
 
 namespace {
 QString stateFile() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/sync-state.json"; }
 QString secretKey(const QString &server, const QString &user) { return "sync:" + server + '|' + user; }
+QString vaultName(const QString &server, const QString &user) { return "vault:" + server + '|' + user; }
 qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 }
 
@@ -30,8 +35,10 @@ SyncClient::SyncClient(Profile *profile, QObject *parent) : QObject(parent), m_p
     QSettings s;
     m_server = s.value("sync/server").toString();
     m_username = s.value("sync/username").toString();
-    if (!m_server.isEmpty())
+    if (!m_server.isEmpty()) {
         m_token = SecretStore::read(secretKey(m_server, m_username));
+        m_vaultKey = QByteArray::fromBase64(SecretStore::read(vaultName(m_server, m_username)).toLatin1());
+    }
     loadState();
     m_timer.setInterval(60 * 1000);
     m_soon.setSingleShot(true);
@@ -42,6 +49,12 @@ SyncClient::SyncClient(Profile *profile, QObject *parent) : QObject(parent), m_p
         m_timer.start();
         QTimer::singleShot(2000, this, &SyncClient::syncNow);
     }
+}
+
+SyncClient::~SyncClient()
+{
+    if (m_deriving)
+        m_deriving->wait();
 }
 
 bool SyncClient::acceptableUrl(const QString &url)
@@ -107,13 +120,19 @@ void SyncClient::linkProfile(const QString &server, const QString &invite, const
     m_token.clear();
     call("POST", "/link", {{"invite", invite}, {"profileId", m_profile->id()}, {"username", username},
                            {"password", password}, {"docs", docs}},
-         [this, base, local, at](int status, const QJsonObject &reply) {
+         [this, base, local, at, password](int status, const QJsonObject &reply) {
         if (status != 200)
             return;
         m_known = {};
         for (auto it = local.cbegin(); it != local.cend(); ++it)
             m_known.insert(it.key(), QJsonObject{{"fp", LocalDocs::fingerprint(it.value())}, {"at", at}});
         adopt(base, reply, false);
+        QStringList taken;
+        for (const QJsonValue &v : reply.value("taken").toArray())
+            taken.append(v.toString());
+        emit loginsGiven(reply.value("logins").toObject(), taken);
+        emit passwordGiven();
+        makeVaultKey(password);
     });
 }
 
@@ -125,19 +144,65 @@ void SyncClient::signIn(const QString &server, const QString &username, const QS
     m_server = base;
     m_token.clear();
     call("POST", "/login", {{"username", username}, {"password", password}},
-         [this, base](int status, const QJsonObject &reply) {
+         [this, base, password](int status, const QJsonObject &reply) {
         if (status != 200)
             return;
         m_known = {};
         adopt(base, reply, true);
+        emit passwordGiven();
+        makeVaultKey(password);
     });
+}
+
+void SyncClient::openVault(const QString &password)
+{
+    if (!linked() || m_deriving)
+        return;
+    // Not through call(): a typing mistake must not sign this device out.
+    request("POST", "/login", {{"username", m_username}, {"password", password}}, 30000, [this, password](int status, const QJsonObject &reply) {
+        if (status != 200)
+            return setStatus(status ? reply.value("error").toString() : tr("Can't reach %1: %2").arg(m_server, reply.value("error").toString()));
+        request("POST", "/logout", {}, 15000, [](int, const QJsonObject &) {});   // the login from before; the new one takes its place
+        m_token = reply.value("token").toString();
+        SecretStore::write(secretKey(m_server, m_username), m_token);
+        emit linkedChanged();
+        emit passwordGiven();
+        makeVaultKey(password);
+    });
+}
+
+// Slow on purpose, so that a stolen database can't be tried against many passwords; hence not on the UI thread.
+void SyncClient::makeVaultKey(const QString &password)
+{
+    if (m_deriving)
+        return;
+    const auto key = std::make_shared<QByteArray>();
+    const QString token = m_token;
+    m_deriving = QThread::create([key, password, salt = "tympanicz-vault-1" + m_profile->id().toUtf8()] {
+        *key = QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, password.toUtf8(), salt, 600000, 32);
+    });
+    connect(m_deriving, &QThread::finished, this, [this, key, token] {
+        m_deriving->deleteLater();
+        m_deriving = nullptr;
+        if (m_token == token && linked())   // still the same login
+            setVaultKey(*key);
+    });
+    m_deriving->start();
+}
+
+void SyncClient::setVaultKey(const QByteArray &key)
+{
+    m_vaultKey = key;
+    SecretStore::write(vaultName(m_server, m_username), QString::fromLatin1(key.toBase64()));
+    emit vaultChanged();
+    syncNow();
 }
 
 void SyncClient::newDeviceLogin(std::function<void(const QJsonObject &)> done)
 {
     if (!linked())
         return done({});
-    request("POST", "/session", {}, 15000, [done, login = QJsonObject{{"server", m_server}, {"username", m_username}}](int status, const QJsonObject &reply) {
+    request("POST", "/session", {}, 15000, [done, login = QJsonObject{{"server", m_server}, {"username", m_username}, {"vault", QString::fromLatin1(m_vaultKey.toBase64())}}](int status, const QJsonObject &reply) {
         QJsonObject l = login;
         if (status == 200)
             for (const QString key : {"token", "accountId"})
@@ -155,6 +220,8 @@ void SyncClient::useLogin(const QJsonObject &login)
         unlink();
     m_known = {};
     adopt(server, login, true);
+    if (const QByteArray key = QByteArray::fromBase64(login.value("vault").toString().toLatin1()); key.size() == 32)
+        setVaultKey(key);
 }
 
 void SyncClient::adopt(const QString &server, const QJsonObject &reply, bool firstSyncFromServer)
@@ -280,6 +347,9 @@ void SyncClient::unlink()
         call("POST", "/logout", {}, [](int, const QJsonObject &) {});
     forgetSecrets();
     m_token.clear();
+    m_vaultKey.clear();
+    for (const QString &f : LocalDocs::files("login"))   // of no use without the key, and not for the next account here
+        LocalDocs::write("login/" + f, {}, true);
     m_known = {};
     m_since = 0;
     QSettings().remove("sync");
@@ -313,8 +383,10 @@ void SyncClient::deleteServerAccount(const QString &password)
 
 void SyncClient::forgetSecrets()
 {
-    if (!m_server.isEmpty())
-        SecretStore::remove(secretKey(m_server, m_username));
+    if (m_server.isEmpty())
+        return;
+    SecretStore::remove(secretKey(m_server, m_username));
+    SecretStore::remove(vaultName(m_server, m_username));
 }
 
 void SyncClient::loadState()

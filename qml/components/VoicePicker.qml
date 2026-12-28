@@ -1,5 +1,5 @@
-// VoicePicker: chooses one of the voices set up in Read4U, such as a fast and a careful one, or leaves it to Read4U
-// ("" = its audiobook voice). A voice that is chosen but not there any more is still shown.
+// VoicePicker: chooses one of Read4U's presets ("Best quality", "Fast", the user's own) or voices, or leaves it to
+// Read4U ("" = its audiobook voice). A voice that is chosen but not there any more is still shown.
 import QtQuick
 import Tympanicz
 
@@ -13,7 +13,7 @@ SettingRow {
     label: qsTr("Read4U voice")
     TComboBox {
         width: parent.width
-        model: root.options.map(v => v || qsTr("Read4U's own choice"))
+        model: root.options.map(v => v ? Read4U.describe(v) : qsTr("Read4U's own choice"))
         currentIndex: root.options.indexOf(root.voice)
         onModelChanged: currentIndex = Qt.binding(() => root.options.indexOf(root.voice))
         onActivated: {

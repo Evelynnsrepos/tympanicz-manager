@@ -97,6 +97,21 @@ void MakeRequests::setVoice(const QString &voice)
     emit changed();
 }
 
+QVariantMap MakeRequests::bookVoices() const { return target() == "server" ? QVariantMap() : JobDocs::read(JobDocs::Maker, target()); }
+
+void MakeRequests::changePreset(const QVariantMap &preset)
+{
+    const QString to = target();
+    if (!bookVoices().contains("presets"))
+        return;
+    QVariantMap doc = preset;
+    doc.insert({{"maker", to}, {"at", now()}});
+    JobDocs::write(JobDocs::Preset, QUuid::createUuid().toString(QUuid::WithoutBraces), doc);
+    m_sync->syncSoon();
+    const QString name = JobDocs::read(JobDocs::Maker, to).value("name").toString();
+    emit said(isOn(to) ? tr("%1 gets the change in about a minute.").arg(name) : tr("%1 gets the change when it is on again.").arg(name));
+}
+
 void MakeRequests::setServerStepsIn(bool on)
 {
     m_stepsIn = on;
@@ -307,6 +322,9 @@ void MakeRequests::tick()
     for (const QString &id : JobDocs::ids(JobDocs::Maker))
         if (id != m_me && now() - JobDocs::read(JobDocs::Maker, id).value("at").toLongLong() > kKeep)
             JobDocs::remove(JobDocs::Maker, id);
+    for (const QString &id : JobDocs::ids(JobDocs::Preset))   // for a computer that never came back
+        if (now() - JobDocs::read(JobDocs::Preset, id).value("at").toLongLong() > kKeep)
+            JobDocs::remove(JobDocs::Preset, id);
     for (const QString &id : JobDocs::ids(JobDocs::Job)) {
         const QVariantMap job = JobDocs::read(JobDocs::Job, id);
         if (!mine(job)) {

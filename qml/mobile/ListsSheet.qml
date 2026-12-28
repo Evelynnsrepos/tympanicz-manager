@@ -10,7 +10,7 @@ TaskSheet {
     NowPlayingPanel {
         id: panel
         width: parent.width
-        height: sheet.parent ? sheet.parent.height * 0.7 : 480
+        height: sheet.parent ? sheet.parent.height * (Ui.low ? 0.8 : 0.7) : 480
         player: sheet.player
         withText: false
     }

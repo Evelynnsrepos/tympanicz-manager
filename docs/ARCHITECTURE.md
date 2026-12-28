@@ -37,7 +37,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` and its text (`.lrc`) per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice). `Handoff`: what each channel plays, its place and its queue in `queue/<channel>.json`, offered on the user's other devices | step 2 |
 | podcasts | `src/podcasts/` | `Podcasts`: subscriptions on the Audiobookshelf server, finding shows, new episodes, older ones from the feed (see "Podcasts"; unit-tested) | step 4 |
-| transfer | `src/transfer/` | Setting up one device from another with a QR code (see "Setting up a second device"; unit-tested). `SetupTransfer` (`Transfer` in QML): the steps. `SetupBundle`: what goes over. `DeviceLink`: the two devices finding each other. `SecretChannel` and `Curve25519`: the encrypted line. `QrCode`: drawing the code, `QrScanner`: reading it (Android, with ZXing-C++, fetched by CMake) | step 4 |
+| transfer | `src/transfer/` | Setting up one device from another with a QR code (see "Setting up a second device"; unit-tested). `SetupTransfer` (`Transfer` in QML): the steps. `SetupBundle`: what goes over. `DeviceLink`: the two devices finding each other. `SecretChannel` and `Curve25519`: the encrypted line. `QrCode`: drawing the code, `QrScanner`: reading it (Android, with ZXing-C++, fetched by CMake). `LoginVault` (`Logins` in QML): the server logins kept on the sync server, see ACCOUNTS.md | step 4 |
 | wrapped | `src/wrapped/` | The yearly wrapped (see "Yearly wrapped"). `PlayLog`: songs played on this device, per month. `YearStats`: the numbers of a year (pure, unit-tested). `Wrapped`: collects them and saves, copies and shares the cards as pictures | step 4 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `AudioCleanup` and `PcmOutput` (decoded audio on its way to the speakers: cleanup, joining songs), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
@@ -285,7 +285,8 @@ Test on an emulator or spare phone with `tests/android/run.sh APK`, or start the
 ## Made audiobooks
 
 Title page, contents, copyright page and repeated source addresses are left out first: by Read4U in what it
-extracts, by `MadeBook::Text::dropFrontMatter` for the rest.
+extracts, by `MadeBook::Text::dropFrontMatter` for the rest. Chapters of more than about an hour are cut into parts of
+half an hour (`splitLong`, and `split_long` on the server), because a chapter only plays once all of it is spoken.
 
 A book is made while it is listened to, or chapter by chapter as the user picks them. `AudiobookMaker` first makes
 everything up to and including the first real chapter (`MadeBook::firstPart`), then stops; with "Choose chapters" it
@@ -303,15 +304,27 @@ which moves the listener's place, the trims and the bookmarks, and `PlayerEngine
 
 Pausing (`pause`) or quitting keeps the finished chapters and `wanted`, so `goOn` continues with the chapter that was
 interrupted, also after a restart. Pausing Read4U also keeps the whole sentences spoken so far (`ChapterPart`, the file
-`.part-<chapter>` next to the chapters), and only the rest is spoken later. `setVoice` picks one of the voices set up in
-Read4U for the chapters that aren't made yet (`voice` in `meta.json`). It never starts again by itself. A book made again with another voice is built in
-`.making` and is the exception: cancelling that throws the new version away and keeps the old one.
+`.part-<chapter>` next to the chapters), and only the rest is spoken later. `setVoice` picks one of the voices or
+presets (`preset:<name>`) of Read4U for the chapters that aren't made yet (`voice` in `meta.json`). It never starts again by
+itself. After a power cut, Read4U takes the finished sentences of the interrupted chapter from its own disk store.
+
+A book made again with another voice is built in `.making-<id>`. The old version plays on until the new one reaches the
+listener's place, then takes its folder. `remake` in the old one's `meta.json` says after how many chapters that is, and
+that there is something to go on with: stopping, a failure or a restart keep the new version, `goOn` continues it, and
+`dropRemake` throws it away. Starting the book from its file once more begins a fresh version.
 
 `ShelfUploader` gives each book its own folder in an Audiobookshelf library through `/api/upload` (never an
 existing folder), adds later chapters and covers, and tells the server the chapter list. Once the server has made
 an item of the folder, that item and the local book are the same thing: `DownloadManager::serverId` and `localId`
 translate, the local files play, and the place is kept under the server's id. `AppContext::wireMadeBooks` connects
 all of this.
+
+When more of a book is on the server, an admin's `ShelfUploader` has the server read it at once (it waits
+ten seconds by itself), then `linked` or `grown` makes `OtherDevices::tellBooks` publish a new `books` time with this
+device's state. Devices whose app is on screen hear `booksChanged` and load their library again.
+
+`BookFolder` lists the books in a folder the user chose, without those that have been made (`source` in `meta.json`).
+`ChapterVoice::progress` follows the times Read4U writes for each sentence; `AudiobookMaker` looks once a second.
 
 Until a voice is chosen, it is Read4U where that is installed (`Read4USetup::installed`), else the system's.
 Having a book made on another device (the phone asks, the PC or the server makes it): [REMOTE-MAKING.md](REMOTE-MAKING.md).

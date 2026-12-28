@@ -84,6 +84,33 @@ void ChapterVoice::keepPart()
     part.save(m_job.part, partText());
 }
 
+double ChapterVoice::progress() const
+{
+    if (!speaking())
+        return m_busy ? 1 : 0;
+    qsizetype all = 0, spoken = 0;
+    int sentence = m_job.engine == "system" ? m_sentence : m_before.next;
+    double seconds = 0;
+    if (m_job.engine != "system" && m_proc) {
+        const bool header = m_pcm.startsWith("RIFF") && m_pcm.size() >= 44;
+        const int rate = header ? int(qFromLittleEndian<quint32>(m_pcm.constData() + 24)) : m_format.sampleRate();
+        seconds = rate > 0 ? m_pcm.size() / 2.0 / rate : 0;
+        m_proc->setReadChannel(QProcess::StandardError);
+        const QList<SpokenText::Line> lines = SpokenText::fromRead4U(m_proc->peek(m_proc->bytesAvailable()));
+        m_proc->setReadChannel(QProcess::StandardOutput);
+        if (!lines.isEmpty()) {
+            sentence += ChapterPart::reached(m_job.sentences.mid(m_before.next), lines, seconds).first;
+            seconds = 0;
+        }
+    }
+    for (int i = 0; i < m_job.sentences.size(); ++i) {
+        all += m_job.sentences[i].size();
+        spoken += i < sentence ? m_job.sentences[i].size() : 0;
+    }
+    // Piper and older Read4Us don't say where they are: about 15 characters a second, a calm narrator.
+    return all > 0 ? qMin(0.99, (spoken + seconds * 15) / all) : 0;
+}
+
 void ChapterVoice::stop(bool keep)
 {
     if (!m_busy)
@@ -95,8 +122,10 @@ void ChapterVoice::stop(bool keep)
     if (m_tts)
         m_tts->stop();
 #endif
-    if (m_proc)
+    if (m_proc) {
+        m_proc->disconnect(this);   // it ends later, when the next chapter may be under way
         m_proc->kill();
+    }
     if (m_recorder) {
         m_input->disconnect(this);
         m_recorder->disconnect(this);
@@ -163,7 +192,11 @@ void ChapterVoice::synthesizeProcess()
     } else {
         if (!m_job.lang.isEmpty())
             args << "--lang" << m_job.lang;
-        if (!m_job.voice.isEmpty())
+        // shortcut: a preset that is changed while a chapter is paused gives that chapter two voices. Keep what the
+        // preset said in ChapterPart if that happens.
+        if (m_job.voice.startsWith("preset:"))
+            args << "--preset" << m_job.voice.mid(7);
+        else if (!m_job.voice.isEmpty())
             args << "--voice" << m_job.voice;
         // Read like a narrator: lead-in, the chapter title, a breath, the text, a tail (Read4U skips a
         // first line that repeats the title).
@@ -171,10 +204,8 @@ void ChapterVoice::synthesizeProcess()
             args << "--title" << m_job.title;
     }
 
-    if (m_proc) {
-        m_proc->disconnect(this);   // a stopped one may still be ending
+    if (m_proc)
         m_proc->deleteLater();
-    }
     m_proc = new QProcess(this);
     connect(m_proc, &QProcess::errorOccurred, this, [this, program = piper ? m_job.piperPath : m_r4u->path()](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart)
@@ -184,7 +215,10 @@ void ChapterVoice::synthesizeProcess()
         HostProgram::set(m_proc, m_job.piperPath, args);
     else
         m_r4u->prepare(m_proc, args);
-    connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] { m_pcm += m_proc->readAllStandardOutput(); });
+    connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] {
+        m_pcm += m_proc->readAllStandardOutput();
+        emit spoke();
+    });
     connect(m_proc, &QProcess::finished, this, [this, piper](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;

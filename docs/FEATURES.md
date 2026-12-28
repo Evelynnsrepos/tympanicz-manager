@@ -66,7 +66,10 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Turn any EPUB into an offline audiobook (system voice, local Piper neural voice or Read4U studio voice, AAC with chapters, appears in Downloads)
 - [x] Turn a PDF ebook into an offline audiobook with Read4U (chapters from the PDF outline; "Make audiobook…" in the item dialog)
 - [x] On your own server: drop a PDF, EPUB, Word or text file in a folder and it becomes an audiobook in Audiobookshelf (server/README.md)
-- [x] Turn any PDF or text file on this device into an audiobook (Create in the sidebar, More > Create audiobook on phones; chapters from headings)
+- [x] Turn any PDF, EPUB, Word or text file on this device into an audiobook (Create in the sidebar, More > Create audiobook on phones; chapters from headings)
+- [x] A book folder on your computer: every PDF, EPUB, Word and text file in it shows up under Create, ready to be made into an audiobook
+- [x] Progress of an audiobook inside each chapter: under Create, on the book and in its chapter list
+- [x] A chapter made on the computer shows up in the phone's Library right away (needs the sync server; without it, when the app or Library opens)
 - [x] Have your PC make an audiobook while you are away with the phone; your server steps in when the PC is off, with a warning and a Stop button (docs/REMOTE-MAKING.md)
 - [x] Listen to an audiobook on one device while another one still makes the rest
 - [x] Read4U settings (Settings > Read4U and in the audiobook dialog): your usual Read4U setup or one just for Tympanicz, voice, device, cloning
@@ -74,6 +77,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request
 - [x] Choose which chapters of an audiobook are made, in any order; pause at any time, also in the middle of a chapter, and resume later, also after a restart
 - [x] Pause and resume from the phone while your PC or server makes an audiobook, and pick another of your Read4U voices (such as a fast one) for the rest
+- [x] Read4U presets for audiobooks (best, fast, your own): choose one per book, make them on the PC or from the phone
+- [x] Limit how busy audiobooks keep the graphics card, also while one is being made
+- [x] Stop an audiobook that is being made again in another voice and go on later; the old version stays until then
 - [x] Read-along text for made audiobooks: the sentence being read is lit, tap one to go there; also on your other devices and offline (docs/READ-ALONG.md)
 - [ ] Read-along text for other audiobooks (needs speech recognition)
 - [x] Cover for made audiobooks: from the PDF or the library ebook, pasted from the clipboard, or an image file
@@ -83,6 +89,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
 - [x] Continue on another device: the queue, the place and the volume follow through your own sync server
 - [x] Set up your phone from the computer or the other way round with one QR code: all server logins, settings, themes and playlists
+- [x] One login: the sync server keeps your logins for Audiobookshelf, Navidrome and Get music, encrypted, and signs a new device in to all of them
+- [x] Accounts on Audiobookshelf and Navidrome made by themselves for whoever gets an invite code
 - [x] Paste buttons next to the server, login and token fields
 - [x] Your phone as a remote for the computer: play, pause, seek, volume, queue, and moving what plays from one to the other, through your own sync server
 - [x] Continue where you left off after a restart, with the whole queue

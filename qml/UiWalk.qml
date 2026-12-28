@@ -84,6 +84,7 @@ Item {
         ["settings: connections", () => settings("connections")],
         ["settings: playback", () => settings("playback")],
         ["settings: read4u", () => settings("read4u")],
+        ["make a preset", () => { const p = find(win.contentItem, i => i instanceof PresetEditor && i.visible); if (p) p.open = true }],
         ["settings: appearance", () => settings("appearance")],
         ["settings: about", () => settings("about")],
         ["server steps in: warning", () => MakeElsewhere.warned(MakeElsewhere.jobs.length ? MakeElsewhere.jobs[0].id : "", qsTr("%1 is off, so your server makes this audiobook.").arg("a-computer-with-a-long-name"))],
@@ -98,7 +99,7 @@ Item {
         ["long lists get the page", () => { Nav.go("music"); Nav.songsRequested() }],
         ["long lists: checked", () => { const l = find(win.contentItem, i => i instanceof MusicPage).flickable
                                         check(l && l.height > win.height * 0.6, "the songs have too little room") }],
-    ].concat(Ui.mobileShell ? backSteps : [], [
+    ].concat(Ui.mobileShell ? backSteps : [], Ui.phone ? turnSteps : [], [
         ["home once more", () => Nav.go("home")],
         ["sheets, menus and dialogs", () => addPopups()],
     ])
@@ -126,13 +127,32 @@ Item {
         ]
     }
 
+    // Phones: turning keeps the page and what is open, and the player uses the space it gets either way.
+    function turn() { const w = win.width; win.width = win.height; win.height = w }
+    function player() { return Popups.all(win).find(p => p instanceof NowPlayingSheet) }
+    function checkPlayer() {
+        const art = find(player().contentItem, i => i instanceof RingCover)
+        check(player().opened, "the player closed when turned")
+        if (art && art.visible)
+            check(art.width >= (win.width > win.height ? win.height * 0.6 : Math.min(win.width * 0.75, win.height * 0.24)), "the cover is only " + Math.round(art.width) + " wide")
+    }
+    readonly property var turnSteps: [
+        ["turn: a settings section", () => { Nav.go("settings"); settings("playback") }],
+        ["turn: the phone", () => turn()],
+        ["turn: still there", () => check(find(win.contentItem, i => i.objectName === "settingsPage").section === "playback", "turning lost the section")],
+        ["turn: the player", () => { ReadAlong.shown = false; player().open() }],
+        ["turn: the player, back", () => { checkPlayer(); turn() }],
+        ["turn: the player, turned", () => {}],
+        ["turn: the player closes", () => { checkPlayer(); player().close() }],
+    ]
+
     Timer {
         interval: 500
         repeat: true
         running: true
         onTriggered: {
-            if (walk.step > 0)
-                walk.spills.scan(walk.win, walk.steps[walk.step - 1][0])
+            if (walk.step > 0 && walk.spills.scan(walk.win, walk.steps[walk.step - 1][0]))
+                return
             if (walk.step >= walk.steps.length) {
                 console.info("ui-walk: done")
                 stop()

@@ -7,7 +7,7 @@ Text {
     color: level === 3 ? Theme.textMuted : Theme.text
     font.family: level === 3 ? Theme.fontFamily : Theme.displayFamily
     font.capitalization: Font.AllUppercase
-    font.pixelSize: Theme.fontSize * (level === 1 ? (Ui.wide ? (Ui.windowClass === "compact" ? 2.4 : 3.4) : 3.6)
+    font.pixelSize: Theme.fontSize * (level === 1 ? (Ui.low ? (Ui.wide ? 1.7 : 2.2) : Ui.wide ? (Ui.windowClass === "compact" ? 2.4 : 3.4) : 3.6)
                                       : level === 2 ? (Ui.wide ? 1.4 : 1.6) : 0.95)
     // Wide page titles wrap to two lines instead of eliding on narrow screens.
     wrapMode: Ui.wide && level === 1 ? Text.WordWrap : Text.NoWrap

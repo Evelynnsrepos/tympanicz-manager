@@ -65,7 +65,7 @@ Item {
             }
         }
         Text { visible: Fetch.error.length > 0; text: Fetch.error; color: Theme.accent; Layout.fillWidth: true; wrapMode: Text.Wrap }
-        Text { visible: Fetch.message.length > 0 && Fetch.error.length === 0; text: Fetch.message; color: Theme.textMuted; Layout.fillWidth: true }
+        Text { visible: Fetch.message.length > 0 && Fetch.error.length === 0; text: Fetch.message; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
 
         RowLayout {
             visible: Fetch.configured

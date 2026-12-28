@@ -2,7 +2,8 @@
 // user has turned that on. It says every minute that it is there, takes the requests meant for it (JobDocs), lets
 // AudiobookMaker speak and ShelfUploader deliver, stays an hour ahead of the listener, and reports back.
 // A request is input from outside: only the id of a book on the Audiobookshelf server we are signed in to counts, and
-// the name of a voice that Read4U here has.
+// the name of a voice or preset that Read4U here has. Another device can also make a preset out of Read4U's voices here;
+// Read4USetup checks every value.
 // Without a fresh sync it stops working, because the server may have taken over the book meanwhile.
 #pragma once
 
@@ -37,6 +38,7 @@ private:
     void tick();
     bool inTouch() const;                                // synced a moment ago
     void sayHello();
+    void takePresets();
     void work(const QString &job, const QVariantMap &wish);
     void follow(const QString &book, const QString &serverId);
     QString voiceFor(const QVariantMap &wish) const;     // empty = Read4U's audiobook voice

@@ -1,4 +1,4 @@
-// AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDFs via
+// AudiobookDialog: turn the open ebook, or the server ebook or local file given as `book` (PDF, EPUB and Word files via
 // Read4U, text files with any voice), into an offline audiobook: pick the voice engine (system, a local
 // Piper model or Read4U with its settings), start (or first choose the chapters)/cancel, and follow progress. Or have another device make it
 // (MakeTarget). The result appears under Create and Downloads.
@@ -20,7 +20,7 @@ Popup {
     // { itemId, title, format } of a server book that is not open in the reader, or { file, title } on
     // this device; null = the open EPUB.
     property var book: null
-    readonly property bool needsRead4U: book !== null && (book.format === "pdf" || /\.pdf$/i.test(book.file || ""))
+    readonly property bool needsRead4U: book !== null && (book.format === "pdf" || /\.(pdf|epub|docx)$/i.test(book.file || ""))
     function startElsewhere() {
         if (!book) MakeElsewhere.request(Reader.itemId, Reader.title, "epub")
         else if (book.file) MakeElsewhere.requestFile(book.file, book.title)
@@ -94,6 +94,13 @@ Popup {
                     color: Theme.text
                     onHelpChanged: if (help) scroll.contentY = 0
                 }
+                VoicePicker {
+                    visible: AudiobookMaker.engine === "read4u" && !target.elsewhere && voices.length > 0
+                    label: qsTr("Voice for this book")
+                    voices: Read4U.choices
+                    voice: AudiobookMaker.bookVoice
+                    onPicked: voice => AudiobookMaker.bookVoice = voice
+                }
                 Read4USettings { visible: AudiobookMaker.engine === "read4u" && !target.elsewhere; Layout.fillWidth: true }
                 GridLayout {
                     visible: AudiobookMaker.engine === "piper" && !target.elsewhere
@@ -121,7 +128,7 @@ Popup {
             Layout.alignment: Qt.AlignRight
             TButton {
                 readonly property bool cancels: AudiobookMaker.busy && !target.elsewhere
-                text: cancels ? AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel") : qsTr("Close")
+                text: cancels ? AudiobookMaker.keeps ? qsTr("Stop for now") : qsTr("Cancel") : qsTr("Close")
                 onClicked: cancels ? AudiobookMaker.cancel() : dlg.close()
             }
             TButton { visible: !target.elsewhere; text: qsTr("Choose chapters…"); enabled: !AudiobookMaker.busy; onClicked: dlg.start(true) }

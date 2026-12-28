@@ -4,6 +4,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTest>
 #include <QUuid>
 
@@ -193,6 +195,51 @@ private slots:
         QVERIFY(Auth::verifyPassword("correct horse", h));
         QVERIFY(!Auth::verifyPassword("correct horsE", h));
         QVERIFY(h != Auth::hashPassword("correct horse"));   // salted
+    }
+
+    // Whoever gets a sync account gets the others too, when a service for that is set.
+    void accountsForNewPeople()
+    {
+        Store store;
+        QVERIFY(store.open(":memory:"));
+        Api api(store);
+        QTcpServer accounts;
+        QVERIFY(accounts.listen(QHostAddress::LocalHost));
+        QByteArray asked;
+        bool works = true;
+        connect(&accounts, &QTcpServer::newConnection, this, [&] {
+            QTcpSocket *s = accounts.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [&, s] {
+                asked += s->readAll();
+                if (!asked.contains("\"username\""))
+                    return;
+                s->write(works ? "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{\"logins\":{\"abs\":{\"username\":\"anna\"}},\"taken\":[\"Navidrome\"],\"token\":\"x\"}"
+                               : "HTTP/1.1 500 No\r\nConnection: close\r\n\r\n");
+                s->disconnectFromHost();
+            });
+        });
+        const auto link = [&](const QString &name, const QString &invite) {
+            asked.clear();
+            QJsonObject got;
+            bool answered = false;
+            api.linkWithAccounts({{"invite", invite}, {"profileId", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"username", name}, {"password", "correct horse"}},
+                                 [&](QHttpServerResponse r) { got = body(r); answered = true; });
+            if (!QTest::qWaitFor([&] { return answered; }))
+                return QJsonObject();
+            return got;
+        };
+        QVERIFY(!link("eve", store.createInvite()).value("token").toString().isEmpty());   // not set up: as before
+        QVERIFY(asked.isEmpty());
+        api.setAccountsService(QUrl(QString("http://127.0.0.1:%1/accounts").arg(accounts.serverPort())), "secret");
+        QVERIFY(link("anna", "WRONG").contains("error"));
+        QVERIFY(asked.isEmpty());   // nothing is made without an invite code
+        const QJsonObject got = link("anna", store.createInvite());
+        QVERIFY(asked.contains("Bearer secret") && asked.contains("correct horse"));
+        QCOMPARE(got.value("logins")["abs"]["username"].toString(), QString("anna"));
+        QCOMPARE(got.value("taken").toArray().size(), 1);
+        QVERIFY(got.value("token").toString().size() > 10);
+        works = false;
+        QVERIFY(!link("ben", store.createInvite()).value("token").toString().isEmpty());   // the sync account is there anyway
     }
 };
 

@@ -14,15 +14,16 @@ Rectangle {
     // Books from before chapters were made one by one don't say how many there are.
     readonly property int count: modelData.chapterCount || 0
     readonly property int made: (modelData.nextChapter || 0) - (modelData.skipped || []).length
-    readonly property bool working: (AudiobookMaker.queue[modelData.itemId] || []).length > 0
-    readonly property bool stopped: !working && (modelData.wanted || []).length > 0
+    readonly property bool remake: (modelData.remake || 0) > 0   // a new version of it is begun
+    readonly property bool working: (AudiobookMaker.queue[modelData.itemId] || []).length > 0 || current
+    readonly property bool current: AudiobookMaker.busy && AudiobookMaker.current === modelData.itemId
+    readonly property bool stopped: !working && (remake || (modelData.wanted || []).length > 0)
     readonly property string serverId: Downloads.downloads.length >= 0 ? Downloads.serverId(modelData.itemId) : ""
     readonly property real place: Sync.pendingCount >= 0 ? Sync.resumeTime(serverId || modelData.itemId, "") : 0
     function paste() {
         if (!AudiobookMaker.pasteCover(modelData.itemId)) Nav.toast(qsTr("Copy an image first, then paste it here."))
     }
 
-    width: ListView.view.width
     height: 88
     radius: Theme.radiusSmall
     color: Theme.surface
@@ -55,12 +56,14 @@ Rectangle {
                 Layout.fillWidth: true
                 color: Theme.textMuted
                 elide: Text.ElideRight
-                text: [row.stopped ? qsTr("Paused") : "", row.count > 0 && row.made < row.count ? qsTr("%1 of %2 chapters").arg(row.made).arg(row.count) : qsTr("All chapters"),
+                text: [row.current ? AudiobookMaker.making < 0 ? qsTr("Making a new version, %1%").arg(Math.floor(AudiobookMaker.progress * 100))
+                                                  : qsTr("Making chapter %1, %2%").arg(AudiobookMaker.making + 1).arg(Math.floor(AudiobookMaker.chapterProgress * 100))
+                                   : row.working ? qsTr("Waiting") : row.stopped ? row.remake ? qsTr("New version paused") : qsTr("Paused") : "", row.count > 0 && row.made < row.count ? qsTr("%1 of %2 chapters").arg(row.made).arg(row.count) : qsTr("All chapters"),
                        row.place > 0 ? qsTr("%1 of %2").arg(App.formatTime(row.place)).arg(App.formatTime(row.modelData.duration || 0))
                                      : App.formatTime(row.modelData.duration || 0),
                        row.serverId ? qsTr("on Audiobookshelf") : ""].filter(t => t).join(" · ")
             }
-            TProgress { Layout.fillWidth: true; Layout.topMargin: 4; visible: row.count > 0; value: row.made / Math.max(1, row.count) }
+            TProgress { Layout.fillWidth: true; Layout.topMargin: 4; visible: row.count > 0; value: row.current && AudiobookMaker.making < 0 ? AudiobookMaker.progress : (row.made + (row.current ? AudiobookMaker.chapterProgress : 0)) / Math.max(1, row.count) }
         }
         TButton {
             visible: !row.compact && !row.modelData.cover
@@ -75,6 +78,7 @@ Rectangle {
         TButton {
             visible: row.working || row.stopped
             primary: row.stopped
+            enabled: row.working || !row.remake || !AudiobookMaker.busy   // a new version doesn't wait in line
             text: row.working ? qsTr("Pause") : qsTr("Resume")
             onClicked: row.working ? AudiobookMaker.pause(row.modelData.itemId) : AudiobookMaker.goOn(row.modelData.itemId)
         }

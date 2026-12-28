@@ -12,7 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp src/app/AppSetup.cpp
     src/transfer/Curve25519.h src/transfer/Curve25519.cpp src/transfer/QrCode.h src/transfer/QrCode.cpp src/transfer/SecretChannel.h src/transfer/SecretChannel.cpp
-    src/transfer/DeviceLink.h src/transfer/DeviceLink.cpp src/transfer/SetupBundle.h src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.h src/transfer/SetupTransfer.cpp
+    src/transfer/DeviceLink.h src/transfer/DeviceLink.cpp src/transfer/LoginVault.h src/transfer/LoginVault.cpp src/transfer/SetupBundle.h src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.h src/transfer/SetupTransfer.cpp
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
@@ -49,6 +49,7 @@ qt_add_executable(tympanicz
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp src/ebook/ComicBook.h src/ebook/ComicBook.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
+    src/ebook/BookFolder.h src/ebook/BookFolder.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
     src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp src/ebook/ChapterPart.h src/ebook/ChapterPart.cpp
@@ -99,7 +100,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml
+        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml qml/components/PresetEditor.qml
         qml/components/ReadAlongView.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
@@ -394,6 +395,15 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_chapterpart PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_chapterpart COMMAND test_chapterpart)
     set_tests_properties(test_chapterpart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_maker tests/test_maker.cpp tests/FakeServer.h tests/FakeSecrets.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp src/ebook/BookFolder.cpp
+        src/ebook/ChapterVoice.cpp src/ebook/ChapterPart.cpp src/ebook/Read4USetup.cpp src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp src/ebook/ReadAloud.cpp
+        src/ebook/TextBook.cpp src/ebook/ShelfUploader.cpp src/making/MakeWorker.cpp src/making/JobDocs.cpp src/account/LocalDocs.cpp
+        src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/core/ZipFile.cpp
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
+    target_include_directories(test_maker PRIVATE src)
+    target_link_libraries(test_maker PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test ZLIB::ZLIB tympanicz_archive)
+    add_test(NAME test_maker COMMAND test_maker)
+    set_tests_properties(test_maker PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_making tests/test_making.cpp src/making/JobDocs.cpp src/making/BookTags.cpp src/making/BookSender.cpp
         src/making/MakeRequests.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp
         src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp)
@@ -462,6 +472,14 @@ if(TYMPANICZ_TESTS)
     endif()
     add_test(NAME test_transfer COMMAND test_transfer)
     set_tests_properties(test_transfer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_logins tests/test_logins.cpp tests/FakeServer.h tests/FakeSecrets.h
+        src/transfer/Curve25519.cpp src/transfer/SecretChannel.cpp src/transfer/LoginVault.cpp
+        src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sources/FetchClient.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp)
+    target_include_directories(test_logins PRIVATE src)
+    target_link_libraries(test_logins PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_logins COMMAND test_logins)
+    set_tests_properties(test_logins PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Autoplay with the real queue and a fake music server
     qt_add_executable(test_autoplay tests/test_autoplay.cpp src/app/Autoplay.h src/app/Autoplay.cpp src/player/PlaybackQueue.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp tests/FakeServer.h tests/FakeSecrets.h)

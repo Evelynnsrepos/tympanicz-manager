@@ -19,7 +19,10 @@ Popup {
     height: parent.height
     modal: true
     focus: true
-    padding: Ui.margin
+    leftPadding: Ui.margin + Ui.safe.left
+    rightPadding: Ui.margin + Ui.safe.right
+    topPadding: Ui.margin + Ui.safe.top
+    bottomPadding: Ui.margin + Ui.safe.bottom
     closePolicy: Popup.CloseOnEscape
     background: Rectangle { color: Theme.background }
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durShort } }
@@ -99,8 +102,10 @@ Popup {
         }
         Row {
             id: marks
-            anchors { top: top.bottom; topMargin: Theme.spacing; horizontalCenter: parent.horizontalCenter }
-            width: Math.min(parent.width, 420)
+            // Held sideways the card has the whole height; years and marks stand on its left, the buttons on its right.
+            anchors { top: top.bottom; topMargin: Theme.spacing }
+            x: Ui.low ? 0 : (parent.width - width) / 2
+            width: Ui.low ? year.width : Math.min(parent.width, 420)
             spacing: Theme.spacing * 0.5
             Repeater {
                 model: view.kinds.length
@@ -116,7 +121,8 @@ Popup {
 
         Item {
             id: stage
-            anchors { top: marks.bottom; bottom: note.text.length ? note.top : buttons.top; left: parent.left; right: parent.right; topMargin: Theme.spacing; bottomMargin: Theme.spacing }
+            anchors { top: Ui.low ? parent.top : marks.bottom; bottom: Ui.low ? parent.bottom : note.text.length ? note.top : buttons.top; left: parent.left; right: parent.right
+                      topMargin: Ui.low ? 0 : Theme.spacing; bottomMargin: Ui.low ? 0 : Theme.spacing }
             readonly property real fit: Math.min(width / 1080, height / 1920)
             Item {
                 id: frame
@@ -164,9 +170,9 @@ Popup {
         // What the numbers leave out. Only here, not in the pictures.
         Text {
             id: note
-            anchors { bottom: buttons.top; bottomMargin: Theme.spacing }
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
+            anchors { bottom: Ui.low ? parent.bottom : buttons.top; bottomMargin: Ui.low ? 0 : Theme.spacing }
+            width: Ui.low ? parent.width * 0.25 : parent.width
+            horizontalAlignment: Ui.low ? Text.AlignLeft : Text.AlignHCenter
             wrapMode: Text.Wrap
             color: Theme.textMuted
             font.pixelSize: Theme.fontSize * 0.85
@@ -178,8 +184,10 @@ Popup {
             id: buttons
             visible: view.kinds.length > 0
             enabled: !view.working
-            anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-            width: Math.min(parent.width, all)
+            anchors.bottom: parent.bottom
+            x: (parent.width - width) / (Ui.low ? 1 : 2)
+            width: Ui.low ? widest : Math.min(parent.width, all)
+            readonly property real widest: visibleChildren.reduce((w, b) => Math.max(w, b.width), 0)
             spacing: Theme.spacing
             readonly property real all: visibleChildren.reduce((w, b) => w + b.width + spacing, 0)
             TButton {

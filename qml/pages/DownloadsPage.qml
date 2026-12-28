@@ -72,7 +72,7 @@ PageScaffold {
                 visible: AudiobookMaker.busy
                 Text { text: AudiobookMaker.status; color: Theme.text; Layout.fillWidth: true; Layout.preferredWidth: 2; elide: Text.ElideRight }
                 TProgress { Layout.fillWidth: true; Layout.preferredWidth: 1; value: AudiobookMaker.progress }
-                TButton { text: AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
+                TButton { text: AudiobookMaker.keeps ? qsTr("Stop for now") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
             }
             Item { visible: page.items.length > 0; Layout.preferredHeight: 1 }
         }

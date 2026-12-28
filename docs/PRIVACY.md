@@ -37,7 +37,7 @@ deleting its settings and data folders) removes everything else.
 |---|---|---|
 | Your Audiobookshelf server | always, when signed in | login, playback sessions (also those from offline listening, with date, time and length), progress, bookmarks, device name |
 | Your Audiobookshelf server | when you make an audiobook, unless you turn it off under Create | the audiobook: audio, its text, cover, title, author, chapter names |
-| Your Audiobookshelf server | when you have an audiobook made on another device | tags on the ebook with the state of the work and the names of the Read4U voices (server only), and the PDF or ebook file if you pick one from this device |
+| Your Audiobookshelf server | when you have an audiobook made on another device | tags on the ebook with the state of the work and the names of the Read4U voices and presets (server only), and the PDF or ebook file if you pick one from this device |
 | Your Audiobookshelf server | when you add files to your library | the files you confirm in the "Add files" sheet, their title and author |
 | Your Get music service (tympanicz-fetch) | when you add music files | the files you confirm in the "Add files" sheet |
 | Your Navidrome server | if you add one | login, what you play and when (also what you played offline), liked songs, searches (also for songs of an imported playlist) |
@@ -66,9 +66,11 @@ it to a sync server that you or someone you trust hosts. Before linking, the app
 be uploaded: username, profile name and id, themes, mixed playlists, the songs you played (for the yearly wrapped), trims, playback speeds, audio cleanup
 choices, skip, crossfade, gapless and loudness settings, volumes, reading positions, what you are playing with its place, queue and the
 name of the device, the Invidious address, and, if you have audiobooks made on your computer, its name, when it was
-last on, the names of its Read4U voices, and the titles and progress of the requested books until they are finished or removed. So that your devices
-can control each other, the server also holds what each one plays right now, its place, queue, volume and device name, in memory only and
-for at most half a minute after that device leaves; you can turn this off per device. The server
+last on, the names of its Read4U voices and presets, and the titles and progress of the requested books until they are finished or removed. So that your devices
+can control each other, the server also holds what each one plays right now, its place, queue, volume, device name and when it last put a made audiobook on your server, in memory only and
+for at most half a minute after that device leaves; you can turn this off per device. Your logins for Audiobookshelf, Navidrome and Get music are
+uploaded too, encrypted with a key that your device makes from your sync password. If the server is set up to, it also makes accounts with the same
+name and password for you on its Audiobookshelf and Navidrome. The server
 stores a salted hash of your password, never the password. Whoever runs that server is the
 controller for that data. In Settings you can export the server data, or delete the account on
 the server, at any time.

@@ -8,13 +8,17 @@
 #include "downloads/DownloadManager.h"
 #include "lyrics/SpokenText.h"
 
+#include <QDateTime>
 #include <QFileInfo>
 #include <QHttpMultiPart>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QUrl>
+
+#include <utility>
 
 namespace {
 qint64 coverStamp(const QString &path)
@@ -61,6 +65,10 @@ QString ShelfUploader::library() const
     for (const QVariant &l : libs)
         if (l.toMap().value("id") == chosen)
             return chosen;
+    for (const QVariant &l : libs)   // next to one for ebooks
+        if (l.toMap().value("settings").toMap().value("audiobooksOnly").toBool()
+            || l.toMap().value("name").toString().contains(QRegularExpression("audio|hörb", QRegularExpression::CaseInsensitiveOption)))
+            return l.toMap().value("id").toString();
     return libs.value(0).toMap().value("id").toString();
 }
 
@@ -223,6 +231,17 @@ void ShelfUploader::uploadFiles(const QString &id)
     next();
 }
 
+// By itself the server reads a new file after ten seconds. An admin can have it look now, before it has noticed the file:
+// from then on until those ten seconds are over, a scan leaves out what is new, also what came just before.
+void ShelfUploader::announce(const QString &id)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_admin && now - std::exchange(m_newsAt[id], now) > 15000)
+        m_abs->postJson("/api/items/" + shelfOf(id).value("serverId").toString() + "/scan", QJsonDocument(QJsonObject()),
+                        [this, id](const QJsonDocument &) { emit grown(id); }, [](int, const QString &) {});
+    QTimer::singleShot(15000, this, [this, id] { emit grown(id); });
+}
+
 // A chapter's text that isn't on the server while its audio is; empty: none.
 QString ShelfUploader::nextText(const QString &id) const
 {
@@ -266,6 +285,8 @@ void ShelfUploader::uploadOne(const QString &id, const QString &path)
             now.insert("texts", now.value("texts").toStringList() << name);
         else
             now.insert("files", now.value("files").toStringList() << name);
+        if (now.contains("serverId") && !name.endsWith(".lrc"))
+            announce(id);
         sent(id, now);
     });
 }
@@ -335,13 +356,15 @@ void ShelfUploader::sent(const QString &id, const QVariantMap &shelf)
 
 void ShelfUploader::find(const QString &id, int attempt)
 {
-    // The server waits about ten seconds for more files before it reads a new folder.
+    // The server waits about ten seconds for more files before it reads a new folder, unless an admin has it look now.
     static const QList<int> waits{12, 10, 20, 60, 180, 600};
     if (attempt >= waits.size()) {
         m_searching.removeAll(id);   // syncAll looks again later
         return;
     }
-    QTimer::singleShot(waits[attempt] * 1000, this, [=] {
+    if (attempt == 0 && m_admin)
+        m_abs->postJson("/api/libraries/" + shelfOf(id).value("library").toString() + "/scan", QJsonDocument(QJsonObject()), {}, [](int, const QString &) {});
+    QTimer::singleShot(m_admin && attempt < 2 ? 2000 : waits[attempt] * 1000, this, [=] {
         const QVariantMap shelf = shelfOf(id);
         if (shelf.isEmpty() || shelf.contains("serverId") || shelf.value("server").toString() != m_abs->serverUrl()) {
             m_searching.removeAll(id);
@@ -349,8 +372,6 @@ void ShelfUploader::find(const QString &id, int attempt)
         }
         const QString library = shelf.value("library").toString(), author = shelf.value("author").toString();
         const QString path = (author.isEmpty() ? QString() : author + '/') + shelf.value("title").toString();
-        if (attempt == 3 && m_admin)   // no luck so far: this library may not watch its folders
-            m_abs->postJson("/api/libraries/" + library + "/scan", QJsonDocument(QJsonObject()), {}, [](int, const QString &) {});
         // Some servers name a book by its folder, which leaves out signs like : and ", so every other try asks for that name.
         const QString title = attempt % 2 ? shelf.value("title").toString() : MadeBook(folderOf(id)).meta().value("title").toString();
         m_abs->getJson("/api/libraries/" + library + "/search?limit=50&q=" + QUrl::toPercentEncoding(title),
@@ -361,6 +382,7 @@ void ShelfUploader::find(const QString &id, int attempt)
                     continue;
                 QVariantMap now = shelfOf(id);
                 now.insert("serverId", item.value("id").toString());
+                m_newsAt[id] = QDateTime::currentMSecsSinceEpoch();
                 m_searching.removeAll(id);
                 if (saveShelf(id, now)) {
                     m_downloads->scan();

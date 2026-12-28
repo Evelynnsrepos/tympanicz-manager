@@ -89,25 +89,47 @@ QVariantMap MakeWorker::metaOf(const QString &book) const { return MadeBook(m_do
 
 void MakeWorker::sayHello()
 {
-    const QVariantMap before = JobDocs::read(JobDocs::Maker, m_me);
-    const QStringList known = before.value("voices").toStringList();
-    const QStringList voices = m_r4u->ready() ? m_r4u->myVoices() : known;
-    if (now() - m_helloAt < kHello && voices == known)
+    QVariantMap known = JobDocs::read(JobDocs::Maker, m_me);
+    const qint64 before = known.take("at").toLongLong();
+    QVariantMap hello = m_r4u->ready() ? m_r4u->bookVoices() : known;   // the other devices choose from them
+    hello.insert("name", Device::name());
+    // Through JSON and back, so that lists compare the same.
+    const bool same = QJsonObject::fromVariantMap(hello) == QJsonObject::fromVariantMap(known);
+    if (now() - m_helloAt < kHello && same)
         return;
     m_helloAt = now();
-    if (now() - m_voicesAt > kVoices) {   // the other devices choose from them
+    if (now() - m_voicesAt > kVoices) {
         m_voicesAt = now();
         m_r4u->refresh();
     }
-    JobDocs::write(JobDocs::Maker, m_me, {{"name", Device::name()}, {"at", m_helloAt}, {"voices", voices}});
-    if (voices != known || m_helloAt - before.value("at").toLongLong() > 2 * kHello)   // back on: somebody may be waiting
+    hello.insert("at", m_helloAt);
+    JobDocs::write(JobDocs::Maker, m_me, hello);
+    if (!same || m_helloAt - before > 2 * kHello)   // back on: somebody may be waiting
         m_sync->syncSoon();
+}
+
+void MakeWorker::takePresets()
+{
+    if (!m_r4u->ready())
+        return;   // sayHello asks it; until then they wait
+    for (const QString &id : JobDocs::ids(JobDocs::Preset)) {
+        const QVariantMap wish = JobDocs::read(JobDocs::Preset, id);
+        if (wish.value("maker") != m_me)
+            continue;
+        if (wish.value("remove").toBool())
+            m_r4u->removePreset(wish.value("name").toString());
+        else
+            m_r4u->savePreset(wish);
+        JobDocs::remove(JobDocs::Preset, id);   // also one that makes no sense
+    }
 }
 
 void MakeWorker::tick()
 {
-    if (m_enabled && m_sync->linked())
+    if (m_enabled && m_sync->linked()) {
         sayHello();
+        takePresets();
+    }
     QStringList mine;
     if (m_enabled)
         for (const QString &job : JobDocs::ids(JobDocs::Job)) {
@@ -138,7 +160,7 @@ void MakeWorker::tick()
 QString MakeWorker::voiceFor(const QVariantMap &wish) const
 {
     const QString voice = wish.value("voice").toString();
-    return m_r4u->myVoices().contains(voice) ? voice : QString();
+    return m_r4u->choices().contains(voice) ? voice : QString();
 }
 
 // Paused at this computer: until somebody goes on here, or on the device that asked (that changes `go`).
@@ -169,6 +191,15 @@ void MakeWorker::work(const QString &job, const QVariantMap &wish)
         state.insert({{"state", "paused"}, {"here", false}});
         report(job, state);
         return;
+    }
+    if (m_maker->waits() && m_maker->current() == book) {   // paused in Read4U: the same to the one who asked
+        if (!before.value("here").toBool() || before.value("go").toString() == wish.value("go").toString()) {
+            QVariantMap state = before;
+            state.insert({{"state", "paused"}, {"here", true}, {"go", wish.value("go").toString()}});
+            report(job, state);
+            return;
+        }
+        m_r4u->resumeBooks();
     }
     const QVariantMap meta = metaOf(book);
     // Only when they choose another one: somebody here may have changed it since.

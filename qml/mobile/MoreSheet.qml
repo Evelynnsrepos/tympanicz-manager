@@ -44,19 +44,23 @@ TaskSheet {
             }
         }
 
-        Repeater {
-            model: more.entries
-            ItemDelegate {
-                required property var modelData
-                width: parent.width
-                height: Ui.touchMin + 4
-                onClicked: { more.close(); more.activated(modelData[0]) }
-                contentItem: Row {
-                    spacing: Theme.spacing
-                    Icon { anchors.verticalCenter: parent.verticalCenter; name: modelData[2]; color: Theme.accent }
-                    Heading { anchors.verticalCenter: parent.verticalCenter; level: 3; text: modelData[1] }
+        Flow {
+            width: parent.width
+            spacing: parent.spacing
+            Repeater {
+                model: more.entries
+                ItemDelegate {
+                    required property var modelData
+                    width: Ui.low ? (parent.width - parent.spacing) / 2 : parent.width
+                    height: Ui.touchMin + 4
+                    onClicked: { more.close(); more.activated(modelData[0]) }
+                    contentItem: Row {
+                        spacing: Theme.spacing
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: modelData[2]; color: Theme.accent }
+                        Heading { anchors.verticalCenter: parent.verticalCenter; level: 3; text: modelData[1] }
+                    }
+                    background: Rectangle { radius: Theme.radiusSmall; color: parent.down ? Theme.surfaceAlt : "transparent" }
                 }
-                background: Rectangle { radius: Theme.radiusSmall; color: parent.down ? Theme.surfaceAlt : "transparent" }
             }
         }
     }

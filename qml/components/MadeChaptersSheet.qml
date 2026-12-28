@@ -14,7 +14,10 @@ TaskSheet {
     readonly property var chapters: opened && book && AudiobookMaker.queue && AudiobookMaker.making > -2 ? AudiobookMaker.chapters(itemId) : []
     readonly property int left: chapters.filter(c => c.state !== "made").length
     readonly property bool active: (AudiobookMaker.queue[itemId] || []).length > 0
+    readonly property bool remaking: AudiobookMaker.busy && AudiobookMaker.current === itemId && AudiobookMaker.making < 0
+    readonly property bool remake: !remaking && !!book && (book.remake || 0) > 0   // its new version waits
     readonly property int stopped: active || !book ? 0 : (book.wanted || []).length
+    readonly property string problem: AudiobookMaker.problems[itemId] || ""
     readonly property bool read4u: opened && AudiobookMaker.usesRead4U(itemId)
     function show(id) { itemId = id; open() }
     onOpened: if (read4u && !Read4U.ready) Read4U.refresh()
@@ -26,25 +29,28 @@ TaskSheet {
         width: parent.width
         spacing: Theme.spacing
         Text { Layout.fillWidth: true; text: sheet.book ? sheet.book.title : ""; color: Theme.textMuted; elide: Text.ElideRight }
-        Text {
+        VoiceStatus {
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
             color: Theme.text
-            text: sheet.active ? AudiobookMaker.current === sheet.itemId ? AudiobookMaker.status : qsTr("Waiting for another audiobook to be made.")
+            text: sheet.active || sheet.remaking ? AudiobookMaker.current === sheet.itemId ? AudiobookMaker.status : qsTr("Waiting for another audiobook to be made.")
+                : sheet.problem ? qsTr("A chapter could not be made: %1").arg(sheet.problem)
+                : sheet.remake ? qsTr("Paused. Its new version is not finished yet; until then this one stays.")
                 : sheet.stopped > 0 ? qsTr("Paused. Chapters still to come: %1. Finished chapters stay.").arg(sheet.stopped)
                 : sheet.left > 0 ? qsTr("Make the chapters you want, in any order.") : qsTr("All chapters are made.")
         }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing
-            TButton { visible: sheet.active; primary: true; iconName: "pause"; text: qsTr("Pause"); onClicked: AudiobookMaker.pause(sheet.itemId) }
-            TButton { visible: sheet.stopped > 0; primary: true; iconName: "play"; text: qsTr("Resume"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
+            TButton { visible: AudiobookMaker.waits && (sheet.active || sheet.remaking); primary: true; iconName: "play"; text: qsTr("Resume books in Read4U"); onClicked: Read4U.resumeBooks() }
+            TButton { visible: sheet.active || sheet.remaking; primary: true; iconName: "pause"; text: qsTr("Pause"); onClicked: AudiobookMaker.pause(sheet.itemId) }
+            TButton { visible: sheet.stopped > 0 || sheet.remake; enabled: !sheet.remake || !AudiobookMaker.busy; primary: true; iconName: "play"; text: qsTr("Resume"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
+            TButton { visible: sheet.remake; text: qsTr("Discard the new version"); onClicked: AudiobookMaker.dropRemake(sheet.itemId) }
             TButton { visible: sheet.left > 0; text: qsTr("Next chapter"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 1) }
             TButton { visible: sheet.left > 0; text: qsTr("Make all chapters"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 0) }
         }
         VoicePicker {
             visible: sheet.read4u && sheet.left > 0 && voices.length > 0
-            voices: Read4U.myVoices
+            voices: Read4U.choices
             voice: sheet.book && sheet.book.voice || ""
             onPicked: voice => AudiobookMaker.setVoice(sheet.itemId, voice)
         }
@@ -82,9 +88,10 @@ TaskSheet {
                         elide: Text.ElideRight
                         font.pixelSize: Theme.fontSize * 0.85
                         text: row.chapter.state === "made" ? App.formatTime(row.chapter.seconds)
-                            : [row.chapter.state === "making" ? qsTr("Making…") : row.chapter.state === "waiting" ? qsTr("Waiting") : "",
+                            : [row.chapter.state === "making" ? qsTr("Making, %1%").arg(Math.floor(AudiobookMaker.chapterProgress * 100)) : row.chapter.state === "waiting" ? qsTr("Waiting") : "",
                                qsTr("about %1").arg(App.formatTime(row.chapter.seconds))].filter(t => t).join(" · ")
                     }
+                    TProgress { Layout.fillWidth: true; Layout.topMargin: 2; visible: row.chapter.state === "making"; value: AudiobookMaker.chapterProgress }
                 }
                 Icon { visible: row.chapter.state === "made"; Layout.rightMargin: Theme.spacing; name: "check"; color: Theme.accent }
                 IconButton {

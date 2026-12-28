@@ -31,7 +31,7 @@ Item {
                     onClicked: App.playList(YouTube.results, 0)
                 }
             }
-            Text { visible: YouTube.error.length > 0; text: YouTube.error; color: Theme.textMuted }
+            Text { visible: YouTube.error.length > 0; text: YouTube.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
             BusyIndicator { visible: YouTube.busy; running: visible; Layout.alignment: Qt.AlignHCenter }
             Item { Layout.preferredHeight: 1 }
         }

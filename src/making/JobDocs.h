@@ -1,6 +1,7 @@
 // JobDocs: the small files behind making an audiobook on another device (docs/REMOTE-MAKING.md), in
 // <AppData>/making/<kind>/<id>.json. SyncClient carries them between the user's devices (LocalDocs). Every kind
-// has one writer: Maker the computer that makes books, Job the device that asks, State the computer again.
+// has one writer: Maker the computer that makes books, Job the device that asks, State the computer again, Preset the
+// device where somebody made a Read4U preset for that computer, which removes it once it is done.
 #pragma once
 
 #include <QString>
@@ -9,7 +10,8 @@
 
 namespace JobDocs {
 
-inline const QString Maker = QStringLiteral("maker"), Job = QStringLiteral("job"), State = QStringLiteral("jobstate");
+inline const QString Maker = QStringLiteral("maker"), Job = QStringLiteral("job"), State = QStringLiteral("jobstate"),
+    Preset = QStringLiteral("makerpreset");
 
 QStringList ids(const QString &kind);
 QVariantMap read(const QString &kind, const QString &id);   // empty if there is none

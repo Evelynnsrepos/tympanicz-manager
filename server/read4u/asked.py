@@ -6,11 +6,12 @@ from pathlib import Path
 
 from programs import Stopped, run
 
+PRESET = "preset:"                     # before the name of a preset: a voice per language and a quality
 WANTED = "make-audiobook"
 ALL = WANTED + ":all"                  # every chapter, not only while listening
 CONTINUE = WANTED + ":continue:"       # <audiobook id>:<chapters made>:<chapters>: go on where a computer stopped
 PAUSE = WANTED + ":pause"              # wait; the chapter goes on where it is once this is gone
-VOICE = WANTED + ":voice:"             # <the name of a voice in Read4U>, for what isn't made yet
+VOICE = WANTED + ":voice:"             # <the name of a voice in Read4U, or preset:<name>>, for what isn't made yet
 VOICES = WANTED + ":voices:"           # our answer: the names to choose from, with | between them
 STATE = WANTED + ":state:"             # making|ready|paused|done:<made>:<chapters>:<audiobook id>:<seconds>:<whole>, or failed:<why>
 
@@ -19,6 +20,7 @@ class Asked:
     def __init__(self, maker):
         self.maker, self.shelf = maker, maker.shelf
         self.voices = []
+        self.presets = {}   # name: the languages it can speak here
 
     def tags(self, ebook):
         item = self.shelf.item(ebook)
@@ -40,7 +42,11 @@ class Asked:
     def voice(self, book):
         """The voice to speak with, empty = Read4U's own choice, also when it doesn't know the one that was chosen."""
         voice = book.get("voice", "")
-        return voice if voice in self.voices else ""
+        return voice if voice in self.choices(book["lang"]) else ""
+
+    def choices(self, lang=None):
+        """What a book can be read with, presets first. lang: only those that can speak it."""
+        return [PRESET + name for name, langs in self.presets.items() if (lang in langs if lang else langs)] + self.voices
 
     def ask_voices(self):
         """Those set up in Read4U (config.toml in its data folder) whose engine is installed."""
@@ -48,18 +54,23 @@ class Asked:
             info = json.loads(run(["r4u", "info"]))
             can = ["kokoro", *info.get("engines", [])]
             self.voices = [v["label"] for v in info["voices"] if v["engine"] in can and "|" not in v["label"]]
+            engines = {v["label"]: v["engine"] for v in info["voices"]}
+            presets = {p["name"]: [lang for lang, v in p["voices"].items() if engines.get(v, v.partition(":")[0]) in can]
+                       for p in info.get("book_presets", [])}   # an older Read4U has none, and doesn't know --preset
+            self.presets = {name: langs for name, langs in presets.items() if langs}
         except (RuntimeError, OSError, ValueError, KeyError):
             pass   # an old one: no choice
 
-    def tell(self, ebook, state, last=False):
+    def tell(self, ebook, state, last=False, lang=None):
         """Puts the state on the ebook, unless it was stopped meanwhile. last: nothing more is going to happen."""
+        choices = self.choices(lang)
         tags = self.tags(ebook)
         if WANTED not in tags:
             return
         if last:
             new = [t for t in tags if t != WANTED and not t.startswith(WANTED + ":")]
         else:
-            new = [t for t in tags if not t.startswith((STATE, VOICES))] + [VOICES + "|".join(self.voices)] * bool(self.voices)
+            new = [t for t in tags if not t.startswith((STATE, VOICES))] + [VOICES + "|".join(choices)] * bool(choices)
         new.append(STATE + state)
         if sorted(new) != sorted(tags):
             self.shelf.set_tags(ebook, new)
@@ -74,7 +85,7 @@ class Asked:
             seconds = item["media"]["duration"] or 0
             chars = [sum(map(len, c["sentences"])) for c in book["chapters"]]
             whole = seconds * sum(chars) / max(1, sum(chars[:len(item["media"]["audioFiles"])]))
-        self.tell(book["asked"], f"{phase}:{made}:{count}:{book.get('id', '')}:{seconds:.0f}:{whole:.0f}", phase == "done")
+        self.tell(book["asked"], f"{phase}:{made}:{count}:{book.get('id', '')}:{seconds:.0f}:{whole:.0f}", phase == "done", book.get("lang"))
 
     def file_of(self, item):
         """The ebook file. Only one inside the library folder, whatever Audiobookshelf says."""
@@ -106,11 +117,13 @@ class Asked:
         audiobook, made, count = started[len(CONTINUE):].split(":")
         there = self.shelf.item(audiobook)
         got = self.maker.extract(file)
-        if not there or len(got["chapters"]) != int(count):
+        # Uncut: begun by an app from before long chapters were cut.
+        chapters = next((c for c in (got["chapters"], got["uncut"]) if len(c) == int(count)), None)
+        if not there or not chapters:
             raise RuntimeError("the audiobook that was started can't be continued here, make a new one")
         about = there["media"]["metadata"]
         self.maker.save(key, {**known, "file": file.name, "title": about.get("title") or known["title"], "lang": got["lang"],
-                              "chapters": got["chapters"], "next": int(made), "folder": there["relPath"], "id": audiobook})
+                              "chapters": chapters, "next": int(made), "folder": there["relPath"], "id": audiobook})
 
     def drop(self, key):
         (self.maker.data / f"{key}.json").unlink(missing_ok=True)
@@ -126,7 +139,7 @@ class Asked:
             else:
                 self.tell(ebook, "paused:0:0::0:0")
             return False
-        if not self.voices:
+        if not self.choices():
             self.ask_voices()
         if not begun:
             self.begin(ebook, key)

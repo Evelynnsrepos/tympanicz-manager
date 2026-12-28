@@ -71,6 +71,10 @@ the cropped outline title only), and the Hyprland-specific parts (layer shell, f
 | Expanded | 1024 to 1599 | Desktop | Spine taskbar (labels) |
 | Wide | ≥ 1600 | Desktop | Spine taskbar + a docked right column (the Now playing panel: Up next or lyrics) |
 
+A phone held sideways is medium with little height (`Ui.low`, under 500 px high). There the header is one line without the
+wave, the mini player and the tiles are smaller, the slim taskbar shows the dock's five entries, sheets put their parts
+side by side, and Now playing has the cover or text on the left and the controls on the right.
+
 `Main.qml` decides today with `width < 760`. It becomes `App.windowClass`, computed once in QML
 from width and platform. Pages read the class instead of measuring widths themselves.
 

@@ -34,14 +34,43 @@ AudiobookMaker::AudiobookMaker(AbsClient *abs, EbookReader *reader, DownloadMana
     m_engine = s.value("audiobookMaker/engine", r4u->installed() ? "read4u" : "system").toString();
     m_piperPath = s.value("audiobookMaker/piperPath", "piper").toString();
     m_piperModel = s.value("audiobookMaker/piperModel").toString();
+    connect(this, &AudiobookMaker::stateChanged, this, &AudiobookMaker::progressed);
+    m_pulse.setInterval(1000);
+    connect(&m_pulse, &QTimer::timeout, this, [this] {
+        const double now = m_voice->progress();
+        if (!m_busy || m_chapter < 0)
+            m_pulse.stop();
+        else if (now > m_spoken) {
+            m_spoken = now;
+            emit progressed();
+        }
+    });
     connect(m_voice, &ChapterVoice::failed, this, &AudiobookMaker::fail);
     connect(m_voice, &ChapterVoice::done, this, &AudiobookMaker::chapterSpoken);
     connect(m_voice, &ChapterVoice::saving, this, [this] {
         setStatus(tr("Saving chapter %1 of %2").arg(m_chapter + 1).arg(m_text.chapters.size()));
     });
-    // The book being made was removed: stop working on it.
+    // Books can be paused in Read4U itself, for all programs. Then it just stays silent, so ask when it does.
+    m_quiet.setInterval(30000);
+    connect(&m_quiet, &QTimer::timeout, this, [this] {
+        if (!m_busy || !m_voice->speaking() || m_text.engine != "read4u")
+            m_quiet.stop();
+        else if (!m_r4u->busy())
+            m_r4u->refresh();
+    });
+    connect(m_voice, &ChapterVoice::spoke, this, [this] {
+        m_quiet.start();
+        if (m_r4u->booksPaused() && !m_r4u->busy())
+            m_r4u->refresh();   // somebody went on in Read4U
+    });
+    connect(m_r4u, &Read4USetup::changed, this, [this] {
+        if (m_busy && m_chapter >= 0 && m_voice->speaking() && m_text.engine == "read4u")
+            saySpeaking();
+    });
+    QDir(m_downloads->rootPath() + "/.making").removeRecursively();   // from before 0.11: unfinished, can't be gone on with
+    // The book being made was removed (with its new version, if there is one): stop working on it.
     connect(m_downloads, &DownloadManager::downloadsChanged, this, [this] {
-        if (m_busy && continuing() && !QFile::exists(folderOf(m_id) + "/meta.json")) {
+        if (keeps() && !QFile::exists(folderOf(m_id) + "/meta.json")) {
             stopWork();
             setStatus({});
             nextJob();
@@ -50,6 +79,12 @@ AudiobookMaker::AudiobookMaker(AbsClient *abs, EbookReader *reader, DownloadMana
 }
 
 void AudiobookMaker::setEngine(const QString &e) { m_engine = e; QSettings().setValue("audiobookMaker/engine", e); emit settingsChanged(); }
+QString AudiobookMaker::bookVoice() const
+{
+    const QString voice = QSettings().value("audiobookMaker/voice").toString();
+    return !m_r4u->ready() || m_r4u->choices().contains(voice) ? voice : QString();
+}
+void AudiobookMaker::setBookVoice(const QString &v) { QSettings().setValue("audiobookMaker/voice", v); emit settingsChanged(); }
 void AudiobookMaker::setPiperPath(const QString &p) { m_piperPath = QUrl(p).isLocalFile() ? QUrl(p).toLocalFile() : p; QSettings().setValue("audiobookMaker/piperPath", m_piperPath); emit settingsChanged(); }
 void AudiobookMaker::setPiperModel(const QString &p) { m_piperModel = QUrl(p).isLocalFile() ? QUrl(p).toLocalFile() : p; QSettings().setValue("audiobookMaker/piperModel", m_piperModel); emit settingsChanged(); }
 
@@ -59,11 +94,13 @@ void AudiobookMaker::setStatus(const QString &s)
     emit stateChanged();
 }
 
-// A book that is made again is built in a work folder and moved into place once it is worth playing, so a failed
-// run never costs the previous one.
+// A book that is made again is built in a work folder of its own and moved into place once it is worth playing, so a
+// failed run never costs the previous one. The folder stays when that is interrupted, and goOn() goes on there.
+QString AudiobookMaker::remakeOf(const QString &id) const { return m_downloads->rootPath() + "/.making-" + id; }
+
 QString AudiobookMaker::folderOf(const QString &id) const
 {
-    return m_downloads->rootPath() + '/' + (id == m_id && m_swapAt > 0 ? QString(".making") : id);
+    return id == m_id && m_swapAt > 0 ? remakeOf(id) : m_downloads->rootPath() + '/' + id;
 }
 
 bool AudiobookMaker::engineReady(const QString &engine)
@@ -127,18 +164,19 @@ void AudiobookMaker::makeFromFile(const QUrl &url, bool choose)
     const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();   // content:// on Android
     QFile f(path);
     const bool open = f.open(QIODevice::ReadOnly);
-    const bool pdf = open && f.peek(5) == "%PDF-";
+    const bool packed = open && (f.peek(5) == "%PDF-" || f.peek(4) == "PK\3\4");   // PDF, or a zip: EPUB, Word
     QCryptographicHash hash(QCryptographicHash::Sha1);
     if (!open || !hash.addData(&f)) {
         setStatus(tr("Could not open %1").arg(path));
         return;
     }
-    if (!pdf && !engineReady(m_engine))
+    if (!packed && !engineReady(m_engine))
         return;
     // By content: the same book made again (another voice) replaces the old one and keeps your place.
     prepare("file_" + QString::fromLatin1(hash.result().toHex().left(16)), QFileInfo(path).completeBaseName());
     m_choose = choose;
-    if (pdf) {
+    m_source = path;
+    if (packed) {
         extract(path);
         return;
     }
@@ -154,10 +192,11 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     ++m_run;
     m_busy = true;
     m_with = m_engine;
-    m_newVoice.clear();
+    m_newVoice = m_with == "read4u" ? bookVoice() : QString();
     m_id = "tts_" + itemId;
     m_title = title;
     m_author.clear();
+    m_source.clear();
     m_cover.clear();
     m_text = {};
     m_chapter = -1;
@@ -165,10 +204,10 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     m_choose = false;
 }
 
-void AudiobookMaker::extract(const QString &pdf)
+void AudiobookMaker::extract(const QString &file)
 {
     if (m_with != "read4u") {
-        fail(tr("Only Read4U can read a PDF's chapters. Choose Read4U above."));
+        fail(tr("Only Read4U can read the chapters of this kind of file. Choose Read4U above."));
         return;
     }
     setStatus(tr("Finding the chapters of \"%1\"… The first time, Read4U also downloads its parts, which takes a few minutes.").arg(m_title));
@@ -181,7 +220,7 @@ void AudiobookMaker::extract(const QString &pdf)
         if (e == QProcess::FailedToStart)
             fail(tr("Could not start %1. Install it and set its path.").arg(m_r4u->path()));
     });
-    m_r4u->prepare(m_proc, {"extract", pdf, "--cover"});   // a Read4U that doesn't know --cover ignores it
+    m_r4u->prepare(m_proc, {"extract", file, "--cover"});   // a Read4U that doesn't know --cover ignores it
     connect(m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;
@@ -244,11 +283,13 @@ void AudiobookMaker::start()
         fail(tr("No text found. Scanned books need OCR first."));
         return;
     }
+    m_text.splitLong();
     m_text.engine = m_with;
     const MadeBook before(m_downloads->rootPath() + '/' + m_id);
     const QVariantMap old = before.meta();
     const bool again = !old.value("tracks").toList().isEmpty();
     if (m_choose && again && old.contains("chapterCount")) {   // it is there already: go on with that one
+        before.patch({{"source", m_source}});
         m_busy = false;
         setStatus({});
         emit chaptersReady(m_id);
@@ -256,19 +297,13 @@ void AudiobookMaker::start()
         return;
     }
     const int first = MadeBook::firstPart(m_text, m_title);
-    QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}};
+    QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}, {"source", m_source}};
     if (again) {
         // Made again: the old one stays until the new one reaches the listener's place.
         m_swapAt = first;
         if (m_placeOf)
             m_swapAt = qMin(qMax(first, MadeBook::chapterAt(old, m_placeOf(m_id)) + 1), int(m_text.chapters.size()));
-        QVariantMap shelf = old.value("shelf").toMap();
-        if (shelf.contains("title")) {   // same folder on the server, every file again
-            shelf.remove("files");
-            shelf.remove("texts");
-            shelf.remove("chapters");
-            meta.insert("shelf", shelf);
-        }
+        meta.insert("remake", m_swapAt);
     } else if (QFile cover(before.coverPath()); cover.open(QIODevice::ReadOnly)) {
         m_cover = cover.readAll();   // one you pasted stays
     }
@@ -285,6 +320,7 @@ void AudiobookMaker::start()
         book.saveCover(m_cover);
     m_heldOff.remove(m_id);
     if (again) {
+        before.patch({{"remake", m_swapAt}});   // so it can go on after a crash, too
         m_chapter = 0;
         speakChapter();
         return;
@@ -303,6 +339,7 @@ void AudiobookMaker::start()
 
 void AudiobookMaker::speakChapter()
 {
+    m_problems.remove(m_id);
     if (m_chapter >= m_text.chapters.size()) {   // book.json is damaged
         fail(tr("The text of this book is gone. Make it again from the file."));
         return;
@@ -312,7 +349,6 @@ void AudiobookMaker::speakChapter()
         return;
     }
     const QString title = m_text.titles[m_chapter];
-    setStatus(tr("\"%1\": speaking chapter %2 of %3, %4").arg(m_title).arg(m_chapter + 1).arg(m_text.chapters.size()).arg(title));
     m_file = MadeBook::fileName(m_chapter, title);
     QMediaMetaData tags;   // Audiobookshelf takes the chapter names and the order from these
     tags.insert(QMediaMetaData::Title, title);
@@ -323,11 +359,23 @@ void AudiobookMaker::speakChapter()
         tags.insert(QMediaMetaData::AlbumArtist, m_author);
     }
     m_clock.start();
+    m_quiet.start();
+    m_spoken = 0;
+    m_pulse.start();
+    saySpeaking();
     // shortcut: without a voice of its own, a book's later chapters use the Piper model or Read4U voice chosen then.
     m_voice->speak({m_text.engine, m_piperPath, m_piperModel, m_text.lang, title,
                     MadeBook(folderOf(m_id)).meta().value("voice").toString(), partFile(), m_text.chapters[m_chapter], tags,
                     folderOf(m_id) + '/' + m_file});
 }
+
+void AudiobookMaker::saySpeaking()
+{
+    setStatus(waits() ? tr("\"%1\": books are paused in Read4U.").arg(m_title)
+                      : tr("\"%1\": speaking chapter %2 of %3, %4").arg(m_title).arg(m_chapter + 1).arg(m_text.chapters.size()).arg(m_text.titles[m_chapter]));
+}
+
+bool AudiobookMaker::waits() const { return m_busy && m_text.engine == "read4u" && m_voice->speaking() && m_r4u->booksPaused(); }
 
 void AudiobookMaker::chapterSpoken(double seconds)
 {
@@ -369,6 +417,41 @@ void AudiobookMaker::chapterSpoken(double seconds)
             : tr("\"%1\" is ready to play.").arg(m_title));
 }
 
+void AudiobookMaker::goOnRemake(const QString &id)
+{
+    const MadeBook work(remakeOf(id));
+    const QVariantMap meta = work.meta();
+    if (m_busy)
+        return;
+    if (meta.isEmpty()) {
+        dropRemake(id);
+        return;
+    }
+    ++m_run;
+    m_heldOff.remove(id);
+    m_id = id;
+    m_title = meta.value("title").toString();
+    m_author = meta.value("author").toString();
+    m_text = work.text();
+    m_made = 0;
+    m_swapAt = qMax(1, meta.value("remake").toInt());
+    m_chapter = meta.value("nextChapter").toInt() - 1;   // the last one that is finished
+    m_busy = true;
+    finishRemake();
+}
+
+void AudiobookMaker::dropRemake(const QString &itemId)
+{
+    if (m_busy && m_id == itemId && m_swapAt > 0) {
+        stopWork();
+        setStatus({});
+    }
+    QDir(remakeOf(itemId)).removeRecursively();
+    MadeBook(m_downloads->rootPath() + '/' + itemId).patch({{"remake", 0}});
+    m_downloads->scan();
+    nextJob();
+}
+
 // One more chapter of the new version. The old one stays until the new one is worth playing.
 void AudiobookMaker::finishRemake()
 {
@@ -383,11 +466,24 @@ void AudiobookMaker::finishRemake()
         }
         return;
     }
-    QDir(home).removeRecursively();
-    if (!QDir().rename(work, home)) {
+    // What changed at the old version meanwhile: its folder on the server (the same one, every file again), its cover.
+    const MadeBook before(home), next(work);
+    QVariantMap shelf = before.meta().value("shelf").toMap();
+    for (const char *k : {"files", "texts", "chapters"})
+        shelf.remove(k);
+    next.patch(shelf.contains("title") ? QVariantMap{{"remake", 0}, {"shelf", shelf}} : QVariantMap{{"remake", 0}});
+    if (QFileInfo(before.coverPath()).lastModified() > QFileInfo(next.coverPath()).lastModified()) {
+        QFile::remove(next.coverPath());
+        QFile::copy(before.coverPath(), next.coverPath());
+    }
+    const QString old = work + "-old";
+    QDir(old).removeRecursively();
+    if ((QFile::exists(home) && !QDir().rename(home, old)) || !QDir().rename(work, home)) {
+        QDir().rename(old, home);
         fail(tr("Could not save %1").arg(home));
         return;
     }
+    QDir(old).removeRecursively();
     m_swapAt = 0;
     m_busy = false;
     changed(id, true, true);
@@ -408,12 +504,10 @@ bool AudiobookMaker::changed(const QString &id, bool ok, bool replaced)
 void AudiobookMaker::stopWork(bool keep)
 {
     m_busy = false;
-    m_voice->stop(keep && continuing());
+    m_voice->stop(keep && m_chapter >= 0);
     if (m_proc)
         m_proc->kill();
-    if (m_swapAt > 0)
-        QDir(folderOf(m_id)).removeRecursively();
-    else if (continuing())
+    if (m_chapter >= 0)
         QFile::remove(folderOf(m_id) + '/' + m_file);   // half a chapter
     m_swapAt = 0;
     m_wanted.remove(m_id);
@@ -423,7 +517,7 @@ void AudiobookMaker::cancel()
 {
     if (!m_busy)
         return;
-    const bool later = continuing();
+    const bool later = keeps();
     stopWork(true);
     m_heldOff.insert(m_id);
     m_wanted.clear();
@@ -439,8 +533,10 @@ void AudiobookMaker::fail(const QString &why)
 {
     if (!m_busy)
         return;
-    const bool later = continuing();
+    const bool later = keeps();
     stopWork();
+    if (later)
+        m_problems.insert(m_id, why);
     m_heldOff.insert(m_id);   // or it would fail again every few seconds while you listen
     setStatus(tr("Audiobook failed: %1").arg(why));
     if (later)

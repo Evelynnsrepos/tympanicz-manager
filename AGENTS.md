@@ -81,9 +81,12 @@ from `unstable` once it is ready. No feature branches.
    The smoke test also runs the flow walk (`--ui-test --ui-walk`, `qml/UiWalk.qml`) on both
    shells. A new screen or flow adds a step there; a step that cannot pass logs `ui-walk FAIL`.
    The walk opens every sheet, menu and dialog, and `qml/SpillCheck.qml` fails it on anything
-   that runs past the screen edge, at desktop and phone sizes (393 pt at 2.75x, like a 1080 px
-   phone). `tests/qml-harness/spills.sh` runs the same walk with sample data (long titles and
-   names) at phone, tablet and desktop sizes; CI runs it too, and you can run it locally with
+   that runs past the screen edge, is cut off where nothing scrolls, or lies over other text or
+   buttons, at desktop and phone sizes (393 pt at 2.75x, like a 1080 px phone, upright and
+   sideways). On phones it also retraces the pages with Back and turns the phone. A phone held
+   sideways has `Ui.low`: little height, so put things side by side. A sheet that fills the
+   window adds `Ui.safe` (status bar, camera, navigation bar) to its padding. `tests/qml-harness/spills.sh` runs the same walk with sample data (long titles and
+   names) at phone (both ways), tablet and desktop sizes; CI runs it too, and you can run it locally with
    PySide6 and xvfb, no build needed. On phones, settings rows use `SettingRow` (label above,
    controls wrap); in a column, never leave a long label or a row of buttons unwrapped.
 

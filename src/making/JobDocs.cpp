@@ -25,7 +25,7 @@ void JobDocs::remove(const QString &kind, const QString &id) { LocalDocs::write(
 bool JobDocs::concerns(const QStringList &syncedKeys)
 {
     for (const QString &k : syncedKeys)
-        if (k.startsWith(Maker + '/') || k.startsWith(Job + '/') || k.startsWith(State + '/'))
+        if (k.startsWith(Maker + '/') || k.startsWith(Job + '/') || k.startsWith(State + '/') || k.startsWith(Preset + '/'))
             return true;
     return false;
 }

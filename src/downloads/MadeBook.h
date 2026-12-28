@@ -4,8 +4,10 @@
 //
 // Extra keys in meta.json: chapterCount (chapters in the text), nextChapter (the last one made + 1), skipped (those
 // before nextChapter that are not made), wanted (asked for, not made yet), voice
-// (one of Read4U's, for those not made yet; empty = its audiobook voice), firstPart (made before the book is ready),
-// share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter) and shelf
+// (one of Read4U's or "preset:<name>", for those not made yet; empty = its audiobook voice), remake (> 0: a new version is
+// begun in .making-<id> and replaces this one with that many chapters), firstPart (made before the book is ready),
+// share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter), source (the file on
+// this device it was made from) and shelf
 // (ShelfUploader).
 #pragma once
 
@@ -26,6 +28,9 @@ public:
         // Leaves out title page, contents, copyright page and web addresses that end several chapters. Only for a
         // new book: a made one counts its chapters by number.
         void dropFrontMatter();
+        // Cuts chapters of more than about an hour into parts of half an hour: a PDF can call a whole novel one
+        // chapter, and nothing of a chapter plays before all of it is spoken. Only for a new book, too.
+        void splitLong();
     };
 
     explicit MadeBook(const QString &folder) : m_dir(folder) {}

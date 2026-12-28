@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import spoken
-from asked import Asked
+from asked import PRESET, Asked
 from parts import Part
 from programs import Stopped, run
 from shelf import Shelf
@@ -41,6 +41,25 @@ def free(folder):
     n, out = 2, folder
     while out.exists():
         n, out = n + 1, folder.with_name(f"{folder.name} ({n})")
+    return out
+
+
+def split_long(chapters):
+    """Cuts chapters of more than about an hour into parts of half an hour, as the app does (MadeBook::Text::splitLong)."""
+    out = []
+    for c in chapters:
+        total = sum(map(len, c["sentences"]))
+        if total <= 60000:
+            out.append(c)
+            continue
+        parts, at, cut = -(-total // 30000), 0, [[]]
+        for s in c["sentences"]:
+            end = total * len(cut) // parts
+            if len(cut) < parts and at >= end and (not cut[-1][-1].strip() or at >= end + 3000):
+                cut.append([])
+            cut[-1].append(s)
+            at += len(s)
+        out += [{**c, "title": c["title"] and f"{c['title']}, part {n}", "sentences": p} for n, p in enumerate(cut, 1)]
     return out
 
 
@@ -81,7 +100,8 @@ class Maker:
         said, voice = [], self.asked.voice(book)
         before = Part(folder, n, voice, chapter)
         text = "\n".join(chapter["sentences"][before.next:]) + "\n"
-        args = ["--lang", book["lang"], *(["--voice", voice] if voice else []), *([] if before.next else ["--title", chapter["title"]])]
+        chosen = ["--preset", voice.removeprefix(PRESET)] if voice.startswith(PRESET) else ["--voice", voice] if voice else []
+        args = ["--lang", book["lang"], *chosen, *([] if before.next else ["--title", chapter["title"]])]
         try:
             wav = run(["r4u", "synth", "--raw", "--wav", "--timing", *args], input=text.encode(),
                       stopped=(lambda: self.asked.stopped(book)) if "asked" in book else None, said=said)
@@ -106,6 +126,8 @@ class Maker:
         got["chapters"] = [c for c in got["chapters"] if any(s.strip() for s in c["sentences"])]
         if not got["chapters"]:
             raise RuntimeError("there is no text in it (a scan?)")
+        got["uncut"] = got["chapters"]
+        got["chapters"] = split_long(got["chapters"])
         return got
 
     def begin(self, file, key, known=None):
