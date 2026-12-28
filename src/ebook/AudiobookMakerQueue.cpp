@@ -154,7 +154,7 @@ bool AudiobookMaker::stop(const QString &itemId)
     m_heldOff.insert(itemId);
     const bool waited = m_wanted.remove(itemId) > 0, now = m_busy && itemId == m_id;
     if (now) {
-        stopWork();
+        stopWork(true);
         setStatus({});
     }
     if (now || waited)
@@ -168,7 +168,21 @@ bool AudiobookMaker::stop(const QString &itemId)
 void AudiobookMaker::pause(const QString &itemId)
 {
     if (stop(itemId))
-        emit failed(itemId, tr("Stopped there"));
+        emit paused(itemId);
+}
+
+bool AudiobookMaker::usesRead4U(const QString &itemId) const { return MadeBook(folderOf(itemId)).text().engine == "read4u"; }
+
+void AudiobookMaker::setVoice(const QString &itemId, const QString &voice)
+{
+    const MadeBook book(folderOf(itemId));
+    if (book.meta().isEmpty() || book.meta().value("voice").toString() == voice || !book.patch({{"voice", voice}}))
+        return;
+    if (m_busy && m_id == itemId && m_chapter >= 0 && m_voice->speaking()) {
+        m_voice->stop();
+        speakChapter();
+    }
+    m_downloads->scan();
 }
 
 void AudiobookMaker::goOn(const QString &itemId)

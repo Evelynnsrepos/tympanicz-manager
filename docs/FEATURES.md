@@ -70,7 +70,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Read4U settings (Settings > Read4U and in the audiobook dialog): your usual Read4U setup or one just for Tympanicz, voice, device, cloning
 - [x] Made audiobooks remember your place; Downloads shows how far you are
 - [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request
-- [x] Choose which chapters of an audiobook are made, in any order; stop at any time and go on later, also after a restart
+- [x] Choose which chapters of an audiobook are made, in any order; pause at any time, also in the middle of a chapter, and resume later, also after a restart
+- [x] Pause and resume from the phone while your PC or server makes an audiobook, and pick another of your Read4U voices (such as a fast one) for the rest
 - [x] Read-along text for made audiobooks: the sentence being read is lit, tap one to go there; also on your other devices and offline (docs/READ-ALONG.md)
 - [ ] Read-along text for other audiobooks (needs speech recognition)
 - [x] Cover for made audiobooks: from the PDF or the library ebook, pasted from the clipboard, or an image file

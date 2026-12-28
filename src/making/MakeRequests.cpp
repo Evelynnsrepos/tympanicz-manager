@@ -1,5 +1,6 @@
 // MakeRequests implementation. A job is one document that only this device writes: {itemId, title, format, all, by,
-// maker, makerName, at, where: "pc" | "server", since, new, wait, warning, asked, cancelled, server: its last answer}.
+// maker, makerName, at, where: "pc" | "server", since, new, wait, warning, asked, cancelled, paused, voice, go: changes with
+// every "resume", server: its last answer}.
 #include "MakeRequests.h"
 
 #include "BookSender.h"
@@ -78,6 +79,24 @@ void MakeRequests::setTarget(const QString &target)
     emit changed();
 }
 
+QStringList MakeRequests::voicesOf(const QString &target)
+{
+    return target == "server" ? QSettings().value("making/serverVoices").toStringList()
+                              : JobDocs::read(JobDocs::Maker, target).value("voices").toStringList();
+}
+
+QString MakeRequests::voice() const
+{
+    const QString voice = QSettings().value("making/voice/" + target()).toString();
+    return voices().contains(voice) ? voice : QString();
+}
+
+void MakeRequests::setVoice(const QString &voice)
+{
+    QSettings().setValue("making/voice/" + target(), voice);
+    emit changed();
+}
+
 void MakeRequests::setServerStepsIn(bool on)
 {
     m_stepsIn = on;
@@ -120,7 +139,8 @@ void MakeRequests::request(const QString &itemId, const QString &title, const QS
         JobDocs::remove(JobDocs::Job, id);
     }
     const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    QVariantMap job{{"itemId", itemId}, {"title", title}, {"format", format}, {"by", m_me}, {"at", now()}, {"since", now()}};
+    QVariantMap job{{"itemId", itemId}, {"title", title}, {"format", format}, {"by", m_me}, {"at", now()}, {"since", now()},
+                    {"voice", voice()}};
     if (to == "server") {
         job.insert("where", "server");
         save(id, job);
@@ -161,8 +181,10 @@ void MakeRequests::decide()
 
 void MakeRequests::toServer(const QString &id, QVariantMap job, const QString &warning)
 {
-    job.insert({{"where", "server"}, {"since", now()}, {"warning", warning}, {"asked", false}, {"server", QVariantMap()}});
-    const QVariantMap state = JobDocs::read(JobDocs::State, id);
+    job.insert({{"where", "server"}, {"since", now()}, {"warning", warning}, {"asked", false}, {"paused", false}, {"server", QVariantMap()}});
+    QVariantMap state = JobDocs::read(JobDocs::State, id);
+    if (state.value("state") == "paused")   // that was the computer
+        state.insert("state", "asked");
     if (!state.value("book").toString().isEmpty())   // the server goes on after the computer's last chapter
         job.insert({{"audiobook", state.value("book")}, {"made", state.value("made")}, {"count", state.value("count")}, {"server", state}});
     save(id, job);
@@ -177,8 +199,8 @@ void MakeRequests::askServer(const QString &id)
     if (m_asking.contains(id) || !m_abs->loggedIn())
         return;
     m_asking.insert(id);
-    BookTags::Ask ask{job.value("all").toBool(), job.value("audiobook").toString(), job.value("made").toInt(), job.value("count").toInt()};
-    BookTags::ask(m_abs, job.value("itemId").toString(), ask, [this, id](int status) {
+    const BookTags::Ask ask{job.value("all").toBool(), job.value("paused").toBool(), job.value("voice").toString(), job.value("audiobook").toString(), job.value("made").toInt(), job.value("count").toInt()};
+    BookTags::ask(m_abs, job.value("itemId").toString(), ask, [this, id, asked = job](int status) {
         m_asking.remove(id);
         QVariantMap job = JobDocs::read(JobDocs::Job, id);
         if (job.isEmpty() || status == 0)
@@ -188,7 +210,8 @@ void MakeRequests::askServer(const QString &id)
             untag(id);
             return;
         }
-        job.insert({{"asked", true}, {"since", now()}});
+        const auto same = [&](const char *k) { return job.value(k) == asked.value(k); };   // else the next tick asks for the new wish
+        job.insert({{"asked", same("all") && same("paused") && same("voice")}, {"since", now()}});
         if (status != 200)
             job.insert("server", QVariantMap{{"state", "failed"}, {"why", status == 403
                 ? tr("your Audiobookshelf account may not change books, which is how the server is asked") : tr("Audiobookshelf said %1").arg(status)}});
@@ -217,9 +240,14 @@ void MakeRequests::untag(const QString &id)
     m_asking.insert(id);
     BookTags::clear(m_abs, JobDocs::read(JobDocs::Job, id).value("itemId").toString(), [this, id](int status) {
         m_asking.remove(id);
-        const QVariantMap job = JobDocs::read(JobDocs::Job, id);
+        QVariantMap job = JobDocs::read(JobDocs::Job, id);
         if (status == 0 || !job.value("cancelled").toBool())
             return;
+        if (!job.value("cleared").toBool()) {   // once more: the server may have been writing its state right then
+            job.insert("cleared", true);
+            save(id, job);
+            return;
+        }
         JobDocs::remove(JobDocs::Job, id);
         m_sync->syncSoon();
         emit changed();
@@ -234,21 +262,38 @@ void MakeRequests::waitForComputer(const QString &id)
     const QString itemId = job.value("itemId").toString();
     // A new job for the computer; the old one stays until the server has stopped.
     QVariantMap next = job;
-    for (const char *k : {"warning", "asked", "server", "audiobook", "made", "count"})
+    for (const char *k : {"warning", "asked", "server", "audiobook", "made", "count", "paused", "cleared"})
         next.remove(k);
     next.insert({{"where", "pc"}, {"wait", true}, {"since", now()}});
     stop(id);
     save(QUuid::createUuid().toString(QUuid::WithoutBraces), next);
 }
 
-void MakeRequests::makeAll(const QString &id)
+void MakeRequests::change(const QString &id, const QVariantMap &changes)
 {
     QVariantMap job = JobDocs::read(JobDocs::Job, id);
-    job.insert("all", true);
+    if (job.isEmpty())
+        return;
+    job.insert(changes);
     if (job.value("where") == "server")
         job.insert("asked", false);   // once more, with the other wish
     save(id, job);
     tick();
+}
+
+void MakeRequests::pause(const QString &id) { change(id, {{"paused", true}}); }
+void MakeRequests::resume(const QString &id) { change(id, {{"paused", false}, {"go", QString::number(now())}}); }
+void MakeRequests::setJobVoice(const QString &id, const QString &voice) { change(id, {{"voice", voice}}); }
+
+bool MakeRequests::paused(const QVariantMap &job, const QVariantMap &state)
+{
+    // "here": at the computer that makes it, until somebody resumes it there or here.
+    return job.value("paused").toBool() || (state.value("state") == "paused" && state.value("here").toBool() && state.value("go").toString() == job.value("go").toString());
+}
+
+void MakeRequests::makeAll(const QString &id)
+{
+    change(id, {{"all", true}});
 }
 
 QVariantMap MakeRequests::stateOf(const QString &id, const QVariantMap &job) const
@@ -285,7 +330,7 @@ void MakeRequests::tick()
             m_decide.start();
         }
         noticeGrowth(stateOf(id, job));
-        active = active || (state != "done" && state != "failed" && state != "stopped");
+        active = active || ((state != "paused" || !paused(job, stateOf(id, job))) && state != "done" && state != "failed" && state != "stopped");
     }
     m_sync->setFast("requests", active);
     emit changed();   // "is on" depends on the time
@@ -297,7 +342,7 @@ void MakeRequests::watchComputer(const QString &id, QVariantMap job)
     const QString phase = state.value("state").toString(), name = job.value("makerName").toString();
     // Only when we would know better: without a sync of our own, silence says nothing about the computer.
     const bool weKnow = m_sync->linked() && now() - m_sync->lastSyncAt() < 60000;
-    if (!m_stepsIn || job.value("wait").toBool() || phase == "done" || phase == "failed" || !weKnow)
+    if (!m_stepsIn || paused(job, state) || job.value("wait").toBool() || phase == "done" || phase == "failed" || !weKnow)
         return;
     const bool on = isOn(job.value("maker").toString());
     if (on && (!phase.isEmpty() || now() - job.value("since").toLongLong() < m_pace.answer))
@@ -328,6 +373,16 @@ void MakeRequests::watchServer(const QString &id, const QVariantMap &)
             return;
         if (state.value("state") == "")
             state = {{"state", "stopped"}};   // the tag was taken off somewhere else
+        if (const QStringList voices = state.take("voices").toStringList(); !voices.isEmpty() && voices != voicesOf("server"))
+            QSettings().setValue("making/serverVoices", voices);
+        // The server writes tags too, and may have put back the ones from before our last wish.
+        const QVariantMap wish = state.take("wish").toMap();
+        if (!wish.isEmpty() && state.value("state") != "failed" && state.value("state") != "done"
+            && (wish.value("all").toBool() != job.value("all").toBool() || wish.value("paused").toBool() != job.value("paused").toBool()
+                || wish.value("voice").toString() != job.value("voice").toString())) {
+            job.insert("asked", false);
+            save(id, job);
+        }
         const QVariantMap before = job.value("server").toMap();
         if (state.value("book").toString().isEmpty() && !before.value("book").toString().isEmpty())   // begun by the computer
             for (const char *k : {"book", "made", "files", "count", "duration", "whole"})
@@ -373,13 +428,20 @@ QString MakeRequests::describe(const QVariantMap &job, const QVariantMap &state)
         return tr("Stopped on the server.");
     if (phase == "done")
         return tr("Done, all %1 chapters are on Audiobookshelf.").arg(count);
+    const bool off = !server && !isOn(job.value("maker").toString());
+    if (paused(job, state)) {
+        const QString ready = made > 0 ? ' ' + tr("%1 of %2 chapters are ready.").arg(made).arg(count) : QString();
+        return (phase == "paused" ? tr("Paused.") : off ? tr("Paused. %1 is off.").arg(name) : tr("Pausing…")) + ready;
+    }
     if (job.contains("new"))
         return tr("Looking whether %1 is on…").arg(name);
-    if (!server && !isOn(job.value("maker").toString()))
+    if (off)
         return made > 0 ? tr("%1 is off. %2 of %3 chapters are ready.").arg(name).arg(made).arg(count)
                         : tr("Waits until %1 is on.").arg(name);
     if (phase == "ready")
         return tr("%1 of %2 chapters are ready. The next ones follow while you listen.").arg(made).arg(count);
+    if (phase == "paused")
+        return tr("%1 goes on in a moment.").arg(who);
     if (phase == "queued")
         return tr("%1 is still busy with another book.").arg(name);
     if (phase == "making")
@@ -406,6 +468,7 @@ QVariantList MakeRequests::jobs() const
             {"book", state.value("book").toString()}, {"canStop", !over},
             {"canUseServer", !server && phase != "done" && !job.contains("new")},
             {"canWait", server && !over && !job.value("maker").toString().isEmpty() && state.value("book").toString().isEmpty()},
+            {"paused", !over && paused(job, state)}, {"voice", job.value("voice").toString()}, {"voices", voicesOf(server ? "server" : job.value("maker").toString())},
             {"canMakeAll", phase == "ready" && !job.value("all").toBool()}});
     }
     std::sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) { return a.toMap().value("at").toLongLong() > b.toMap().value("at").toLongLong(); });

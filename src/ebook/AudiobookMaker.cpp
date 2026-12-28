@@ -93,12 +93,13 @@ void AudiobookMaker::make(bool choose)
     start();
 }
 
-void AudiobookMaker::makeForOther(const QString &itemId, const QString &title, const QString &format)
+void AudiobookMaker::makeForOther(const QString &itemId, const QString &title, const QString &format, const QString &voice)
 {
     if (m_busy)
         return;
     makeFromItem(itemId, title, format);
     m_with = "read4u";
+    m_newVoice = voice;
 }
 
 void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, const QString &format, bool choose)
@@ -153,6 +154,7 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     ++m_run;
     m_busy = true;
     m_with = m_engine;
+    m_newVoice.clear();
     m_id = "tts_" + itemId;
     m_title = title;
     m_author.clear();
@@ -270,6 +272,8 @@ void AudiobookMaker::start()
     } else if (QFile cover(before.coverPath()); cover.open(QIODevice::ReadOnly)) {
         m_cover = cover.readAll();   // one you pasted stays
     }
+    if (!m_newVoice.isEmpty())
+        meta.insert("voice", m_newVoice);
     if (m_choose)
         meta.insert("firstPart", 1);   // whichever chapter you pick is enough to begin with
     const MadeBook book(folderOf(m_id));
@@ -319,9 +323,9 @@ void AudiobookMaker::speakChapter()
         tags.insert(QMediaMetaData::AlbumArtist, m_author);
     }
     m_clock.start();
-    // shortcut: a chapter made later uses the Piper model or Read4U voice chosen then, keep the voice in
-    // book.json if changing it halfway through a book turns out to bother people.
-    m_voice->speak({m_text.engine, m_piperPath, m_piperModel, m_text.lang, title, m_text.chapters[m_chapter], tags,
+    // shortcut: without a voice of its own, a book's later chapters use the Piper model or Read4U voice chosen then.
+    m_voice->speak({m_text.engine, m_piperPath, m_piperModel, m_text.lang, title,
+                    MadeBook(folderOf(m_id)).meta().value("voice").toString(), partFile(), m_text.chapters[m_chapter], tags,
                     folderOf(m_id) + '/' + m_file});
 }
 
@@ -401,10 +405,10 @@ bool AudiobookMaker::changed(const QString &id, bool ok, bool replaced)
     return true;
 }
 
-void AudiobookMaker::stopWork()
+void AudiobookMaker::stopWork(bool keep)
 {
     m_busy = false;
-    m_voice->stop();
+    m_voice->stop(keep && continuing());
     if (m_proc)
         m_proc->kill();
     if (m_swapAt > 0)
@@ -420,12 +424,15 @@ void AudiobookMaker::cancel()
     if (!m_busy)
         return;
     const bool later = continuing();
-    stopWork();
+    stopWork(true);
     m_heldOff.insert(m_id);
     m_wanted.clear();
     setStatus(later ? tr("Stopped. What is finished stays, and you can go on at any time.") : tr("Cancelled"));
     m_downloads->scan();
-    emit failed(m_id, tr("Stopped there"));
+    if (later)
+        emit paused(m_id);
+    else
+        emit failed(m_id, tr("Stopped there"));
 }
 
 void AudiobookMaker::fail(const QString &why)

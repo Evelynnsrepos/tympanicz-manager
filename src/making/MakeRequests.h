@@ -22,8 +22,11 @@ class MakeRequests : public QObject
     Q_PROPERTY(QVariantList makers READ makers NOTIFY changed)          // [{id, name, online}], the user's computers
     Q_PROPERTY(QString target READ target WRITE setTarget NOTIFY changed)   // "here", "server" or a maker's id
     Q_PROPERTY(bool available READ available NOTIFY changed)            // signed in, so there is a choice at all
+    Q_PROPERTY(QStringList voices READ voices NOTIFY changed)           // Read4U voices of `target`; the server tells them with its first book
+    Q_PROPERTY(QString voice READ voice WRITE setVoice NOTIFY changed)  // for new books there, "" = its own choice
     Q_PROPERTY(bool serverStepsIn READ serverStepsIn WRITE setServerStepsIn NOTIFY changed)   // when the computer is off
-    // [{id, title, text, warning, state, progress, book, canStop, canUseServer, canWait}], newest first
+    // [{id, title, text, warning, state, progress, book, canStop, canUseServer, canWait, canMakeAll,
+    // paused, voice, voices}], newest first
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY changed)
 
 public:
@@ -44,6 +47,9 @@ public:
     bool available() const;
     bool serverStepsIn() const { return m_stepsIn; }
     void setServerStepsIn(bool on);
+    QStringList voices() const { return voicesOf(target()); }
+    QString voice() const;
+    void setVoice(const QString &voice);
     QVariantList jobs() const;
 
     Q_INVOKABLE void request(const QString &itemId, const QString &title, const QString &format);
@@ -51,6 +57,10 @@ public:
     Q_INVOKABLE void stop(const QString &job);         // whoever makes it; what is finished stays
     Q_INVOKABLE void useServer(const QString &job);
     Q_INVOKABLE void waitForComputer(const QString &job);
+    // Finished chapters stay; the one on its way goes on where it was, if Read4U there can say how far it is.
+    Q_INVOKABLE void pause(const QString &id);
+    Q_INVOKABLE void resume(const QString &id);
+    Q_INVOKABLE void setJobVoice(const QString &id, const QString &voice);   // for what isn't made yet
     Q_INVOKABLE void makeAll(const QString &job);
 
     // For a book that still gets longer: {files, whole, done}. Empty for any other.
@@ -72,6 +82,9 @@ private:
     void askServer(const QString &id);
     void untag(const QString &id);
     void save(const QString &id, const QVariantMap &job);
+    void change(const QString &id, const QVariantMap &changes);
+    static bool paused(const QVariantMap &job, const QVariantMap &state);
+    static QStringList voicesOf(const QString &target);
     bool mine(const QVariantMap &job) const { return job.value("by") == m_me; }
     bool isOn(const QString &maker) const;
     QVariantMap stateOf(const QString &id, const QVariantMap &job) const;

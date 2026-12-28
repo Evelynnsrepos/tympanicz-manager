@@ -1,5 +1,5 @@
 // MadeChaptersSheet: the chapters of an audiobook made on this device (AudiobookMaker): which are made, make one, or
-// everything from one on, take waiting ones off again, stop, and go on later. Opened from MadeBookRow, and by
+// everything from one on, take waiting ones off again, pause, resume later, and the Read4U voice for the rest. Opened from MadeBookRow, and by
 // "Choose chapters" in AudiobookDialog.
 import QtQuick
 import QtQuick.Controls
@@ -15,7 +15,9 @@ TaskSheet {
     readonly property int left: chapters.filter(c => c.state !== "made").length
     readonly property bool active: (AudiobookMaker.queue[itemId] || []).length > 0
     readonly property int stopped: active || !book ? 0 : (book.wanted || []).length
+    readonly property bool read4u: opened && AudiobookMaker.usesRead4U(itemId)
     function show(id) { itemId = id; open() }
+    onOpened: if (read4u && !Read4U.ready) Read4U.refresh()
 
     title: qsTr("Chapters")
     onBookChanged: if (opened && !book) close()   // removed
@@ -29,16 +31,22 @@ TaskSheet {
             wrapMode: Text.Wrap
             color: Theme.text
             text: sheet.active ? AudiobookMaker.current === sheet.itemId ? AudiobookMaker.status : qsTr("Waiting for another audiobook to be made.")
-                : sheet.stopped > 0 ? qsTr("Stopped. Chapters still to come: %1. Finished chapters stay.").arg(sheet.stopped)
+                : sheet.stopped > 0 ? qsTr("Paused. Chapters still to come: %1. Finished chapters stay.").arg(sheet.stopped)
                 : sheet.left > 0 ? qsTr("Make the chapters you want, in any order.") : qsTr("All chapters are made.")
         }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing
-            TButton { visible: sheet.active; primary: true; iconName: "square"; text: qsTr("Stop"); onClicked: AudiobookMaker.pause(sheet.itemId) }
-            TButton { visible: sheet.stopped > 0; primary: true; iconName: "play"; text: qsTr("Go on"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
+            TButton { visible: sheet.active; primary: true; iconName: "pause"; text: qsTr("Pause"); onClicked: AudiobookMaker.pause(sheet.itemId) }
+            TButton { visible: sheet.stopped > 0; primary: true; iconName: "play"; text: qsTr("Resume"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
             TButton { visible: sheet.left > 0; text: qsTr("Next chapter"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 1) }
             TButton { visible: sheet.left > 0; text: qsTr("Make all chapters"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 0) }
+        }
+        VoicePicker {
+            visible: sheet.read4u && sheet.left > 0 && voices.length > 0
+            voices: Read4U.myVoices
+            voice: sheet.book && sheet.book.voice || ""
+            onPicked: voice => AudiobookMaker.setVoice(sheet.itemId, voice)
         }
         RowLayout {   // phones show no tooltip
             Layout.fillWidth: true

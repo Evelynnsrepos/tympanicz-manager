@@ -82,8 +82,8 @@ private slots:
 
     void tagsLeaveOthersAlone()
     {
-        const QStringList asked = BookTags::with({"a", "make-audiobook:state:failed:x"}, {true, "b1", 3, 9});
-        QCOMPARE(asked, QStringList({"a", "make-audiobook", "make-audiobook:all", "make-audiobook:continue:b1:3:9"}));
+        const QStringList asked = BookTags::with({"a", "make-audiobook:state:failed:x"}, {true, true, "fast", "b1", 3, 9});
+        QCOMPARE(asked, QStringList({"a", "make-audiobook", "make-audiobook:all", "make-audiobook:pause", "make-audiobook:voice:fast", "make-audiobook:continue:b1:3:9"}));
         QCOMPARE(BookTags::without(asked), QStringList("a"));
         QCOMPARE(BookTags::read(asked).value("state"), "asked");
         QCOMPARE(BookTags::read({"a"}).value("state"), "");
@@ -91,6 +91,7 @@ private slots:
         const QVariantMap ready = BookTags::read({"make-audiobook", "make-audiobook:state:ready:2:4:b1:100:250"});
         QCOMPARE(ready.value("book"), "b1");
         QCOMPARE(ready.value("whole").toDouble(), 250.0);
+        QCOMPARE(BookTags::read({"make-audiobook:state:making:0:4", "make-audiobook:voices:fast|slow one"}).value("voices").toStringList(), QStringList({"fast", "slow one"}));
     }
 
     void computerOffMeansServerWithAWarningAndStop()
@@ -171,6 +172,62 @@ private slots:
         QTRY_COMPARE(JobDocs::ids(JobDocs::Job).size(), 1);
         QTest::qWait(600);
         QCOMPARE(m_tags, QStringList("Fantasy"));                   // waiting was their choice
+    }
+
+    void pausedIsNotOff()
+    {
+        JobDocs::write(JobDocs::Maker, "pc", {{"name", "Desk"}, {"at", now()}, {"voices", QStringList{"fast", "slow"}}});
+        App a;
+        QCOMPARE(a.ask.voices(), QStringList({"fast", "slow"}));
+        a.ask.setVoice("fast");
+        a.ask.request("e", "Tale", "epub");
+        QTRY_VERIFY(!JobDocs::read(JobDocs::Job, a.job().value("id").toString()).contains("new"));
+        const QString id = a.job().value("id").toString();
+        QCOMPARE(JobDocs::read(JobDocs::Job, id).value("voice"), "fast");
+        QVariantMap state{{"device", "pc"}, {"state", "making"}, {"book", "b1"}, {"made", 1}, {"files", 1}, {"count", 4},
+                          {"duration", 9000}};
+        a.place = 8000;                                             // needs more soon
+        JobDocs::write(JobDocs::State, id, state);
+        a.ask.pause(id);
+        QVERIFY(a.job().value("paused").toBool());
+        QVERIFY(a.job().value("text").toString().startsWith("Pausing"));
+        state["state"] = "paused";
+        JobDocs::write(JobDocs::State, id, state);
+        QTRY_VERIFY(a.job().value("text").toString().startsWith("Paused. 1 of 4"));
+        QTest::qWait(3500);                                         // off by now, but nobody is waiting for it
+        QCOMPARE(a.warned.size(), 0);
+        QCOMPARE(m_tags, QStringList("Fantasy"));
+
+        a.ask.setJobVoice(id, "slow");
+        QCOMPARE(JobDocs::read(JobDocs::Job, id).value("voice"), "slow");
+        a.ask.resume(id);
+        QVERIFY(!a.job().value("paused").toBool());
+        QTRY_COMPARE(a.warned.size(), 1);                           // and now they are
+        QTRY_VERIFY(m_tags.contains("make-audiobook:voice:slow") && !m_tags.contains("make-audiobook:pause"));
+
+        a.ask.pause(id);                                            // the server
+        QTRY_VERIFY(m_tags.contains("make-audiobook:pause"));
+        m_tags << "make-audiobook:state:paused:1:4:b2:0:0" << "make-audiobook:voices:quick|careful";
+        QTRY_VERIFY(a.job().value("text").toString().startsWith("Paused."));
+        QCOMPARE(a.job().value("voices").toStringList(), QStringList({"quick", "careful"}));
+        m_tags.removeAll("make-audiobook:pause");                   // the server wrote what it had read just before
+        QTRY_VERIFY(m_tags.contains("make-audiobook:pause"));
+        a.ask.resume(id);
+        QTRY_VERIFY(m_tags.contains("make-audiobook") && !m_tags.contains("make-audiobook:pause"));
+    }
+
+    void pausedAtTheComputer()
+    {
+        computer(0);
+        App a;
+        a.ask.request("e", "Tale", "epub");
+        QTRY_VERIFY(!JobDocs::read(JobDocs::Job, a.job().value("id").toString()).contains("new"));
+        const QString id = a.job().value("id").toString();
+        JobDocs::write(JobDocs::State, id, {{"device", "pc"}, {"state", "paused"}, {"here", true}, {"go", ""}, {"made", 1}, {"count", 4}});
+        QVERIFY(a.job().value("paused").toBool());
+        a.ask.resume(id);
+        QVERIFY(!a.job().value("paused").toBool());
+        a.ask.stop(id);
     }
 
     void noSyncServerNoGuessing()

@@ -35,8 +35,7 @@ def estimate(title, sentences, seconds):
     return out
 
 
-def lrc(said, chapter, wav):
-    lines = timed(said)
+def lrc(lines, chapter, wav):
     head = "" if lines else ESTIMATED + "\n"
     if not lines:
         rate = struct.unpack_from("<I", wav, 24)[0] if len(wav) > 44 else 0

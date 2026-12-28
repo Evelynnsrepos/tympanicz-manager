@@ -21,6 +21,8 @@ class Read4USetup : public QObject
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString voice READ voice NOTIFY changed)         // the audiobook ("studio") voice for English
     Q_PROPERTY(QStringList voices READ voices NOTIFY changed)
+    // Those the person set up and named in Read4U (a fast one, a careful one, ...) and that can speak here.
+    Q_PROPERTY(QStringList myVoices READ myVoices NOTIFY changed)
     Q_PROPERTY(QString device READ device NOTIFY changed)       // "auto", "gpu" or "cpu"
 
 public:
@@ -45,6 +47,7 @@ public:
     QString status() const { return m_status; }
     QString voice() const { return m_voice; }
     QStringList voices() const { return m_voices; }
+    QStringList myVoices() const { return m_myVoices; }
     QString device() const { return m_device; }
 
 signals:
@@ -57,7 +60,7 @@ private:
     void unusable(const QString &why);
 
     QString m_path, m_status, m_voice, m_device;
-    QStringList m_voices;
+    QStringList m_voices, m_myVoices;
     QProcess *m_proc = nullptr;   // the running question or change
     bool m_own = false, m_ready = false, m_changing = false;
 };

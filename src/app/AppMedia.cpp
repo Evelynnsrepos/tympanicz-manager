@@ -270,7 +270,7 @@ void AppContext::movePlaces(const QString &id, double at, double seconds)
 // Audiobooks that another device makes (docs/REMOTE-MAKING.md): asking for them, and playing them while they grow.
 void AppContext::wireMaking()
 {
-    m_worker = new MakeWorker(m_accountSync, m_abs, m_maker, m_downloads, m_shelf, this);
+    m_worker = new MakeWorker(m_accountSync, m_abs, m_maker, m_downloads, m_shelf, m_r4u, this);
     m_requests = new MakeRequests(m_accountSync, m_abs, this);
     m_requests->setPlaceOf([this](const QString &id) { return m_sync->resumeTime(id, {}); });
     connect(m_requests, &MakeRequests::grown, this, [this](const QString &itemId) {

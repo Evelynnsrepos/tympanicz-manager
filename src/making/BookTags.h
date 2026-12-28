@@ -13,7 +13,8 @@ class AbsClient;
 namespace BookTags {
 
 struct Ask {
-    bool all = false;
+    bool all = false, paused = false;
+    QString voice;       // one of the server's Read4U voices, empty = its own choice
     // Going on with an audiobook that a computer has begun: its item, how many chapters it has, and of how many.
     QString audiobook;
     int made = 0, count = 0;
@@ -21,7 +22,8 @@ struct Ask {
 
 QStringList with(const QStringList &tags, const Ask &ask);
 QStringList without(const QStringList &tags);
-// {state: "asked" | "making" | "ready" | "done" | "failed" | "" (nobody asks), made, count, book, duration, whole, why}
+// {state: "asked" | "making" | "ready" | "paused" | "done" | "failed" | "" (nobody asks), made, count, book, duration, whole, why, voices: those to choose from,
+// wish: {all, paused, voice} as the tags have it}
 QVariantMap read(const QStringList &tags);
 
 using Done = std::function<void(int status)>;   // 200, or what the server said, 0 = not reached

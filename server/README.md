@@ -93,6 +93,11 @@ sudo docker compose logs -f read4u
 
 In the app you can also have an ebook from your library made here: "Make audiobook…", then "Make it on: My server".
 The server also steps in when you asked your PC and that is off. The app warns you then and has a button that stops it.
+You can pause it, resume it and pick another voice for the rest, also from the phone.
+
+The voices to pick from are the ones set up in Read4U on this server. To have the ones from your computer here, copy
+your `~/.config/read4u` folder to `read4u/.config/` in the data folder (`DATA_FOLDER` in `tympanicz.conf`). Voices
+that use Kokoro or Pocket work here; others don't show up.
 
 A graphics card makes this much faster. `READ4U_GRAPHICS_CARD` in `tympanicz.conf` says which one to use. `auto` takes an NVIDIA
 card if its driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)

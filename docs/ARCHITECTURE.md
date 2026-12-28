@@ -268,8 +268,10 @@ don't keep it from being finished. The next one is made when the listener gets c
 chapter that is made into a gap moves everything behind it: `AudiobookMaker::inserted` tells `AppContext::movePlaces`,
 which moves the listener's place, the trims and the bookmarks, and `PlayerEngine::extend` keeps the playing file.
 
-Stopping (`pause`) or quitting keeps the finished chapters and `wanted`, so `goOn` continues with the chapter that was
-interrupted, also after a restart. It never starts again by itself. A book made again with another voice is built in
+Pausing (`pause`) or quitting keeps the finished chapters and `wanted`, so `goOn` continues with the chapter that was
+interrupted, also after a restart. Pausing Read4U also keeps the whole sentences spoken so far (`ChapterPart`, the file
+`.part-<chapter>` next to the chapters), and only the rest is spoken later. `setVoice` picks one of the voices set up in
+Read4U for the chapters that aren't made yet (`voice` in `meta.json`). It never starts again by itself. A book made again with another voice is built in
 `.making` and is the exception: cancelling that throws the new version away and keeps the old one.
 
 `ShelfUploader` gives each book its own folder in an Audiobookshelf library through `/api/upload` (never an

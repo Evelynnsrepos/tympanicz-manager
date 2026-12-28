@@ -8,9 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+import asked  # noqa: E402
 import make_books  # noqa: E402
 import programs  # noqa: E402
-from asked import CONTINUE, STATE, WANTED  # noqa: E402
+from asked import CONTINUE, PAUSE, STATE, VOICE, VOICES, WANTED  # noqa: E402
 
 LONG = ["word " * 400]
 CHAPTERS = [{"title": t, "sentences": LONG} for t in ("Preface", "One", "Two", "Three")]
@@ -58,10 +59,12 @@ class Requests(unittest.TestCase):
         (self.library / "Ann" / "Tale" / "x.epub").write_text("x")
         (root / "pdfs").mkdir()
         self.shelf, self.spoken, self.at_chapter = FakeShelf(self.library), [], lambda title: None
+        self.voices, self.cut = [], ()
         self.maker = make_books.Maker(root / "pdfs", self.library, root / "data", self.shelf)
-        patch = mock.patch.object(make_books, "run", self.run_fake)
-        patch.start()
-        self.addCleanup(patch.stop)
+        for module in (make_books, asked):
+            patch = mock.patch.object(module, "run", self.run_fake)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def run_fake(self, args, input=None, stopped=None, said=None):
         if args[1] == "extract":
@@ -69,9 +72,12 @@ class Requests(unittest.TestCase):
         if args[0] == "ffmpeg":
             Path(args[-1]).write_bytes(input)
             return b""
+        if args[1] == "info":
+            return json.dumps({"engines": ["pocket"], "voices": [{"label": n, "engine": e} for n, e in (("fast", "kokoro"), ("slow", "voxcpm"), ("mine", "pocket"))]}).encode()
+        self.voices.append(args[args.index("--voice") + 1] if "--voice" in args else "")
         self.at_chapter(args[-1])
         if stopped():
-            raise programs.Stopped
+            raise programs.Stopped(*self.cut)
         self.spoken.append(args[-1])
         return input
 
@@ -124,6 +130,44 @@ class Requests(unittest.TestCase):
         self.look(4)
         self.assertEqual(self.spoken, ["Preface", "One", "Two", "Three"])
         self.assertTrue(self.state()[0].startswith("done:4:4:"))
+
+    def test_pause_and_go_on(self):
+        self.shelf.ebook_tags.append(WANTED)
+
+        def pause(title):
+            if title == "One" and self.spoken == ["Preface"]:
+                self.shelf.ebook_tags.append(PAUSE)
+        self.at_chapter = pause
+        self.look(4)
+        self.assertEqual(self.spoken, ["Preface"])
+        self.assertTrue(self.state()[0].startswith("paused:"))
+        self.shelf.ebook_tags.remove(PAUSE)
+        self.at_chapter = lambda title: None
+        self.look(2)
+        self.assertEqual(self.spoken, ["Preface", "One"])   # what was finished is not made again
+        self.shelf.ebook_tags.append(PAUSE)
+        self.shelf.place = {"currentTime": 14000, "isFinished": False}
+        self.look(3)
+        self.assertEqual(self.spoken, ["Preface", "One"])
+        self.assertEqual(self.state(), ["paused:2:4:a:Ann/Tale (audiobook):14400:28800"])
+        self.shelf.ebook_tags.remove(PAUSE)
+        self.look(2)
+        self.assertEqual(self.spoken, ["Preface", "One", "Two"])
+
+    def test_another_voice_from_here_on(self):
+        self.shelf.ebook_tags += [WANTED, VOICE + "mine"]
+
+        def change(title):
+            if title == "One" and len(self.voices) == 2:
+                self.shelf.ebook_tags = [t for t in self.shelf.ebook_tags if not t.startswith(VOICE)] + [VOICE + "fast"]
+        self.at_chapter = change
+        self.look(4)
+        self.assertEqual(self.voices, ["mine", "mine", "fast"])
+        self.assertIn(VOICES + "fast|mine", self.shelf.ebook_tags)   # the engine of "slow" isn't installed
+        self.shelf.ebook_tags = [WANTED, VOICE + "from another computer"]
+        self.shelf.place = {"currentTime": 14000, "isFinished": False}
+        self.look(3)
+        self.assertEqual(self.voices[3:], [""])
 
     def test_stop_later_keeps_what_is_made(self):
         self.shelf.ebook_tags.append(WANTED)

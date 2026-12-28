@@ -51,13 +51,17 @@ public:
     // A PDF (chapters through Read4U) or text file (TextBook, any voice) on this device.
     Q_INVOKABLE void makeFromFile(const QUrl &file, bool choose = false);
     // For another device: always with Read4U, whatever voice is chosen here.
-    void makeForOther(const QString &itemId, const QString &title, const QString &format);
+    void makeForOther(const QString &itemId, const QString &title, const QString &format, const QString &voice);
     // Only this book; the others go on. Finished chapters stay, and nothing more is made until someone asks.
     // False if it was not being made.
     bool stop(const QString &itemId);
     // stop() by the user, and going on with what was still to come then, also after a restart.
     Q_INVOKABLE void pause(const QString &itemId);
     Q_INVOKABLE void goOn(const QString &itemId);
+    // The Read4U voice of a book, empty = Read4U's audiobook voice. Finished chapters keep theirs; the one being
+    // spoken begins again with the new voice.
+    Q_INVOKABLE void setVoice(const QString &itemId, const QString &voice);
+    Q_INVOKABLE bool usesRead4U(const QString &itemId) const;
     // Books that another device waits for have no gaps (docs/REMOTE-MAKING.md).
     void setInOrder(std::function<bool(const QString &itemId)> inOrder) { m_inOrder = std::move(inOrder); }
     // Everything before chapter `count` that is missing.
@@ -107,7 +111,8 @@ signals:
     // A chapter came before others: everything from `at` on is `seconds` later now. bookChanged follows.
     void inserted(const QString &itemId, double at, double seconds);
     void chaptersReady(const QString &itemId);
-    void failed(const QString &itemId, const QString &why);   // also when it was cancelled
+    void failed(const QString &itemId, const QString &why);   // also when it was cancelled before it had chapters
+    void paused(const QString &itemId);  // by the user, here
     void said(const QString &text);      // for someone who is listening, not looking at the Create page
 
 private:
@@ -123,7 +128,8 @@ private:
     void speakChapter();
     void chapterSpoken(double seconds);
     void fail(const QString &why);
-    void stopWork();
+    void stopWork(bool keep = false);    // keep: the chapter goes on where it stopped (ChapterPart)
+    QString partFile() const { return folderOf(m_id) + QString("/.part-%1").arg(m_chapter); }
     void setStatus(const QString &s);
     bool continuing() const { return m_swapAt == 0 && m_chapter >= 0; }   // adding to a book that is in place
     QString folderOf(const QString &id) const;
@@ -140,7 +146,7 @@ private:
     std::function<bool(const QString &)> m_inOrder;
 
     QString m_engine, m_piperPath, m_piperModel, m_status;
-    QString m_with;                      // the engine of a new book
+    QString m_with, m_newVoice;          // the engine and Read4U voice of a new book
     QString m_id, m_title, m_author;     // the book being made
     QByteArray m_cover;                  // found for a book that is not saved yet
     MadeBook::Text m_text;

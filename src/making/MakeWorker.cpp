@@ -8,6 +8,7 @@
 #include "downloads/DownloadManager.h"
 #include "downloads/MadeBook.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
 
 #include <QDateTime>
@@ -15,14 +16,15 @@
 
 namespace {
 constexpr qint64 kInTouch = 150000;     // less than what MakeRequests waits before the server takes over
-constexpr qint64 kHello = 55000, kFollow = 55000;
+constexpr qint64 kHello = 55000, kFollow = 55000, kVoices = 600000;
 constexpr double kAhead = 3600;         // seconds of audio ahead of the listener, like server/read4u
 qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 QString bookOf(const QVariantMap &wish) { return "tts_" + wish.value("itemId").toString(); }
 }
 
-MakeWorker::MakeWorker(SyncClient *sync, AbsClient *abs, AudiobookMaker *maker, DownloadManager *downloads, ShelfUploader *shelf, QObject *parent)
-    : QObject(parent), m_sync(sync), m_abs(abs), m_maker(maker), m_downloads(downloads), m_shelf(shelf), m_me(Device::id())
+MakeWorker::MakeWorker(SyncClient *sync, AbsClient *abs, AudiobookMaker *maker, DownloadManager *downloads, ShelfUploader *shelf,
+                       Read4USetup *r4u, QObject *parent)
+    : QObject(parent), m_sync(sync), m_abs(abs), m_maker(maker), m_downloads(downloads), m_shelf(shelf), m_r4u(r4u), m_me(Device::id())
 {
     m_enabled = QSettings().value("making/forOthers", false).toBool();
     m_tick.setInterval(15000);
@@ -36,6 +38,20 @@ MakeWorker::MakeWorker(SyncClient *sync, AbsClient *abs, AudiobookMaker *maker, 
             if (state.value("device") == m_me && bookOf(JobDocs::read(JobDocs::Job, job)) == book && state.value("state") != "done")
                 report(job, {{"state", "failed"}, {"why", why}});
         }
+    });
+    connect(maker, &AudiobookMaker::paused, this, [this](const QString &book) {
+        for (const QString &job : JobDocs::ids(JobDocs::State)) {
+            QVariantMap state = JobDocs::read(JobDocs::State, job);
+            const QVariantMap wish = JobDocs::read(JobDocs::Job, job);
+            if (state.value("device") != m_me || bookOf(wish) != book || state.value("state") == "done" || state.value("state") == "failed")
+                continue;
+            state.insert({{"state", "paused"}, {"here", true}, {"go", wish.value("go").toString()}});
+            report(job, state);
+        }
+    });
+    connect(r4u, &Read4USetup::changed, this, [this] {
+        if (m_enabled && m_sync->linked())
+            sayHello();   // new voices
     });
     maker->setInOrder([this](const QString &book) {
         for (const QString &job : JobDocs::ids(JobDocs::State)) {
@@ -73,10 +89,18 @@ QVariantMap MakeWorker::metaOf(const QString &book) const { return MadeBook(m_do
 
 void MakeWorker::sayHello()
 {
-    if (now() - m_helloAt < kHello)
+    const QVariant known = JobDocs::read(JobDocs::Maker, m_me).value("voices");
+    const QStringList voices = m_r4u->ready() ? m_r4u->myVoices() : known.toStringList();
+    if (now() - m_helloAt < kHello && voices == known.toStringList())
         return;
     m_helloAt = now();
-    JobDocs::write(JobDocs::Maker, m_me, {{"name", Device::name()}, {"at", m_helloAt}});
+    if (now() - m_voicesAt > kVoices) {   // the other devices choose from them
+        m_voicesAt = now();
+        m_r4u->refresh();
+    }
+    JobDocs::write(JobDocs::Maker, m_me, {{"name", Device::name()}, {"at", m_helloAt}, {"voices", voices}});
+    if (voices != known.toStringList())
+        m_sync->syncSoon();
 }
 
 void MakeWorker::tick()
@@ -110,6 +134,20 @@ void MakeWorker::tick()
     m_sync->setFast("worker", working);
 }
 
+QString MakeWorker::voiceFor(const QVariantMap &wish) const
+{
+    const QString voice = wish.value("voice").toString();
+    return m_r4u->myVoices().contains(voice) ? voice : QString();
+}
+
+// Paused at this computer: until somebody goes on here, or on the device that asked (that changes `go`).
+bool MakeWorker::pausedHere(const QString &job, const QVariantMap &wish) const
+{
+    const QVariantMap state = JobDocs::read(JobDocs::State, job);
+    return state.value("state") == "paused" && state.value("here").toBool() && state.value("go").toString() == wish.value("go").toString()
+        && !m_maker->queue().contains(bookOf(wish));
+}
+
 void MakeWorker::work(const QString &job, const QVariantMap &wish)
 {
     const QString book = bookOf(wish), itemId = wish.value("itemId").toString();
@@ -121,12 +159,31 @@ void MakeWorker::work(const QString &job, const QVariantMap &wish)
         report(job, {{"state", "failed"}, {"why", tr("It is not set to put its audiobooks on Audiobookshelf")}});
         return;
     }
+    const QVariantMap before = JobDocs::read(JobDocs::State, job);
+    if (pausedHere(job, wish))
+        return;
+    if (wish.value("paused").toBool()) {
+        m_maker->stop(book);
+        QVariantMap state = before;
+        state.insert({{"state", "paused"}, {"here", false}});
+        report(job, state);
+        return;
+    }
     const QVariantMap meta = metaOf(book);
+    // Only when they choose another one: somebody here may have changed it since.
+    if (!meta.isEmpty() && m_r4u->ready() && wish.value("voice").toString() != before.value("voice").toString()) {
+        m_maker->setVoice(book, voiceFor(wish));
+        QVariantMap state = before;
+        state.insert("voice", wish.value("voice"));
+        report(job, state);
+    }
+    if (!meta.isEmpty() && before.value("state") == "paused")
+        m_maker->goOn(book);
     if (meta.isEmpty()) {
         const bool now = m_maker->current() == book;
         if (!m_maker->busy()) {
-            report(job, {{"state", "making"}});
-            m_maker->makeForOther(itemId, wish.value("title").toString(), wish.value("format").toString());
+            report(job, {{"state", "making"}, {"voice", m_r4u->ready() ? wish.value("voice").toString() : QString()}});
+            m_maker->makeForOther(itemId, wish.value("title").toString(), wish.value("format").toString(), voiceFor(wish));
         } else {
             report(job, {{"state", now ? "making" : "queued"}, {"progress", now ? qRound(m_maker->progress() * 20) / 20.0 : 0}});
         }
@@ -153,7 +210,6 @@ void MakeWorker::work(const QString &job, const QVariantMap &wish)
     if (serverId.isEmpty())
         state.insert("progress", m_maker->current() == book ? qRound(m_maker->progress() * 20) / 20.0 : 0);
     // What the listener can hear now. While a chapter is on its way up, the numbers from before still hold.
-    const QVariantMap before = JobDocs::read(JobDocs::State, job);
     state.insert("made", delivered ? meta.value("nextChapter") : before.value("made", 0));
     state.insert("duration", delivered ? meta.value("duration") : before.value("duration", 0));
     state.insert("whole", MadeBook::wholeDuration(meta));
@@ -197,6 +253,9 @@ void MakeWorker::report(const QString &job, QVariantMap state)
     state.insert("itemId", JobDocs::read(JobDocs::Job, job).value("itemId"));
     QVariantMap before = JobDocs::read(JobDocs::State, job);
     before.remove("at");
+    state.remove("at");
+    if (before.contains("voice") && !state.contains("voice"))
+        state.insert("voice", before.value("voice"));
     // Through JSON and back, so that numbers compare the same.
     if (QJsonObject::fromVariantMap(state) == QJsonObject::fromVariantMap(before))
         return;

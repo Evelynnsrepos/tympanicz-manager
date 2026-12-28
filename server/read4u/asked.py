@@ -1,19 +1,24 @@
 # Audiobooks that somebody asks for in the Tympanicz app. The app puts tags on the ebook in Audiobookshelf, this
 # makes the audiobook and answers in another tag, which the app shows. Taking the first tag off again stops it.
+import json
 import shutil
 from pathlib import Path
 
-from programs import Stopped
+from programs import Stopped, run
 
 WANTED = "make-audiobook"
 ALL = WANTED + ":all"                  # every chapter, not only while listening
 CONTINUE = WANTED + ":continue:"       # <audiobook id>:<chapters made>:<chapters>: go on where a computer stopped
-STATE = WANTED + ":state:"             # making|ready|done:<made>:<chapters>:<audiobook id>:<seconds>:<whole>, or failed:<why>
+PAUSE = WANTED + ":pause"              # wait; the chapter goes on where it is once this is gone
+VOICE = WANTED + ":voice:"             # <the name of a voice in Read4U>, for what isn't made yet
+VOICES = WANTED + ":voices:"           # our answer: the names to choose from, with | between them
+STATE = WANTED + ":state:"             # making|ready|paused|done:<made>:<chapters>:<audiobook id>:<seconds>:<whole>, or failed:<why>
 
 
 class Asked:
     def __init__(self, maker):
         self.maker, self.shelf = maker, maker.shelf
+        self.voices = []
 
     def tags(self, ebook):
         item = self.shelf.item(ebook)
@@ -23,17 +28,41 @@ class Asked:
         if "asked" not in book:
             return False
         try:
-            return WANTED not in self.tags(book["asked"])
+            tags = self.tags(book["asked"])
+            return WANTED not in tags or PAUSE in tags or self.chosen(tags) != book.get("voice", "")
         except OSError:   # can't tell while Audiobookshelf restarts
             return False
+
+    @staticmethod
+    def chosen(tags):
+        return next((t[len(VOICE):] for t in tags if t.startswith(VOICE)), "")
+
+    def voice(self, book):
+        """The voice to speak with, empty = Read4U's own choice, also when it doesn't know the one that was chosen."""
+        voice = book.get("voice", "")
+        return voice if voice in self.voices else ""
+
+    def ask_voices(self):
+        """Those set up in Read4U (config.toml in its data folder) whose engine is installed."""
+        try:
+            info = json.loads(run(["r4u", "info"]))
+            can = ["kokoro", *info.get("engines", [])]
+            self.voices = [v["label"] for v in info["voices"] if v["engine"] in can and "|" not in v["label"]]
+        except (RuntimeError, OSError, ValueError, KeyError):
+            pass   # an old one: no choice
 
     def tell(self, ebook, state, last=False):
         """Puts the state on the ebook, unless it was stopped meanwhile. last: nothing more is going to happen."""
         tags = self.tags(ebook)
-        if WANTED not in tags or STATE + state in tags and not last:
+        if WANTED not in tags:
             return
-        keep = [t for t in tags if not t.startswith(STATE) and not (last and (t == WANTED or t.startswith(WANTED + ":")))]
-        self.shelf.set_tags(ebook, keep + [STATE + state])
+        if last:
+            new = [t for t in tags if t != WANTED and not t.startswith(WANTED + ":")]
+        else:
+            new = [t for t in tags if not t.startswith((STATE, VOICES))] + [VOICES + "|".join(self.voices)] * bool(self.voices)
+        new.append(STATE + state)
+        if sorted(new) != sorted(tags):
+            self.shelf.set_tags(ebook, new)
 
     def report(self, book, phase, made=None):
         if "asked" not in book:
@@ -65,7 +94,8 @@ class Asked:
         tags, about = item["media"].get("tags") or [], item["media"]["metadata"]
         if WANTED not in tags:
             return
-        known = {"asked": ebook, "all": ALL in tags, "title": about.get("title") or "", "author": about.get("authorName") or ""}
+        known = {"asked": ebook, "all": ALL in tags, "title": about.get("title") or "", "author": about.get("authorName") or "",
+                 "voice": self.chosen(tags)}
         print(f"{known['title']}: asked for in the app")
         self.report({**known, "chapters": [], "next": 0}, "making")
         file = self.file_of(item)
@@ -88,12 +118,23 @@ class Asked:
 
     def step(self, ebook, key):
         """True when something was made."""
-        if not (self.maker.data / f"{key}.json").exists():
+        tags = self.tags(ebook)
+        begun = (self.maker.data / f"{key}.json").exists()
+        if PAUSE in tags:
+            if begun:
+                self.report(self.maker.load(key), "paused")
+            else:
+                self.tell(ebook, "paused:0:0::0:0")
+            return False
+        if not self.voices:
+            self.ask_voices()
+        if not begun:
             self.begin(ebook, key)
             return True
         book = self.maker.load(key)
-        if not book.get("all") and ALL in self.tags(ebook):   # they want the rest after all
-            book["all"] = True
+        now = {"all": book.get("all") or ALL in tags, "voice": self.chosen(tags)}   # they may want the rest after all
+        if now != {"all": book.get("all"), "voice": book.get("voice", "")}:
+            book.update(now)
             self.maker.save(key, book)
         if "id" in book:
             self.report(book, "ready")
@@ -126,6 +167,8 @@ class Asked:
                 try:
                     return self.step(ebook, key)
                 except Stopped:
+                    if WANTED in self.tags(ebook):   # only paused, or another voice
+                        return True
                     print("stopped")
                     self.drop(key)
                 except OSError:

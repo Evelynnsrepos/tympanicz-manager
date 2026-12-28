@@ -1,5 +1,5 @@
 // MadeBookRow: one audiobook made on this device, for MakePage's list: cover (click it to change it), how many
-// chapters are made (click for the list), play, make more chapters, stop, go on, and the rest in a menu.
+// chapters are made (click for the list), play, make more chapters, pause, resume, and the rest in a menu.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -55,7 +55,7 @@ Rectangle {
                 Layout.fillWidth: true
                 color: Theme.textMuted
                 elide: Text.ElideRight
-                text: [row.stopped ? qsTr("Stopped") : "", row.count > 0 && row.made < row.count ? qsTr("%1 of %2 chapters").arg(row.made).arg(row.count) : qsTr("All chapters"),
+                text: [row.stopped ? qsTr("Paused") : "", row.count > 0 && row.made < row.count ? qsTr("%1 of %2 chapters").arg(row.made).arg(row.count) : qsTr("All chapters"),
                        row.place > 0 ? qsTr("%1 of %2").arg(App.formatTime(row.place)).arg(App.formatTime(row.modelData.duration || 0))
                                      : App.formatTime(row.modelData.duration || 0),
                        row.serverId ? qsTr("on Audiobookshelf") : ""].filter(t => t).join(" · ")
@@ -75,7 +75,7 @@ Rectangle {
         TButton {
             visible: row.working || row.stopped
             primary: row.stopped
-            text: row.working ? qsTr("Stop") : qsTr("Go on")
+            text: row.working ? qsTr("Pause") : qsTr("Resume")
             onClicked: row.working ? AudiobookMaker.pause(row.modelData.itemId) : AudiobookMaker.goOn(row.modelData.itemId)
         }
         IconButton { visible: row.made > 0 || row.count === 0; iconName: "play"; tip: qsTr("Play"); onClicked: App.playItem(row.modelData.itemId, "") }

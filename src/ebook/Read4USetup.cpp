@@ -136,8 +136,14 @@ bool Read4USetup::apply(const QByteArray &info)
     m_voice = o.value("profiles").toObject().value("en").toObject().value("studio").toString();
     m_device = o.value("device").toString();
     m_voices.clear();
-    for (const QJsonValue &v : o.value("voices").toArray())
-        m_voices << v.toObject().value("label").toString();
+    m_myVoices.clear();
+    const QJsonArray engines = o.value("engines").toArray();
+    for (const QJsonValue &v : o.value("voices").toArray()) {
+        const QString label = v.toObject().value("label").toString(), engine = v.toObject().value("engine").toString();
+        m_voices << label;
+        if (engine == "kokoro" || engines.contains(engine))   // it lists voices whose engine isn't installed, too
+            m_myVoices << label;
+    }
     for (const QJsonValue &v : o.value("builtin").toArray())
         m_voices << v.toString();
     if (!m_voice.isEmpty() && !m_voices.contains(m_voice))

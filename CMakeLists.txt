@@ -49,7 +49,7 @@ qt_add_executable(tympanicz
     src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
     src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
-    src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp
+    src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp src/ebook/ChapterPart.h src/ebook/ChapterPart.cpp
     src/core/Device.h src/making/JobDocs.h src/making/JobDocs.cpp src/making/BookTags.h src/making/BookTags.cpp
     src/making/BookSender.h src/making/BookSender.cpp src/making/MakeWorker.h src/making/MakeWorker.cpp
     src/making/MakeRequests.h src/making/MakeRequests.cpp
@@ -97,7 +97,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml
+        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml
         qml/components/ReadAlongView.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
@@ -352,6 +352,12 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_read4u PRIVATE src)
     target_link_libraries(test_read4u PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_read4u COMMAND test_read4u)
+    qt_add_executable(test_chapterpart tests/test_chapterpart.cpp src/ebook/ChapterPart.cpp src/ebook/ChapterVoice.cpp src/ebook/Read4USetup.cpp
+        src/lyrics/SpokenText.cpp)
+    target_include_directories(test_chapterpart PRIVATE src)
+    target_link_libraries(test_chapterpart PRIVATE Qt6::Multimedia Qt6::Test)
+    add_test(NAME test_chapterpart COMMAND test_chapterpart)
+    set_tests_properties(test_chapterpart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_making tests/test_making.cpp src/making/JobDocs.cpp src/making/BookTags.cpp src/making/BookSender.cpp
         src/making/MakeRequests.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp
         src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp)

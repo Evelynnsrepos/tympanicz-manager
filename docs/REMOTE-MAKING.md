@@ -27,9 +27,9 @@ overwrites what another one said.
 
 | Key | Written by | Content |
 |---|---|---|
-| `maker/<device id>` | a PC that makes books for others | name, `at` (every minute) |
-| `job/<id>` | the device that asks | item id, format, title, where it is made (`pc`, `server`), which PC, whether all chapters |
-| `jobstate/<id>` | that PC | `queued`, `making`, `ready`, `done` or `failed`, chapters, the audiobook's item id and length |
+| `maker/<device id>` | a PC that makes books for others | name, `at` (every minute), `voices`: the ones set up in its Read4U |
+| `job/<id>` | the device that asks | item id, format, title, where it is made (`pc`, `server`), which PC, whether all chapters, `voice`, `paused`, `go` (another value with every "resume") |
+| `jobstate/<id>` | that PC | `queued`, `making`, `ready`, `paused` (`here`: at the PC), `done` or `failed`, the `voice` and `go` it knows, chapters, the audiobook's item id and length |
 
 - While a book is being made, both sync every 15 seconds instead of every minute.
 - A PC only works while its last sync is less than 150 seconds old. After waking from sleep it first hears whether
@@ -38,7 +38,7 @@ overwrites what another one said.
   before are made first, and picking a later one there also makes those before it.
 - The asking device deletes the job when the book is whole or stopped; the PC then deletes its `jobstate`.
 - A job is input from outside: only an item id on the Audiobookshelf the PC is signed in to, never a path, a
-  program or a setting. The voice and the device are the PC's own.
+  program or a setting. The voice counts only if it is in the PC's own list. The device is the PC's own.
 
 ## Phone and server: tags on the ebook
 
@@ -46,11 +46,31 @@ overwrites what another one said.
 |---|---|---|
 | `make-audiobook` | app | please make it. Taking it off stops the server, also in the middle of a chapter |
 | `make-audiobook:all` | app | every chapter, not only while listening |
+| `make-audiobook:pause` | app | wait. Taking it off goes on |
+| `make-audiobook:voice:<name>` | app | the Read4U voice for what isn't made yet; one the server doesn't know counts as none |
+| `make-audiobook:voices:<name>\|<name>` | server | the voices to choose from |
 | `make-audiobook:continue:<audiobook>:<made>:<count>` | app | go on with an audiobook that a PC began |
-| `make-audiobook:state:<making, ready or done>:<made>:<count>:<audiobook>:<seconds>:<whole>` | server | how far it is |
+| `make-audiobook:state:<making, ready, paused or done>:<made>:<count>:<audiobook>:<seconds>:<whole>` | server | how far it is |
 | `make-audiobook:state:failed:<why>` | server | it can't |
 
 `server/read4u/asked.py` answers them. It opens only ebook files inside its own books folder.
+Both sides read all tags and write them back, so one can undo what the other wrote in between. The app therefore
+compares the tags with what it wants each time it looks, and takes them off twice to stop.
+
+## Pause, resume and another voice
+
+All three work from the asking device, and pause and resume at the PC too (Create). The voices are the ones set up in
+Read4U, each with its own engine, speed and quality, so a fast and a careful voice are two entries there.
+
+- **Pause** stops the voice at once. The whole sentences of the chapter so far are kept (`ChapterPart` on the PC,
+  `parts.py` on the server), and **resume** goes on with the next one, also after a restart. That needs
+  `r4u synth --timing`; with an older Read4U the chapter starts over. Finished chapters always stay.
+- What was paused at the PC can be resumed on the phone: `go` changes, so the PC knows that it is a new wish.
+- A paused book is nobody's emergency: the server never steps in for it, whether the PC is on or not.
+- **Another voice** counts for what isn't made yet. The chapter being spoken starts over with it, so no chapter has
+  two voices. After the server took over, the PC's voice name counts only if the server has one of the same name.
+- The server's voices are in `read4u/.config/read4u/` in its data folder. It installs Read4U with the Kokoro and
+  Pocket engines; voices of another engine are left out of the list.
 
 ## When the PC is off
 
@@ -89,4 +109,4 @@ the sync server. Text files can't be handed over, because Audiobookshelf doesn't
 | `BookTags` | the tags for the server |
 | `BookSender` | uploads a local file and finds it again as a library ebook |
 
-Tests: `tests/test_making.cpp`, `server/read4u/tests/test_asked.py`.
+Tests: `tests/test_making.cpp`, `tests/test_chapterpart.cpp`, `server/read4u/tests/`.

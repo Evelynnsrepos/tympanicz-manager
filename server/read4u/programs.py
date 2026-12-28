@@ -1,11 +1,15 @@
-# Running r4u and ffmpeg, and ending them in the middle when somebody pressed Stop.
+# Running r4u and ffmpeg, and ending them in the middle when somebody pressed Stop or Pause.
 import subprocess
 
 LISTEN = 5   # seconds between looks whether somebody did
 
 
 class Stopped(Exception):
-    """Somebody pressed Stop."""
+    """Somebody pressed Stop or Pause, or chose another voice. What the program had written and said until then."""
+
+    def __init__(self, out=b"", said=()):
+        super().__init__()
+        self.out, self.said = out, list(said)
 
 
 def run(args, input=None, stopped=None, said=None):
@@ -19,8 +23,8 @@ def run(args, input=None, stopped=None, said=None):
             input = None   # it is on its way already, and must not be given twice
             if stopped():
                 p.kill()
-                p.communicate()
-                raise Stopped from None
+                out, err = p.communicate()
+                raise Stopped(out, err.decode(errors="replace").splitlines()) from None
     if p.returncode:
         lines = err.decode(errors="replace").strip().splitlines()
         raise RuntimeError(lines[-1] if lines else f"{args[0]} stopped ({p.returncode})")

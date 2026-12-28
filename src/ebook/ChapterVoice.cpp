@@ -39,16 +39,57 @@ void ChapterVoice::speak(const Job &job)
     m_format = {};
     m_lines.clear();
     m_sentence = 0;
-    if (job.engine == "piper" || job.engine == "read4u")
+    m_fed = -1;
+    m_before = {};
+    if (job.engine == "read4u")
+        m_before = ChapterPart::load(job.part, partText());
+    if (m_before.next >= job.sentences.size()) {   // it was paused while saving
+        m_format.setChannelCount(1);
+        m_format.setSampleFormat(QAudioFormat::Int16);
+        m_format.setSampleRate(m_before.rate);
+        m_pcm = m_before.pcm;
+        m_lines = m_before.lines;
+        encode();
+    } else if (job.engine == "piper" || job.engine == "read4u")
         synthesizeProcess();
     else
         synthesizeSystem();
 }
 
-void ChapterVoice::stop()
+// What is spoken by now: up to the start of the sentence that is on its way. Without anything new, the file from
+// the last pause stays.
+void ChapterVoice::keepPart()
+{
+    ChapterPart part = m_before;
+    if (m_fed >= 0) {
+        part.next = int(m_job.sentences.size());
+        part.rate = m_format.sampleRate();
+        part.lines = m_lines;
+        part.pcm = m_pcm;
+    } else {
+        const QList<SpokenText::Line> lines = SpokenText::fromRead4U(m_proc->readAllStandardError());
+        m_pcm += m_proc->readAllStandardOutput();
+        if (!m_pcm.startsWith("RIFF") || m_pcm.size() < 44)
+            return;
+        const int rate = int(qFromLittleEndian<quint32>(m_pcm.constData() + 24));
+        const auto [sentence, line] = ChapterPart::reached(m_job.sentences.mid(m_before.next), lines, (m_pcm.size() - 44) / 2.0 / rate);
+        if (sentence == 0 || (m_before.next > 0 && rate != m_before.rate))
+            return;
+        for (int i = 0; i < line; ++i)
+            part.lines.append({lines[i].at + m_before.seconds(), lines[i].text});
+        part.pcm += m_pcm.mid(44, qRound64(lines[line].at * rate) * 2);
+        part.rate = rate;
+        part.next += sentence;
+    }
+    part.save(m_job.part, partText());
+}
+
+void ChapterVoice::stop(bool keep)
 {
     if (!m_busy)
         return;
+    if (keep && m_job.engine == "read4u")
+        keepPart();
     m_busy = false;
 #ifdef TYMPANICZ_TTS
     if (m_tts)
@@ -122,9 +163,11 @@ void ChapterVoice::synthesizeProcess()
     } else {
         if (!m_job.lang.isEmpty())
             args << "--lang" << m_job.lang;
+        if (!m_job.voice.isEmpty())
+            args << "--voice" << m_job.voice;
         // Read like a narrator: lead-in, the chapter title, a breath, the text, a tail (Read4U skips a
         // first line that repeats the title).
-        if (!m_job.title.isEmpty())
+        if (!m_job.title.isEmpty() && m_before.next == 0)
             args << "--title" << m_job.title;
     }
 
@@ -155,11 +198,24 @@ void ChapterVoice::synthesizeProcess()
             m_format.setSampleRate(int(qFromLittleEndian<quint32>(m_pcm.constData() + 24)));
             m_pcm.remove(0, 44);
             m_lines = SpokenText::fromRead4U(m_proc->readAllStandardError());
+            if (m_before.next > 0 && m_before.rate != m_format.sampleRate()) {   // Read4U uses another voice since
+                QFile::remove(m_job.part);
+                speak(Job(m_job));
+                return;
+            }
+            if (m_before.next > 0) {
+                for (SpokenText::Line &l : m_lines)
+                    l.at += m_before.seconds();
+                m_lines = m_lines.isEmpty() ? m_lines : m_before.lines + m_lines;
+                m_pcm.prepend(m_before.pcm);
+                if (!m_job.title.isEmpty())   // the pause Read4U leaves at the end of a chapter
+                    m_pcm.append(m_format.bytesForDuration(2000000), '\0');
+            }
         }
         encode();
     });
     m_proc->start();
-    m_proc->write(m_job.sentences.join('\n').toUtf8() + '\n');   // one sentence per line
+    m_proc->write(m_job.sentences.mid(m_before.next).join('\n').toUtf8() + '\n');   // one sentence per line
     m_proc->closeWriteChannel();
 }
 
@@ -170,6 +226,7 @@ void ChapterVoice::encode()
         emit done(0);
         return;
     }
+    m_fed = 0;
     emit saving();
     for (QObject *old : {static_cast<QObject *>(m_recorder), static_cast<QObject *>(m_input), static_cast<QObject *>(m_session)})
         if (old)
@@ -197,11 +254,12 @@ void ChapterVoice::encode()
         if (estimated)
             m_lines = SpokenText::estimate(m_job.sentences, seconds, m_job.engine == "read4u" ? m_job.title : QString());
         SpokenText::save(m_job.file, m_lines, estimated);   // without it the chapter still plays
+        QFile::remove(m_job.part);
         m_pcm.clear();
+        m_before = {};
         m_busy = false;
         emit done(seconds);
     });
-    m_fed = 0;
     m_recorder->record();
 }
 

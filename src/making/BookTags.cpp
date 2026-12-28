@@ -7,7 +7,8 @@
 #include <QJsonObject>
 
 namespace {
-const QString kWanted = "make-audiobook", kState = "make-audiobook:state:";
+const QString kWanted = "make-audiobook", kState = "make-audiobook:state:", kVoices = "make-audiobook:voices:",
+    kVoice = "make-audiobook:voice:", kAll = "make-audiobook:all", kPause = "make-audiobook:pause";
 bool ours(const QString &tag) { return tag == kWanted || tag.startsWith(kWanted + ':'); }
 
 void change(AbsClient *abs, const QString &ebook, const std::function<QStringList(const QStringList &)> &f, const BookTags::Done &done)
@@ -36,7 +37,11 @@ QStringList BookTags::with(const QStringList &tags, const Ask &ask)
 {
     QStringList out = without(tags) << kWanted;
     if (ask.all)
-        out << kWanted + ":all";
+        out << kAll;
+    if (ask.paused)
+        out << kPause;
+    if (!ask.voice.isEmpty())
+        out << kVoice + ask.voice;
     if (!ask.audiobook.isEmpty())
         out << kWanted + QString(":continue:%1:%2:%3").arg(ask.audiobook).arg(ask.made).arg(ask.count);
     return out;
@@ -44,6 +49,14 @@ QStringList BookTags::with(const QStringList &tags, const Ask &ask)
 
 QVariantMap BookTags::read(const QStringList &tags)
 {
+    QStringList voices;
+    QString voice;
+    for (const QString &t : tags)
+        if (t.startsWith(kVoices))
+            voices = t.mid(kVoices.size()).split('|', Qt::SkipEmptyParts);
+        else if (t.startsWith(kVoice))
+            voice = t.mid(kVoice.size());
+    const QVariantMap wish{{"all", tags.contains(kAll)}, {"paused", tags.contains(kPause)}, {"voice", voice}};
     for (const QString &t : tags)
         if (t.startsWith(kState)) {
             const QString text = t.mid(kState.size());
@@ -51,7 +64,7 @@ QVariantMap BookTags::read(const QStringList &tags)
             if (p.first() == "failed")
                 return {{"state", "failed"}, {"why", text.mid(7)}};
             return {{"state", p.first()}, {"made", p.value(1).toInt()}, {"files", p.value(1).toInt()}, {"count", p.value(2).toInt()},
-                    {"book", p.value(3)}, {"duration", p.value(4).toDouble()}, {"whole", p.value(5).toDouble()}};
+                    {"book", p.value(3)}, {"duration", p.value(4).toDouble()}, {"whole", p.value(5).toDouble()}, {"voices", voices}, {"wish", wish}};
         }
     return {{"state", tags.contains(kWanted) ? "asked" : ""}};
 }

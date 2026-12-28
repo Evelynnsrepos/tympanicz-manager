@@ -25,6 +25,12 @@ ColumnLayout {
             Accessible.name: qsTr("Make it on")
         }
     }
+    VoicePicker {
+        visible: root.elsewhere && MakeElsewhere.voices.length > 0
+        voices: MakeElsewhere.voices
+        voice: MakeElsewhere.voice
+        onPicked: voice => MakeElsewhere.voice = voice
+    }
     TCheckBox {
         visible: root.maker !== null
         text: qsTr("Use my server when it is off")
@@ -37,7 +43,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: root.maker && !root.maker.online ? Theme.text : Theme.textMuted
         text: !root.maker ? qsTr("Read4U on your server makes it and puts it on Audiobookshelf. That can take long without a graphics card.")
-            : root.maker.online ? qsTr("%1 makes it with its own voice and graphics card and puts it on Audiobookshelf.").arg(root.maker.name)
+            : root.maker.online ? qsTr("%1 makes it with its Read4U and graphics card and puts it on Audiobookshelf.").arg(root.maker.name)
             : MakeElsewhere.serverStepsIn ? qsTr("%1 is off right now, so your server would make it. You can stop that at any time under Create.").arg(root.maker.name)
             : qsTr("%1 is off right now. The audiobook waits until it is on again.").arg(root.maker.name)
     }
