@@ -15,7 +15,7 @@ QtObject {
 
     function onPurpose(p) {
         return p instanceof TickerBand || p instanceof WaveZone || p instanceof WaveBackdrop
-            || p instanceof ShaderEffectSource   // the slices of a page change, on their way
+            || p instanceof GlowEffect || p instanceof ShaderEffectSource   // the slices of a page change, on their way
             || p instanceof GridBackdrop || p instanceof StationTitle || p.rotation !== 0
             || (p instanceof ListView && p.orientation === ListView.Horizontal)
             || (p instanceof Flickable && (p.flickableDirection === Flickable.HorizontalFlick
@@ -46,15 +46,16 @@ QtObject {
             const plain = String(it).startsWith("QQuickItem(")
             if (!plain && r.y + r.height >= 0 && r.y <= win.height && it.width >= 2 && r.x < edge && r.x + r.width > edge + 1)
                 report(it, "ends at " + Math.round(r.x + r.width) + " past " + Math.round(edge))
-            else if (it instanceof Text && it.text.length > 0 && (r.x < card[0] - 1 || r.x + it.contentWidth > card[1] + 1))
-                report(it, "is " + Math.round(it.contentWidth) + " wide in a box of " + Math.round(card[1] - card[0]))
+            const wide = it instanceof Text && it.width > 0 ? it.contentWidth * r.width / it.width : 0   // on screen: a card can be scaled
+            if (wide > 0 && (r.x < card[0] - 1 || r.x + wide > card[1] + 1))
+                report(it, "is " + Math.round(wide) + " wide in a box of " + Math.round(card[1] - card[0]))
             const box = it instanceof Rectangle && it.width >= Ui.touchMin && it.children.length > 0 ? [r.x, r.x + r.width] : card
             const inner = it.clip ? Math.min(edge, r.x + r.width) : edge
             for (let i = 0; i < it.children.length; i++)
                 visit(it.children[i], inner, box)
         }
         visit(win.contentItem, W, [0, W])
-        visit(win.overlay, W, [0, W])
+        visit(win.Overlay.overlay, W, [0, W])
         return found
     }
 }

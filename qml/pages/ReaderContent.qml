@@ -11,6 +11,7 @@ Rectangle {
     signal closeRequested()
     color: Theme.background
 
+    readonly property bool compact: Ui.windowClass === "compact"
     property int textSize: 18
     Component.onCompleted: textSize = Math.max(12, Theme.fontSize + 4)
 
@@ -20,26 +21,35 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 52
+            implicitHeight: reader.compact ? 120 : 52
             color: Theme.surface
-            RowLayout {
+            GridLayout {   // phones: the chapters in a second row, the buttons without their words
+                columns: 7
                 anchors.fill: parent
                 anchors.margins: Theme.spacing
-                IconButton { iconName: "x"; tip: qsTr("Close"); onClicked: reader.closeRequested() }
-                Text { Layout.fillWidth: true; text: Reader.title; color: Theme.text; font.bold: true; elide: Text.ElideRight }
+                IconButton { Layout.row: 0; Layout.column: 0; iconName: "x"; tip: qsTr("Close"); onClicked: reader.closeRequested() }
+                Text { Layout.row: 0; Layout.column: 1; Layout.fillWidth: true; text: Reader.title; color: Theme.text; font.bold: true; elide: Text.ElideRight }
                 TComboBox {
-                    Layout.preferredWidth: Math.min(320, reader.width / 3)
+                    Layout.row: reader.compact ? 1 : 0
+                    Layout.column: reader.compact ? 0 : 2
+                    Layout.columnSpan: reader.compact ? 7 : 1
+                    Layout.fillWidth: reader.compact
+                    Layout.preferredWidth: reader.compact ? -1 : Math.min(320, reader.width / 3)
                     model: Reader.chapters
                     currentIndex: Reader.chapter
                     onActivated: Reader.goTo(currentIndex, 0)
                 }
-                IconButton { iconName: "a-arrow-down"; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
-                IconButton { iconName: "a-arrow-up"; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
-                TButton { text: qsTr("Make audiobook"); onClicked: makeDialog.open() }
+                IconButton { Layout.row: 0; Layout.column: 3; iconName: "a-arrow-down"; tip: qsTr("Smaller text"); Accessible.name: tip; onClicked: reader.textSize = Math.max(10, reader.textSize - 1) }
+                IconButton { Layout.row: 0; Layout.column: 4; iconName: "a-arrow-up"; tip: qsTr("Bigger text"); Accessible.name: tip; onClicked: reader.textSize = Math.min(36, reader.textSize + 1) }
+                TButton { Layout.row: 0; Layout.column: 5; iconName: reader.compact ? "book-headphones" : ""; text: reader.compact ? "" : qsTr("Make audiobook"); Accessible.name: qsTr("Make audiobook"); onClicked: makeDialog.open() }
                 TButton {
+                    readonly property string label: ReadAloud.speaking || ReadAloud.paused ? qsTr("Stop") : qsTr("Listen")
+                    Layout.row: 0
+                    Layout.column: 6
+                    Accessible.name: label
                     visible: ReadAloud.available
                     iconName: ReadAloud.speaking || ReadAloud.paused ? "square" : "volume-2"
-                    text: ReadAloud.speaking || ReadAloud.paused ? qsTr("Stop") : qsTr("Listen")
+                    text: reader.compact ? "" : label
                     primary: ReadAloud.speaking
                     onClicked: ReadAloud.speaking || ReadAloud.paused ? ReadAloud.stop() : ReadAloud.start(flick.fraction)
                 }

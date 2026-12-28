@@ -20,14 +20,14 @@ QtObject {
                 visit(o.contentItem, depth + 1)
         }
         visit(win.contentItem, 0)
-        visit(win.overlay, 0)
+        visit(win.Overlay.overlay, 0)
         return out
     }
     function open(win) { return all(win).filter(p => p.visible && !(p instanceof ToolTip)) }
 
     // The one on top, or null. One that is just closing counts only when no other is open.
     function top(win) {
-        const height = p => Array.prototype.indexOf.call(win.overlay.children, p.contentItem.parent)
+        const height = p => Array.prototype.indexOf.call(win.Overlay.overlay.children, p.contentItem.parent)
         return open(win).sort((a, b) => b.opened - a.opened || height(b) - height(a))[0] || null
     }
     function closeAll(win) { open(win).forEach(p => p.close()) }

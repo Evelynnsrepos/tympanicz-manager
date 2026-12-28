@@ -105,8 +105,8 @@ QtObject {
     property QtObject m_ReadAlong: QtObject { property bool available: true; property bool loading: false; property bool estimated: true; property bool shown: true; property int current: 3
         property var lines: ["Chapter Three", "The lighthouse stood at the end of the land.", "Nobody had climbed it in years.", "She put her hand on the cold door, and for a moment she thought of the letters, all of them unopened, that lay in the drawer at home.", "Then she pushed.", "It gave way without a sound.", "Inside it smelled of salt and lamp oil, although no lamp had burned there since her mother was young.", "\"Hello?\"", "Only the sea answered.", "She counted the steps as she went up, the way she had when she was small.", "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft."]
         function seek(i) { current = i } }
-    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: []; property string error: ""
-        property string html: ""; property bool open: false; property real startFraction: 0; property string title: ""
+    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: ["The Shoreline, In Which Absolutely Everything Happens"]; property string error: ""
+        property string html: ""; property bool open: false; property real startFraction: 0; property string title: m.books[0].title
         function close() {} function goTo() {} function openItem() {} function savePosition() {} }
     property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: "https://yt.home.lan"; property var results: m.m_Navidrome.songs; function search() {} }
     property QtObject m_Navidrome: QtObject { property bool busy: false; property var playlists: []
@@ -143,7 +143,7 @@ QtObject {
         function followWeekly() {}
         function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}
         function retry() {} function skip() {} function subscribe() {} function unsubscribe() {} }
-    property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
+    property QtObject m_ReadAloud: QtObject { property bool available: true; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
         property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}

@@ -65,7 +65,7 @@ Item {
         ["settings", () => Nav.go("settings")],
         ["set up with a code", () => Nav.setUp()],
         ["set up: the code", () => Transfer.show(true)],
-        ["set up closes", () => spills.popups(win).filter(p => p instanceof SetupSheet).forEach(p => { check(p.opened, "set up did not open"); p.close() })],
+        ["set up closes", () => Popups.all(win).filter(p => p instanceof SetupSheet).forEach(p => { check(p.opened, "set up did not open"); p.close() })],
         ["search (F14)", () => Nav.search()],
         ["search back", () => Nav.back()],
         ["mixer (F6)", () => Nav.openMixer()],
