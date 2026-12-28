@@ -64,7 +64,8 @@ Rectangle {
         }
 
         BusyIndicator { Layout.alignment: Qt.AlignCenter; running: Reader.busy; visible: Reader.busy }
-        Text { visible: Reader.error.length > 0; text: Reader.error; color: Theme.textMuted; Layout.alignment: Qt.AlignHCenter }
+        Text { visible: Reader.error.length > 0; text: Reader.error; color: Theme.textMuted
+               Layout.fillWidth: true; Layout.margins: Theme.spacing; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
 
         ComicPages {
             id: pages
