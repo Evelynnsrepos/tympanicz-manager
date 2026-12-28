@@ -52,7 +52,7 @@ ColumnLayout {
         TComboBox {
             width: parent.width
             enabled: !Read4U.busy
-            model: [qsTr("Automatic"), qsTr("Graphics card"), qsTr("Processor (keeps the graphics card free)")]
+            model: [qsTr("Automatic (graphics card if there is one)"), qsTr("Graphics card"), qsTr("Processor (keeps the graphics card free)")]
             currentIndex: pane.devices.indexOf(Read4U.device)
             onActivated: Read4U.setDevice(pane.devices[currentIndex])
             Accessible.name: qsTr("Runs on")

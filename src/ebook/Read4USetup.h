@@ -6,6 +6,7 @@
 #pragma once
 
 #include <QObject>
+#include <QStandardPaths>
 #include <QStringList>
 
 class QProcess;
@@ -34,6 +35,8 @@ public:
     void prepare(QProcess *p, const QStringList &args, bool watched = true) const;
 
     QString path() const { return m_path; }
+    // Whether the program is there, without starting it. In the Flatpak a program on the host is not seen.
+    bool installed() const { return !QStandardPaths::findExecutable(m_path).isEmpty(); }
     void setPath(const QString &p);
     bool own() const { return m_own; }
     void setOwn(bool own);
