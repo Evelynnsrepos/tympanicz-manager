@@ -48,7 +48,7 @@ adb push "$work/files.tar" /data/local/tmp/tympanicz.tar > /dev/null
 adb shell "chmod 644 /data/local/tmp/tympanicz.tar; run-as $app tar -xf /data/local/tmp/tympanicz.tar"
 adb logcat -c
 
-fail() { echo "FAIL: $1"; adb logcat -d | grep -E "Tympanicz|tympanicz|Qt|AndroidRuntime|DEBUG|AudioHardening|ActivityManager.*$app" | tail -n 150; exit 1; }
+fail() { echo "FAIL: $1"; adb logcat -d | grep -E "Tympanicz|tympanicz|Qt|AndroidRuntime|DEBUG|AudioHardening|ActivityManager.*$app" | grep -v AppsFilter | tail -n 150; exit 1; }
 session() { adb shell dumpsys media_session | grep -A 40 "tympanicz" || true; }
 playing() { session | grep -qE "state=(PLAYING\(3\)|3)[,}]"; }
 wait_for() { for _ in $(seq "$1"); do "$2" && return 0; sleep 1; done; return 1; }

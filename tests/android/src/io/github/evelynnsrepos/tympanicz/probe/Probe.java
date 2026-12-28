@@ -126,10 +126,10 @@ public class Probe extends Instrumentation
         final MediaController.TransportControls press = controller.getTransportControls();
         press.playFromMediaId(book.getMediaId(), null);
         until("playing", 30, () -> state() == PlaybackState.STATE_PLAYING);
-        final MediaMetadata m = controller.getMetadata();
-        if (m == null || !"One".equals(m.getString(MediaMetadata.METADATA_KEY_TITLE)) || m.getLong(MediaMetadata.METADATA_KEY_DURATION) != 120000)
-            throw new Exception("metadata: " + (m == null ? null : m.getDescription()));
-        say("title and length");
+        until("title and length", 10, () -> {   // the chapter is known once playback reports its position
+            final MediaMetadata m = controller.getMetadata();
+            return m != null && "One".equals(m.getString(MediaMetadata.METADATA_KEY_TITLE)) && m.getLong(MediaMetadata.METADATA_KEY_DURATION) == 120000;
+        });
         until("cover in the session", 10, () -> controller.getMetadata().getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) != null);
         press.skipToNext();
         until("next chapter", 10, () -> "Two".equals(controller.getMetadata().getString(MediaMetadata.METADATA_KEY_TITLE)));
