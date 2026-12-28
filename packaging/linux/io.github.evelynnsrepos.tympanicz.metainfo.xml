@@ -11,6 +11,7 @@
   <launchable type="desktop-id">io.github.evelynnsrepos.tympanicz.desktop</launchable>
   <url type="homepage">https://github.com/Evelynnsrepos/tympanicz-manager</url>
   <releases>
+    <release version="0.10.0" date="2026-12-28"/>
     <release version="0.9.1" date="2026-12-28"/>
     <release version="0.9.0" date="2026-12-28"/>
     <release version="0.8.0" date="2026-12-28"/>
