@@ -1,5 +1,5 @@
 # Release: on a v* tag, or a push to the `release` branch (tag v<CMake project version>), builds Windows (zip) and macOS (dmg) packages plus the Android APK and
-# publishes them as a GitHub release. Linux users install from the package repos (flatpak.yml).
+# publishes them as a GitHub release. The dmg is added when it is ready, because GitHub's Macs can take hours. Linux users install from the package repos (flatpak.yml).
 name: Release
 on:
   push:
@@ -10,13 +10,9 @@ permissions:
   contents: write
 
 jobs:
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
+  windows:
+    runs-on: windows-latest
+    steps: &desktop
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
         with:
@@ -42,12 +38,18 @@ jobs:
           name: desktop-${{ runner.os }}
           path: tympanicz-*.*
 
+  macos:
+    runs-on: macos-latest
+    steps: *desktop
+
   android:
     uses: ./.github/workflows/android.yml
 
   publish:
-    needs: [desktop, android]
+    needs: [windows, android]
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -55,8 +57,9 @@ jobs:
         run: |
           if [ "${{ github.ref_type }}" = tag ]; then echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           else echo "tag=v$(grep -oP 'project\(tympanicz VERSION \K[0-9.]+' CMakeLists.txt)" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4   # not the dmg, even if it is there already: add-macos does that
         with:
+          pattern: '!desktop-macOS'
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
@@ -65,10 +68,21 @@ jobs:
           name: Tympanicz ${{ steps.v.outputs.tag }}
           files: |
             tympanicz-windows-x64.zip
-            tympanicz-macos.dmg
             tympanicz-android-arm64.apk
           body: |
             **Linux:** apt, dnf, pacman, Nix and Flatpak, see the [install guide](https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md).
             **Windows:** unzip and run `Tympanicz.exe`.
-            **macOS:** open the dmg and drag Tympanicz to Applications. It isn't notarized yet, so right-click > Open the first time.
+            **macOS:** open the dmg and drag Tympanicz to Applications. If it isn't listed below yet, it follows once GitHub has built it. It isn't notarized yet, so right-click > Open the first time.
             **Android:** install the APK (debug-signed, allow installs from unknown sources).
+
+  add-macos:
+    needs: [macos, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macOS
+      - run: gh release upload "$TAG" tympanicz-macos.dmg --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          TAG: ${{ needs.publish.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
