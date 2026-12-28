@@ -55,6 +55,13 @@ ColumnLayout {
     CopyBox { visible: root.help; text: root.command }
     Line {
         visible: root.help
+        color: Theme.text
+        font.bold: true
+        text: Tray.closeToTray ? qsTr("Already allowed it? It only works after a restart: choose Quit in the tray icon's menu, then open Tympanicz again.")
+                               : qsTr("Already allowed it? It only works after a restart: close Tympanicz, then open it again.")
+    }
+    Line {
+        visible: root.help
         text: qsTr("\"flatpak override\" changes an app's permissions, \"--user\" only for you. \"--talk-name=org.freedesktop.Flatpak\" lets Tympanicz start programs outside its sandbox. That means any program on your computer, not only Read4U and Piper.")
     }
     Line {
