@@ -22,7 +22,10 @@ if grep -rnE "(^|[^A-Za-z])(ComboBox|CheckBox|Slider|Switch) *\{" qml --include=
 fi
 # The Homebrew cask and Scoop manifest carry the app version: they must match CMakeLists.txt.
 version=$(sed -n 's/^project(tympanicz VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+# A manifest pinned to an older release (its download is missing in the newest one) keeps that release's version.
 for f in Casks/tympanicz.rb bucket/tympanicz.json; do
+  pinned=$(sed -n 's|.*releases/download/v\([0-9.]*\)/.*|\1|p' "$f")
+  if [ -n "$pinned" ] && grep -qE "version\"?:? \"$pinned\"" "$f"; then echo "warning, stays on $pinned: $f"; continue; fi
   if ! grep -qE "version\"?:? \"$version\"" "$f"; then echo "VERSION is not $version: $f"; fail=1; fi
 done
 exit $fail

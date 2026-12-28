@@ -48,6 +48,7 @@ jobs:
 
   publish:
     needs: [windows, android]
+    if: ${{ !cancelled() && needs.android.result == 'success' }}   # a broken Windows build doesn't hold up the rest
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.v.outputs.tag }}
@@ -78,6 +79,7 @@ jobs:
 
   add-macos:
     needs: [macos, publish]
+    if: ${{ !cancelled() && needs.macos.result == 'success' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
