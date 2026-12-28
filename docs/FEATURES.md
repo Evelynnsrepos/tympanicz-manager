@@ -79,6 +79,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] Built-in PDF viewer; reading position shared with the ABS web reader (EPUB CFI)
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
 - [x] Continue on another device: the queue, the place and the volume follow through your own sync server
+- [x] Your phone as a remote for the computer: play, pause, seek, volume, queue, and moving what plays from one to the other, through your own sync server
 - [x] Continue where you left off after a restart, with the whole queue
 - [x] Playlists (synced with the server): create, add, remove, play, shuffle
 - [x] Music: album and artist browsing (Albums tab, artists grouped with authors)

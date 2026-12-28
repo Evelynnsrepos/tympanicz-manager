@@ -21,7 +21,7 @@ Menu {
     function act(key) {
         const it = menu.item
         if (Actions.run(key, it)) {
-            const said = { playNext: qsTr("Plays next"), addToQueue: qsTr("Added to queue"),
+            const said = { playThere: qsTr("Playing on %1").arg(OtherDevices.current.name || ""), playNext: qsTr("Plays next"), addToQueue: qsTr("Added to queue"),
                            download: qsTr("Downloading %1").arg(it.title), removeDownload: qsTr("Download removed"),
                            markPlayed: it.episodeId ? qsTr("Marked as played") : qsTr("Marked as finished"),
                            markUnplayed: it.episodeId ? qsTr("Marked as not played") : qsTr("Marked as not finished") }

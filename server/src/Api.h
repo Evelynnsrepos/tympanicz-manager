@@ -1,8 +1,9 @@
 // Api: the sync server's HTTP routes (/api/v1/...): link a device profile, log in/out,
-// sync documents, export everything, delete the account. JSON in, JSON out.
+// sync documents, control the account's other devices, export everything, delete the account. JSON in, JSON out.
 #pragma once
 
 #include "Auth.h"
+#include "Relay.h"
 
 #include <QHttpServerResponse>
 
@@ -23,6 +24,10 @@ public:
     QHttpServerResponse logout(const QString &token);
     QHttpServerResponse pull(const QString &token, qint64 since);
     QHttpServerResponse push(const QString &token, const QJsonObject &body);
+    // The account's devices among themselves (Relay). `reply` is called at once, or when there is something to tell.
+    void devicesWait(const QString &token, const QJsonObject &body, std::function<void(QHttpServerResponse)> reply);
+    QHttpServerResponse devicesState(const QString &token, const QJsonObject &body);
+    QHttpServerResponse devicesCommand(const QString &token, const QJsonObject &body);
     QHttpServerResponse exportAll(const QString &token);
     QHttpServerResponse deleteAccount(const QString &token, const QJsonObject &body);
 
@@ -32,4 +37,5 @@ private:
 
     Store &m_store;
     LoginLimiter m_limiter;
+    Relay m_relay;
 };

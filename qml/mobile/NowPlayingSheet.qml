@@ -190,6 +190,7 @@ Popup {
                 iconName: "bookmark-plus"; text: qsTr("Add bookmark"); visible: Abs.online && !sheet.player.itemId.startsWith("nd:") && !sheet.player.itemId.startsWith("yt:")
                 onClicked: { Abs.addBookmark(sheet.player.itemId, sheet.player.position, (sheet.player.chapterTitle || sheet.player.title) + " @ " + App.formatTime(sheet.player.position)); moreSheet.close() }
             }
+            Action { iconName: "monitor-speaker"; text: qsTr("Play on another device"); onClicked: { moreSheet.close(); sheet.close(); Nav.devices() } }
             Action { iconName: "scissors"; text: qsTr("Edit trims"); onClicked: { moreSheet.close(); listsSheet.openOn("trims") } }
             Action { iconName: "info"; text: qsTr("Details"); visible: !sheet.player.itemId.startsWith("nd:") && !sheet.player.itemId.startsWith("yt:")
                      onClicked: { moreSheet.close(); sheet.close(); sheet.openDetails(sheet.player.itemId) } }

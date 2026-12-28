@@ -24,6 +24,7 @@ Item {
     function openNowPlaying() { nowPlaying.open() }
     function go(key) {
         if (key === "more") moreSheet.open()
+        else if (key === "devices") remote.open()
         else if (key === "search") Nav.search()
         else page = key
     }
@@ -32,6 +33,7 @@ Item {
                                         [7, qsTr("Music"), "music"], ["search", qsTr("Search"), "search"],
                                         ["more", qsTr("More"), "ellipsis"]]
     readonly property var moreEntries: [[2, qsTr("Create audiobook"), "book-headphones"], [3, qsTr("Downloads"), "hard-drive-download"], [5, qsTr("Stats"), "chart-column"],
+                                        ["devices", qsTr("Other devices"), "monitor-speaker"],
                                         [4, qsTr("Settings"), "settings"]]
 
     readonly property var places: ({ home: 0, library: 1, playlists: 1, make: 2, downloads: 3, settings: 4, stats: 5, mixes: 7, youtube: 7, music: 7 })
@@ -39,8 +41,9 @@ Item {
         target: Nav
         function onSearchRequested() { searchSheet.open() }
         function onItemRequested(id) { shell.openItem(id) }
+        function onDevicesRequested() { remote.open() }
         function onBackRequested() {
-            for (const sheet of [itemDialog, searchSheet, nowPlaying, moreSheet])
+            for (const sheet of [itemDialog, searchSheet, nowPlaying, moreSheet, remote])
                 if (sheet.visible) { sheet.close(); return }
             shell.page = 0
         }
@@ -62,8 +65,8 @@ Item {
         SlimTaskbar {
             visible: !shell.compact
             Layout.fillHeight: true
-            entries: shell.dockEntries.slice(0, 4).concat(shell.moreEntries.slice(0, 3))
-            bottomEntries: [shell.moreEntries[3]]
+            entries: shell.dockEntries.slice(0, 4).concat(shell.moreEntries.slice(0, 4))
+            bottomEntries: [shell.moreEntries[4]]
             current: shell.page
             onActivated: (key) => shell.go(key)
         }
@@ -91,6 +94,10 @@ Item {
                 }
             }
 
+            RemotePill {
+                Layout.fillWidth: true
+                onExpand: remote.open()
+            }
             MiniPlayer {   // one card for both channels (CHANNELS.md §3)
                 Layout.fillWidth: true
                 visible: Player.loaded
@@ -130,7 +137,10 @@ Item {
             }
         }
     }
-    MoreSheet { id: moreSheet; objectName: "moreSheet"; entries: shell.moreEntries; onActivated: (key) => shell.page = key }
+    MoreSheet { id: moreSheet; objectName: "moreSheet"; entries: shell.moreEntries; onActivated: (key) => shell.go(key) }
+    RemoteSheet { id: remote }
+    // Looks at the other devices only while the app is on screen.
+    Binding { target: OtherDevices; property: "watching"; value: Qt.application.state === Qt.ApplicationActive }
     ItemDialog { id: itemDialog }
     ReaderView {}
     NowPlayingSheet { id: nowPlaying; onOpenDetails: (id) => shell.openItem(id) }

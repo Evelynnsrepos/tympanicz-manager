@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Note {
-            text: qsTr("Sync your play queue, volume, settings, themes, trims, playback speeds, reading positions and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
+            text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
         }
         TField { id: serverField; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
         TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }
@@ -54,6 +54,7 @@ ColumnLayout {
         }
         Note { visible: AccountSync.lastSync.length > 0; text: qsTr("Last sync: %1").arg(AccountSync.lastSync) }
         TCheckBox { text: qsTr("Use the same volume as my other devices"); checked: App.syncVolume; onToggled: App.syncVolume = checked }
+        TCheckBox { text: qsTr("My other devices may control this one"); checked: OtherDevices.allowed; onToggled: OtherDevices.allowed = checked }
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing

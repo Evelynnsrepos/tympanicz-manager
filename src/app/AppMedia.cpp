@@ -7,6 +7,8 @@
 #include "Autoplay.h"
 #include "MediaRemote.h"
 #include "MediaTree.h"
+#include "ItemActions.h"
+#include "OtherDevices.h"
 #ifdef Q_OS_ANDROID
 #include "AndroidMedia.h"
 #endif
@@ -309,9 +311,9 @@ void AppContext::wireHandoff()
              : YouTubeSource::owns(id) ? m_youtube->coverFor(id) : m_abs->coverUrl(id);
     });
     connect(m_handoff, &Handoff::written, m_accountSync, &SyncClient::syncSoon);
-    connect(m_handoff, &Handoff::resume, this, [this](const QVariantMap &entry, double position) {
+    connect(m_handoff, &Handoff::resume, this, [this](const QVariantMap &entry, double position, bool exact) {
         const QString itemId = entry.value("itemId").toString(), episodeId = entry.value("episodeId").toString();
-        m_startAt = {itemId + '|' + episodeId, position};
+        m_startAt = {itemId + '|' + episodeId, position, exact};
         playItem(itemId, episodeId);
     });
     connect(m_accountSync, &SyncClient::applied, this, [this](const QStringList &keys) {
@@ -340,6 +342,16 @@ void AppContext::wireRemote()
 #ifdef Q_OS_ANDROID
     registerAndroidMedia(m_remote, m_tree);
 #endif
+}
+
+void AppContext::wireOtherDevices()
+{
+    m_others = new OtherDevices(m_accountSync, m_remote, m_mixer, m_speechQueue, m_musicQueue, this);
+    m_others->setCoverLookup([this](const QString &id) { return m_handoff->coverOf(id); });
+    m_actions->setOtherDevices(m_others);
+    connect(m_others, &OtherDevices::playAsked, this, &AppContext::playItem);
+    connect(m_others, &OtherDevices::jumpAsked, this, [this](int position) { playQueuePosition(position); });
+    connect(m_others, &OtherDevices::takeAsked, m_handoff, &Handoff::takeOver);
 }
 
 bool AppContext::syncVolume() const { return QSettings().value("app/syncVolume", true).toBool(); }

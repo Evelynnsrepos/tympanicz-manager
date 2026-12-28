@@ -5,15 +5,19 @@
 #include <QDateTime>
 #include <QHttpServer>
 #include <QHttpServerRequest>
+#include <QHttpServerResponder>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QTimer>
 #include <QUrlQuery>
 #include <QUuid>
+#include <memory>
 
 using Status = QHttpServerResponse::StatusCode;
 
 namespace {
 constexpr qsizetype kMaxBody = 16 * 1024 * 1024;
+constexpr qsizetype kMaxLive = 512 * 1024;   // kept in memory: what a device plays, with 300 queue entries
 
 QHttpServerResponse error(Status status, const QString &message)
 {
@@ -27,9 +31,9 @@ QString bearer(const QHttpServerRequest &req)
 }
 
 // Parses the body, or returns an empty object for a missing / oversized / non-object body.
-QJsonObject json(const QHttpServerRequest &req)
+QJsonObject json(const QHttpServerRequest &req, qsizetype most = kMaxBody)
 {
-    if (req.body().size() > kMaxBody)
+    if (req.body().size() > most)
         return {};
     return QJsonDocument::fromJson(req.body()).object();
 }
@@ -39,6 +43,8 @@ bool validUsername(const QString &u)
     static const QRegularExpression re("^[A-Za-z0-9._-]{2,64}$");
     return re.match(u).hasMatch();
 }
+
+bool validDevice(const QJsonValue &id) { return !id.toString().isEmpty() && id.toString().size() <= 64; }
 }
 
 void Api::install(QHttpServer &server)
@@ -52,6 +58,15 @@ void Api::install(QHttpServer &server)
         return pull(bearer(r), QUrlQuery(r.url()).queryItemValue("since").toLongLong());
     });
     server.route("/api/v1/sync", M::Put, [this](const QHttpServerRequest &r) { return push(bearer(r), json(r)); });
+    server.route("/api/v1/devices/wait", M::Post, [this](const QHttpServerRequest &r, QHttpServerResponder &responder) {
+        const auto held = std::make_shared<QHttpServerResponder>(std::move(responder));
+        devicesWait(bearer(r), json(r, kMaxLive), [held](QHttpServerResponse answer) { held->sendResponse(answer); });
+    });
+    server.route("/api/v1/devices/state", M::Put, [this](const QHttpServerRequest &r) { return devicesState(bearer(r), json(r, kMaxLive)); });
+    server.route("/api/v1/devices/command", M::Post, [this](const QHttpServerRequest &r) { return devicesCommand(bearer(r), json(r, kMaxLive)); });
+    auto *tick = new QTimer(&server);
+    QObject::connect(tick, &QTimer::timeout, &server, [this] { m_relay.tick(); });
+    tick->start(1000);
     server.route("/api/v1/export", M::Get, [this](const QHttpServerRequest &r) { return exportAll(bearer(r)); });
     server.route("/api/v1/account", M::Delete, [this](const QHttpServerRequest &r) {
         return deleteAccount(bearer(r), json(r));
@@ -125,6 +140,35 @@ QHttpServerResponse Api::push(const QString &token, const QJsonObject &body)
     return QHttpServerResponse(QJsonObject{{"changed", m_store.putDocs(account, body.value("docs").toArray())}});
 }
 
+void Api::devicesWait(const QString &token, const QJsonObject &body, std::function<void(QHttpServerResponse)> reply)
+{
+    const QString account = accountFor(token);
+    if (account.isEmpty())
+        return reply(error(Status::Unauthorized, "sign in again"));
+    if (!validDevice(body.value("device")))
+        return reply(error(Status::BadRequest, "device id missing"));
+    if (!m_relay.wait(account, body, [reply](const QJsonObject &answer) { reply(QHttpServerResponse(answer)); }))
+        reply(error(Status::TooManyRequests, "too many devices"));
+}
+
+QHttpServerResponse Api::devicesState(const QString &token, const QJsonObject &body)
+{
+    const QString account = accountFor(token);
+    if (account.isEmpty())
+        return error(Status::Unauthorized, "sign in again");
+    const bool known = m_relay.publish(account, body.value("device").toString(), body.value("state").toObject());
+    return known ? QHttpServerResponse(Status::NoContent) : error(Status::Conflict, "this device isn't waiting for commands");
+}
+
+QHttpServerResponse Api::devicesCommand(const QString &token, const QJsonObject &body)
+{
+    const QString account = accountFor(token);
+    if (account.isEmpty())
+        return error(Status::Unauthorized, "sign in again");
+    const bool there = m_relay.command(account, body.value("to").toString(), body.value("command").toObject());
+    return there ? QHttpServerResponse(Status::NoContent) : error(Status::Gone, "that device is not there");
+}
+
 QHttpServerResponse Api::exportAll(const QString &token)
 {
     const QString account = accountFor(token);
@@ -147,6 +191,7 @@ QHttpServerResponse Api::deleteAccount(const QString &token, const QJsonObject &
     if (!Auth::verifyPassword(body.value("password").toString(), m_store.accountById(account).hash))
         return error(Status::Forbidden, "password needed to delete the account");
     m_store.deleteAccount(account);
+    m_relay.forget(account);
     return QHttpServerResponse(Status::NoContent);
 }
 

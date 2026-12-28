@@ -43,7 +43,7 @@ Arrows point down only. A lower module never includes a higher one.
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
 | making | `src/making/` | Audiobooks made on another device ([REMOTE-MAKING.md](REMOTE-MAKING.md)): `MakeWorker` makes them here for the user's other devices, `MakeRequests` asks a computer (documents over the sync server, `JobDocs`) or the server (`BookTags` on Audiobookshelf), warns when the server steps in and can stop it; `BookSender` uploads a local file first |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `Autoplay` (similar songs when the music queue ends); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
-| app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only) | step 4 |
+| app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only), `OtherDevices` (this device as a remote for the user's others, and controlled by them) | step 4 |
 | Android | `packaging/android/src/` | Java: `MediaService` and its parts. See "Playing outside the window on Android" | step 4 |
 
 QML:
@@ -174,6 +174,24 @@ device offers it ("Continue from …") and `Handoff::take` puts the queue in pla
 the same item moves along by itself. What plays is never replaced. The same files give "Continue where you left
 off" after a restart. No covers in them, since those links carry the music login. At most 300 entries are synced.
 Volumes per channel, the mode and ducking sync too; `app/syncVolume` turns the volume off for one device.
+
+## Controlling another device
+
+The phone as a remote for the computer (`OtherDevices`, `RemoteSheet`, `RemotePill`), through the user's own sync server and
+its `Relay`. Every device keeps one request open (`POST /api/v1/devices/wait`, answered at the latest after 20 s); the server
+answers as soon as there is a command or a change, so a tap arrives at once without polling or an open port on the computer.
+
+- **Who listens:** a computer always, a phone only while the app is on screen (battery). `app/remoteControl`
+  (Settings › Account & data, on by default) keeps a device from being shown and controlled.
+- **State** (`PUT /api/v1/devices/state`) is what `MediaRemote` tells the lock screen, plus volume and queue. Only changed
+  keys are sent. No covers and no errors, since their links carry logins; the phone looks covers up with its own login.
+  Both sides count the seconds themselves from the last told position and its age, so clocks may differ.
+- **Commands** (`POST /api/v1/devices/command`) are a fixed list, checked again where they arrive: play, pause, next,
+  previous, back, forward, switch, seek, volume, jump (queue), item (play this) and take (queue, item and place). They
+  are kept until the device says it got them, for ten seconds at most, so a laptop doesn't start to play when it wakes.
+- **Moving playback** uses `Handoff::takeOver`: the queue and the exact place, for books too.
+- **Memory only:** nothing of this is written to the server's database. A device that is gone leaves the list within
+  half a minute. A server from before this answers 404, and the sheet asks for an update.
 
 ## Playing outside the window on Android
 

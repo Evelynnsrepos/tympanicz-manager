@@ -14,7 +14,7 @@ qt_add_executable(tympanicz
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
-    src/app/Autoplay.h src/app/Autoplay.cpp
+    src/app/Autoplay.h src/app/Autoplay.cpp src/app/OtherDevices.h src/app/OtherDevices.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/core/ZipFile.h src/core/ZipFile.cpp
@@ -179,7 +179,7 @@ qt_add_qml_module(tympanicz
         qml/mobile/NowPlayingSheet.qml
         qml/mobile/BottomDock.qml
         qml/mobile/SlimTaskbar.qml
-        qml/mobile/MoreSheet.qml
+        qml/mobile/MoreSheet.qml qml/mobile/RemoteSheet.qml qml/mobile/RemotePill.qml
         qml/mobile/ListsSheet.qml
     RESOURCES
         themes/default-dark.json
@@ -380,6 +380,15 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_remote PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_remote COMMAND test_remote)
     set_tests_properties(test_remote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Two copies of OtherDevices with a small stand-in for the sync server between them
+    qt_add_executable(test_devices tests/test_devices.cpp tests/FakeSecrets.h src/app/OtherDevices.cpp src/app/MediaRemote.cpp
+        src/account/SyncClient.cpp src/account/LocalDocs.cpp src/account/Profile.cpp
+        src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+        src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_devices PRIVATE src)
+    target_link_libraries(test_devices PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
+    add_test(NAME test_devices COMMAND test_devices)
+    set_tests_properties(test_devices PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})

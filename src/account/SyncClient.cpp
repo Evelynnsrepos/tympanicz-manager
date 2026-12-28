@@ -56,23 +56,30 @@ bool SyncClient::acceptableUrl(const QString &url)
     return HomeNetwork::isHomeHost(u.host());
 }
 
-void SyncClient::call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done)
+QNetworkReply *SyncClient::request(const QByteArray &verb, const QString &path, const QJsonObject &body, int timeoutMs, Done done)
 {
     QNetworkRequest req(QUrl(m_server + "/api/v1" + path));
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    req.setTransferTimeout(30000);
+    req.setTransferTimeout(timeoutMs);
     if (!m_token.isEmpty())
         req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
     const QByteArray data = body.isEmpty() ? QByteArray() : QJsonDocument(body).toJson(QJsonDocument::Compact);
     QNetworkReply *reply = m_net.sendCustomRequest(req, verb, data);
-    setBusy(true);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, done] {
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
         reply->deleteLater();
-        setBusy(false);
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QJsonObject json = QJsonDocument::fromJson(reply->readAll()).object();
+        done(status, status ? QJsonDocument::fromJson(reply->readAll()).object() : QJsonObject{{"error", reply->errorString()}});
+    });
+    return reply;
+}
+
+void SyncClient::call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done)
+{
+    setBusy(true);
+    request(verb, path, body, 30000, [this, done](int status, const QJsonObject &json) {
+        setBusy(false);
         if (status == 0)
-            setStatus(tr("Can't reach %1: %2").arg(m_server, reply->errorString()));
+            setStatus(tr("Can't reach %1: %2").arg(m_server, json.value("error").toString()));
         else if (status >= 400 && !json.value("error").toString().isEmpty())
             setStatus(json.value("error").toString());
         if (status == 401 && linked() && !m_username.isEmpty()) {

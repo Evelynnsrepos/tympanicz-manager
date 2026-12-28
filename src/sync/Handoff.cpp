@@ -131,7 +131,7 @@ QVariantList Handoff::offers() const
         out.append(QVariantMap{{"channel", c.name}, {"itemId", itemId}, {"episodeId", c.state.value("episodeId")},
                                {"title", c.state.value("title")}, {"author", c.state.value("author")},
                                {"position", c.state.value("position")}, {"at", c.state.value("at")},
-                               {"cover", m_cover ? m_cover(itemId) : QString()},
+                               {"cover", coverOf(itemId)},
                                {"device", here ? QString() : c.state.value("deviceName").toString()}});
     }
     return out;
@@ -146,7 +146,19 @@ void Handoff::take(const QString &channel)
         c.queue->restore(c.state);
         m_taking = false;
         const QVariantMap state = c.state;   // playing writes a new one
-        emit resume(state, state.value("position").toDouble());
+        emit resume(state, state.value("position").toDouble(), false);
+    }
+}
+
+void Handoff::takeOver(const QString &channel, const QVariantMap &state)
+{
+    for (Channel &c : m_channels) {
+        if (c.name != channel || state.value("itemId").toString().isEmpty())
+            continue;
+        m_taking = true;
+        c.queue->restore(state);
+        m_taking = false;
+        emit resume(state, state.value("position").toDouble(), true);
     }
 }
 

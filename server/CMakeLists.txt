@@ -1,14 +1,14 @@
 # tympanicz-sync: the optional self-hosted account and sync server. Separate from the app so
 # the app never needs Qt HttpServer. Build: cmake -S server -B build-server
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz-sync VERSION 0.1.0 LANGUAGES CXX)
+project(tympanicz-sync VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Sql HttpServer)
 qt_standard_project_setup()
 
-add_library(sync_core STATIC src/Store.h src/Store.cpp src/Auth.h src/Auth.cpp src/Api.h src/Api.cpp)
+add_library(sync_core STATIC src/Store.h src/Store.cpp src/Auth.h src/Auth.cpp src/Api.h src/Api.cpp src/Relay.h src/Relay.cpp)
 target_include_directories(sync_core PUBLIC src)
 target_link_libraries(sync_core PUBLIC Qt6::Core Qt6::Network Qt6::Sql Qt6::HttpServer)
 

@@ -60,7 +60,9 @@ it to a sync server that you or someone you trust hosts. Before linking, the app
 be uploaded: username, profile name and id, themes, mixed playlists, trims, playback speeds, audio cleanup
 choices, skip, crossfade, gapless and loudness settings, volumes, reading positions, what you are playing with its place, queue and the
 name of the device, the Invidious address, and, if you have audiobooks made on your computer, its name, when it was
-last on, and the titles and progress of the requested books until they are finished or removed. The server
+last on, and the titles and progress of the requested books until they are finished or removed. So that your devices
+can control each other, the server also holds what each one plays right now, its place, queue, volume and device name, in memory only and
+for at most half a minute after that device leaves; you can turn this off per device. The server
 stores a salted hash of your password, never the password. Whoever runs that server is the
 controller for that data. In Settings you can export the server data, or delete the account on
 the server, at any time.

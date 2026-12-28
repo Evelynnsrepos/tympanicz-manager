@@ -4,6 +4,7 @@
 #include "abs/AbsClient.h"
 #include "app/ActionRules.h"
 #include "app/AppContext.h"
+#include "app/OtherDevices.h"
 #include "downloads/DownloadManager.h"
 #include "sources/NavidromeSource.h"
 
@@ -35,6 +36,9 @@ QVariantList ItemActions::forItem(const QVariantMap &item) const
     QVariantList out;
     for (const QString &k : ActionRules::keysFor(item, m_abs->online(), m_downloads->isDownloaded(id, ep), m_navidrome->isLiked(id), m_app->isFinished(id, ep)))
         out << QVariantMap { { "key", k }, { "label", names[k].first }, { "icon", names[k].second } };
+    const QString there = m_others ? m_others->current().value("name").toString() : QString();
+    if (!there.isEmpty() && OtherDevices::movable(id) && !out.isEmpty() && out.first().toMap().value("key") == "play")
+        out.insert(1, QVariantMap { { "key", "playThere" }, { "label", tr("Play on %1").arg(there) }, { "icon", "monitor-speaker" } });
     return out;
 }
 
@@ -45,6 +49,8 @@ bool ItemActions::run(const QString &key, const QVariantMap &item)
     if (key == "play") {
         if (kind == "track" || kind == "youtube") m_app->playList({ item }, 0);
         else m_app->playItem(id, ep);
+    } else if (key == "playThere") {
+        m_others->playItem(id, ep);
     } else if (key == "playNext") {
         m_app->playNext(item);
     } else if (key == "addToQueue") {

@@ -23,6 +23,7 @@
 #include "Tray.h"
 #include "Autoplay.h"
 #include "ItemActions.h"
+#include "OtherDevices.h"
 #include "DeepLink.h"
 #include "player/PlaybackQueue.h"
 #include "lyrics/Lyrics.h"
@@ -247,6 +248,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     registerMediaKeys(this, m_mixer);
 #endif
     wireRemote();
+    wireOtherDevices();
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
     m_downloads->resume();
 }
@@ -258,6 +260,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Profile", m_profile);
     ctx->setContextProperty("AccountSync", m_accountSync);
     ctx->setContextProperty("Handoff", m_handoff);
+    ctx->setContextProperty("OtherDevices", m_others);
     ctx->setContextProperty("Library", m_library);
     m_ctx = ctx;
     exposeFocused();
@@ -333,6 +336,9 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
             if (m_autoNext != e->itemId() + '|' + episodeId)   // repeating in the background stays there
                 m_mixer->setFocus(e == m_music ? "music" : "speech");
             m_autoNext.clear();
+            if (m_startAt.exact)
+                e->seek(m_startAt.at);
+            m_startAt = {};
             e->play();
             return;
         }
@@ -403,8 +409,9 @@ void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
     QVariantMap info = ready(infoIn);
-    if (m_startAt.first == itemId + '|' + episodeId && !info.value("currentTime").toDouble())   // songs keep no place of their own
-        info.insert("currentTime", m_startAt.second);
+    // Songs keep no place of their own.
+    if (m_startAt.key == itemId + '|' + episodeId && (m_startAt.exact || !info.value("currentTime").toDouble()))
+        info.insert("currentTime", m_startAt.at);
     m_startAt = {};
     const bool automatic = m_autoNext == itemId + '|' + episodeId;
     m_autoNext.clear();

@@ -10,6 +10,7 @@
 #include <functional>
 
 class Profile;
+class QNetworkReply;
 
 class SyncClient : public QObject
 {
@@ -49,6 +50,10 @@ public:
     // https always; plain http only for localhost and LAN addresses.
     static bool acceptableUrl(const QString &url);
 
+    // One call to the server with this device's login, outside the sync rounds. status 0: not reached, with body "error".
+    using Done = std::function<void(int status, const QJsonObject &body)>;
+    QNetworkReply *request(const QByteArray &verb, const QString &path, const QJsonObject &body, int timeoutMs, Done done);
+
 signals:
     void synced();                           // a round has worked
     void linkedChanged();
@@ -57,7 +62,6 @@ signals:
     void applied(const QStringList &keys);   // documents written from the server
 
 private:
-    using Done = std::function<void(int status, const QJsonObject &body)>;
     void call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done);
     void adopt(const QString &server, const QJsonObject &reply, bool firstSyncFromServer);
     void pullThenPush();

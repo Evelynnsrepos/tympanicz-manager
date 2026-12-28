@@ -22,16 +22,20 @@ class Handoff : public QObject
 public:
     Handoff(ChannelMixer *mixer, PlaybackQueue *speech, PlaybackQueue *music, QObject *parent = nullptr);
     void setCoverLookup(std::function<QString(const QString &itemId)> f) { m_cover = std::move(f); }
+    QString coverOf(const QString &itemId) const { return m_cover ? m_cover(itemId) : QString(); }
 
     QVariantList offers() const;
     Q_INVOKABLE void take(const QString &channel);      // its queue goes here, and it plays on
     Q_INVOKABLE void dismiss(const QString &channel);   // until something new happens there
     void applied(const QStringList &keys);              // SyncClient has written new files
+    // The same with a state as in the file, fresh from the device that played it a moment ago (OtherDevices).
+    void takeOver(const QString &channel, const QVariantMap &state);
 
 signals:
     void offersChanged();
     void written();                                                     // worth syncing soon
-    void resume(const QVariantMap &entry, double position);   // play this, from there
+    // Play this, from there. exact: also when the server knows another place of a book.
+    void resume(const QVariantMap &entry, double position, bool exact);
 
 private:
     struct Channel {

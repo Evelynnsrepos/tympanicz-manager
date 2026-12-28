@@ -131,6 +131,10 @@ ApplicationWindow {
     }
     MadeChaptersSheet { id: chaptersSheet }
     Connections {
+        target: OtherDevices
+        function onSaid(text) { Nav.toast(text) }
+    }
+    Connections {
         target: Podcasts
         function onSaid(text) { Nav.toast(text) }
     }

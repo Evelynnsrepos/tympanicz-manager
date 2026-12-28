@@ -43,6 +43,7 @@ class MixImporter;
 class Podcasts;
 class MediaRemote;
 class MediaTree;
+class OtherDevices;
 
 class AppContext : public QObject
 {
@@ -127,6 +128,7 @@ private:
     void offerNextSong();      // to the player, so it follows without a gap
     void wireHandoff();
     void wireRemote();
+    void wireOtherDevices();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -168,10 +170,11 @@ private:
     Podcasts *m_podcasts;
     MediaRemote *m_remote;    // Android: notification, lock screen, headset
     MediaTree *m_tree;        // Android Auto
+    OtherDevices *m_others;   // control the user's other devices, or be controlled
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for
-    QPair<QString, double> m_startAt;  // a song to go on with from another device, and where
+    struct { QString key; double at = 0; bool exact = false; } m_startAt;   // to go on with from another device, and where
     QString m_preparedSong;            // the next one in the music queue, already being fetched
     QVariantMap m_nextSong;            // the one the player has ready
     QString m_countedPlay;             // the song at its end whose play is counted already

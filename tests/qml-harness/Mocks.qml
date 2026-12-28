@@ -124,6 +124,15 @@ QtObject {
         function keeps() { return false } function keep() {} function drop() {} function refresh() {} function songs() { return m.m_Navidrome.songs } }
     property QtObject m_Handoff: QtObject { function take() {} function dismiss() {}
         property var offers: [{ channel: "speech", itemId: "b1", episodeId: "", title: m.books[0].title, author: "", cover: "", position: 4321, at: 1, device: "evelynns-extraordinarily-long-laptop-name" }, { channel: "music", itemId: "nd:1", episodeId: "", title: "Low Visibility", author: "", cover: "", position: 40, at: 1, device: "" }] }
+    property QtObject m_OtherDevices: QtObject { property bool watching: false; property bool allowed: true; property bool connected: true; property bool outdated: false
+        signal said(string text)
+        function select() {} function send() {} function jump() {} function playHere() {} function playThere() {} function playItem() {}
+        property var devices: [{ id: "pc", name: current.name, playing: true, title: current.title }, { id: "tab", name: "tablet", playing: false, title: "" }]
+        property var current: ({ id: "pc", name: "evelynns-extraordinarily-long-desktop-name", loaded: true, playing: true, focusedPlaying: true, buffering: false, music: true, itemId: "nd:1", episodeId: "",
+            title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", chapter: "", cover: "", duration: 305, rate: 1,
+            volume: 0.35, back: 10, forward: 30, chaptered: false, other: "Fog", movable: true })
+        property real position: 97; property int queueIndex: 1
+        property var queue: [1, 2, 3, 4, 5, 6].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone) " + i, author: "Some Artist With A Long Name" })) }
     property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
         property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property bool weekly: true
         property var subscriptions: [{ id: 1, url: "https://listenbrainz.org/user/eve", playlist: "Weekly new music", note: "Weekly Exploration for eve, week of 2026-12-21 Mon", interval_hours: 24 }]
