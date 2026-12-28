@@ -53,13 +53,17 @@ session() { adb shell dumpsys media_session | grep -A 40 "tympanicz" || true; }
 playing() { session | grep -qE "state=(PLAYING\(3\)|3)[,}]"; }
 wait_for() { for _ in $(seq "$1"); do "$2" && return 0; sleep 1; done; return 1; }
 
+adb shell cmd audio set-enable-hardening enable 2>&1 | head -n 3 || true   # Android 17: treat this app like a new one
+silenced() { grep -iE "AudioHardening.*$app"; }   # Android 17 mutes what it thinks nobody asked for
+
 echo "== Like Android Auto, with the app closed"
 adb shell am instrument -w "$app.probe/.Probe" | tee "$work/probe.log"
 grep -q "PROBE ok: all" "$work/probe.log" || fail "Android Auto test"
+adb logcat -d | sed '/ Probe *: finished/q' | silenced && fail "Android silenced it"
 
 echo "== With the window, then with the screen off"
 adb shell am force-stop "$app"
-adb shell cmd audio set-enable-hardening enable 2>&1 | head -n 3 || true   # Android 17: treat this app like a new one
+adb logcat -c
 adb shell am start -W -n "$app/.media.MainActivity" > /dev/null
 sleep 8
 adb shell am start-foreground-service -n "$app/.media.MediaService" -a play > /dev/null
@@ -75,5 +79,5 @@ not_playing() { ! playing; }
 wait_for 10 not_playing || fail "headset pause"
 adb shell cmd media_session dispatch play
 wait_for 10 playing || fail "headset play with the screen off"
-adb logcat -d | grep -iE "AudioHardening.*$app" && fail "Android silenced it"
+adb logcat -d | silenced && fail "Android silenced it"
 echo "ok: plays on with the screen off, and the headset buttons work"

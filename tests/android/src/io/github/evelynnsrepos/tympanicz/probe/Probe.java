@@ -42,6 +42,7 @@ public class Probe extends Instrumentation
         } catch (Throwable e) {
             result.putString("stream", "PROBE FAIL: " + e + "\n");
         }
+        android.util.Log.i("Probe", "finished");   // from here on Android stops the app, which run.sh leaves out
         finish(Activity.RESULT_OK, result);
     }
 
