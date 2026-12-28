@@ -19,8 +19,9 @@ umask 077   # it holds logins
 echo "The installed app has another key. Copying its data to $backup ..."
 adb shell am force-stop "$app"
 count=$(inside shell "find $data -type f | wc -l" | tr -d '[:space:]')
-inside exec-out "tar -cf - $data" > "$backup"
-saved=$(tar -tf "$backup" | grep -vc '/$')
+# "shell -T" and not exec-out and exec-in: those can stop early without an error.
+inside "shell -n -T" "tar -cf - $data" > "$backup" || { echo "Copying failed. Nothing was changed on the phone."; exit 1; }
+saved=$(tar -tf "$backup" | grep -vc '/$') || saved=0
 if [ "$count" -lt 1 ] || [ "$saved" -lt "$count" ]; then
     echo "Only $saved of $count files were copied. Nothing was changed on the phone."
     exit 1
@@ -32,7 +33,7 @@ adb uninstall "$app" > /dev/null
 adb install "$apk" > /dev/null
 echo "Putting the data back ..."
 adb shell am force-stop "$app"
-inside "shell -T" "tar -xf -" < "$backup"   # -T: binary, and unlike exec-in it waits and reports errors
+inside "shell -T" "tar -xf -" < "$backup"
 now=$(inside shell "find $data -type f | wc -l" | tr -d '[:space:]')
 [ "$now" -ge "$count" ]
 echo "Done, $count files kept. Open Tympanicz to check, then delete $backup: it holds your logins."

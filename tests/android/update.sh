@@ -29,9 +29,11 @@ cat before
 
 echo "== Another key"
 if adb install -r new.apk > /dev/null 2>&1; then echo "FAIL: Android took another key"; exit 1; fi
-"$update" new.apk
-sums > after
-diff before after || { echo "FAIL: data changed"; exit 1; }
+for key in new old new old new; do   # a copy that stops early only shows up now and then
+    "$update" $key.apk
+    sums > after
+    diff before after || { echo "FAIL: data changed"; exit 1; }
+done
 
 echo "== Same key"
 "$update" new.apk | grep -x "Updated."
