@@ -7,7 +7,7 @@ apk=$1
 app=io.github.evelynnsrepos.tympanicz
 # Everything in the app's private folder that can't be made again.
 data='$(ls -A | grep -vxE "cache|code_cache|lib")'
-inside() { adb "$1" "run-as $app sh -c '$2'"; }   # works because our builds are debuggable
+inside() { adb $1 "run-as $app sh -c '$2'"; }   # works because our builds are debuggable
 
 [ -s "$apk" ] || { echo "$apk is missing or empty."; exit 1; }
 adb get-state > /dev/null
@@ -32,7 +32,7 @@ adb uninstall "$app" > /dev/null
 adb install "$apk" > /dev/null
 echo "Putting the data back ..."
 adb shell am force-stop "$app"
-inside exec-in "tar -xf -" < "$backup"
+inside "shell -T" "tar -xf -" < "$backup"   # -T: binary, and unlike exec-in it waits and reports errors
 now=$(inside shell "find $data -type f | wc -l" | tr -d '[:space:]')
 [ "$now" -ge "$count" ]
 echo "Done, $count files kept. Open Tympanicz to check, then delete $backup: it holds your logins."
