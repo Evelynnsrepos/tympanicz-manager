@@ -74,7 +74,8 @@ void StreamServer::feed(QTcpSocket *s)
         QByteArray head;
         if (size < 0) {   // the server makes it on the fly: no length, no jumping
             it->end = -1;
-            head = "HTTP/1.1 200 OK\r\n";
+            it->chunked = true;   // else FFmpeg takes the end of the song for a broken connection
+            head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n";
         } else {
             it->end = it->end < 0 ? size : qMin(it->end, size);
             head = it->ranged ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes " + QByteArray::number(it->pos) + '-'
@@ -93,11 +94,13 @@ void StreamServer::feed(QTcpSocket *s)
             break;
         it->pos += data.size();
         moved = true;
-        s->write(data);
+        s->write(it->chunked ? QByteArray::number(data.size(), 16) + "\r\n" + data + "\r\n" : data);
     }
     const bool done = it->end >= 0 ? it->pos >= it->end : file->ended() && file->available(it->pos) <= 0;
     if (moved && !done)
         file->setReader(m_readers.value(s), it->pos);
+    if (done && it->chunked)
+        s->write("0\r\n\r\n");
     if (done)
         s->disconnectFromHost();
 }

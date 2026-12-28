@@ -117,6 +117,19 @@ private slots:
         r.add(1, 100);
         QCOMPARE(r.end(0), 100);
     }
+    void aSongConvertedOnTheFlyEndsProperly()
+    {
+        m_server.answer = [this](const FakeServer::Request &) { return FakeServer::Reply{200, m_whole, -2}; };   // no length
+        MediaStore store;
+        const QUrl url = first(store.stream(song("nd:fly")));
+        QCOMPARE(get(url), m_whole);
+        PlayerEngine p;   // took the end for a broken connection, and opened it again
+        QSignalSpy finished(&p, &PlayerEngine::finished), playing(&p, &PlayerEngine::playingChanged);
+        p.load(store.stream(song("nd:fly")));
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(p.error().isEmpty());
+        QCOMPARE(playing.count(), 2);   // on, and off at the end
+    }
     void streamsAndKeeps()
     {
         MediaStore store;

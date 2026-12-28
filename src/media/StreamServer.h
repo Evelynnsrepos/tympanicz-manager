@@ -26,7 +26,7 @@ private:
         QByteArray request;
         QPointer<RemoteFile> file;
         qint64 pos = 0, end = -1;   // end: after the last byte asked for, -1 for all
-        bool ranged = false, sentHead = false;
+        bool ranged = false, sentHead = false, chunked = false;
     };
     void onRequest(QTcpSocket *s);
     void feed(QTcpSocket *s);

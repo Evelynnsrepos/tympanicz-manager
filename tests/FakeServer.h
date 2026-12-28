@@ -12,7 +12,7 @@ class FakeServer : public QTcpServer
 {
 public:
     struct Request { QByteArray verb, path, head, body; };
-    struct Reply { int status = 200; QByteArray body = "{}"; qsizetype claimed = -1; QByteArray headers; };   // claimed: Content-Length, when it lies
+    struct Reply { int status = 200; QByteArray body = "{}"; qsizetype claimed = -1; QByteArray headers; };   // claimed: Content-Length, when it lies; -2: none
 
     std::function<Reply(const Request &)> answer;
     QStringList log;
@@ -64,8 +64,8 @@ private:
         const Request r{first.value(0), first.value(1), head, all.mid(end + 4)};
         log << QString::fromUtf8(r.verb + ' ' + r.path.split('?').first());
         const Reply a = answer ? answer(r) : Reply{};
-        s->write("HTTP/1.1 " + QByteArray::number(a.status) + " X\r\nConnection: close\r\nContent-Length: "
-                 + QByteArray::number(a.claimed < 0 ? a.body.size() : a.claimed) + "\r\n" + a.headers + "\r\n" + a.body);
+        s->write("HTTP/1.1 " + QByteArray::number(a.status) + " X\r\nConnection: close\r\n"
+                 + (a.claimed == -2 ? QByteArray() : "Content-Length: " + QByteArray::number(a.claimed < 0 ? a.body.size() : a.claimed) + "\r\n") + a.headers + "\r\n" + a.body);
         s->disconnectFromHost();
     }
     quint16 m_port = 0;
