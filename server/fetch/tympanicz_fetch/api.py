@@ -114,7 +114,7 @@ def make_server(host, port, token, store, worker, music_dir):
 
     @route("GET", "/subscriptions")
     def subs(_b, _m):
-        return {"subscriptions": store.subscriptions()}
+        return {"subscriptions": store.subscriptions(), "weekly": True}  # weekly: takes ListenBrainz links
 
     @route("POST", "/subscriptions")
     def add_sub(body, _m):

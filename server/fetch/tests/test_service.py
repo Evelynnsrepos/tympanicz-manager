@@ -3,6 +3,7 @@ import io
 import json
 import os
 import socket
+import sqlite3
 import tempfile
 import threading
 import time
@@ -14,6 +15,7 @@ import wave
 from mutagen.wave import WAVE
 from mutagen.id3 import TALB, TPE1
 
+from tympanicz_fetch import weekly
 from tympanicz_fetch.api import make_server
 from tympanicz_fetch.store import Store
 from tympanicz_fetch.worker import Worker
@@ -58,6 +60,10 @@ class FakeSubsonic:
     def find_song(self, artist, title):
         return f"nd-{title}"
 
+    def replace_playlist(self, name, ids):
+        self.playlists[name] = list(ids)
+        return len(ids)
+
     def sync_playlist(self, name, ids):
         self.playlists.setdefault(name, []).extend(ids)
         return len(ids)
@@ -69,7 +75,8 @@ class Service(unittest.TestCase):
         os.mkdir(f"{self.tmp.name}/music")
         self.store = Store(f"{self.tmp.name}/db.sqlite")
         self.nd = FakeSubsonic()
-        self.worker = Worker(self.store, FakeRunner(), self.nd)
+        self.week = None  # what ListenBrainz has
+        self.worker = Worker(self.store, FakeRunner(), self.nd, lambda user: self.week)
         self.worker.start()
         self.srv = make_server("127.0.0.1", 0, TOKEN, self.store, self.worker, f"{self.tmp.name}/music")
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
@@ -199,6 +206,52 @@ class Service(unittest.TestCase):
             s.sendall(b"POST /upload?name=a.wav HTTP/1.1\r\nContent-Length: 4\r\n\r\nabcd")
             self.assertIn(b" 401 ", s.recv(100))
         self.assertEqual(self.files(), ["Unknown artist/hidden.wav", "Unknown artist/up.wav"])
+
+
+    def test_weekly_music(self):
+        def run():  # as if a day went by
+            self.store._x("UPDATE subscriptions SET last_run=0")
+            self.worker.wake.set()
+
+        def wait(ok):
+            for _ in range(100):
+                if ok():
+                    return
+                self.worker.wake.set()
+                time.sleep(0.05)
+            self.fail("nothing happened")
+
+        def jobs():
+            return self.call("GET", "/jobs")[1]["jobs"]
+
+        def note():
+            return self.call("GET", "/subscriptions")[1]["subscriptions"][0]["note"]
+
+        song = {"source": weekly.SOURCE, "artist": "Muse", "title": "Uprising", "durationMs": 305000}
+        self.call("POST", "/subscriptions", {"url": "https://listenbrainz.org/user/eve/", "intervalHours": 24})
+        wait(lambda: note().startswith("No weekly playlist yet"))
+        self.assertEqual(jobs(), [])
+        self.week = ("Week 1", [song, {**song, "artist": "nonsense", "title": "nothing"}])
+        run()
+        wait(lambda: jobs() and jobs()[0]["finished"])  # the song without a sure match doesn't hold it up
+        self.assertEqual((jobs()[0]["done"], jobs()[0]["failed"], jobs()[0]["review"]), (1, 1, 0))
+        self.assertEqual(self.nd.playlists, {weekly.PLAYLIST: ["nd-Uprising"]})
+        run()  # the same week again
+        wait(lambda: self.store.subscriptions()[0]["last_run"] > 0)
+        self.assertEqual(len(jobs()), 1)
+        self.week = ("Week 2", [{**song, "title": "Starlight"}])
+        run()
+        wait(lambda: len(jobs()) == 2 and jobs()[0]["finished"])
+        self.assertEqual(len(self.nd.playlists[weekly.PLAYLIST]), 1)  # replaced, not longer
+
+    def test_database_of_an_older_version(self):
+        path = f"{self.tmp.name}/old.sqlite"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE subscriptions (id INTEGER PRIMARY KEY, url TEXT, preset TEXT, playlist TEXT, "
+                       "interval_hours REAL, last_run REAL DEFAULT 0)")
+            db.execute("INSERT INTO subscriptions(url) VALUES('u')")
+        for _ in range(2):
+            self.assertEqual(Store(path).subscriptions()[0]["note"], "")
 
 
 if __name__ == "__main__":

@@ -374,6 +374,28 @@ Export your YouTube cookies (e.g. with a "cookies.txt" browser extension) to
 
 See [tools/spotify-export](../tools/spotify-export/README.md).
 
+### New music every week
+
+**The private way.** Two Navidrome plugins make mixes on your own server and send nothing out. They only know songs
+you already have. Their playlists show up in the app like any other. Setup for both:
+<https://www.navidrome.org/docs/usage/integration/discover-music/>
+
+- NaviBeat Mixes makes playlists from what you play, star and rate.
+- AudioMuse-AI listens to your files to find songs that sound alike. It also makes the app's autoplay and similar
+  artists better.
+
+**Songs you don't have yet.** [ListenBrainz](https://listenbrainz.org) makes a playlist of new songs for you every
+Monday, and the downloader can fetch it. This is off until you turn it on, because it isn't private: ListenBrainz gets
+every song you play, and your listening history and playlists are public there.
+
+1. Make a ListenBrainz account. It doesn't need your real name.
+2. In Navidrome, open your personal settings and turn on **Scrobble to ListenBrainz**. Paste the user token from your
+   ListenBrainz settings.
+3. In the app, open **Music**, then **Get music**, then **New music every week…**, and enter the ListenBrainz name.
+
+The songs land in the playlist **Weekly new music**, which is replaced every week. The files stay in your music folder,
+so it grows by up to a playlist a week. To stop, remove it under **Following**, and turn off the scrobbling in Navidrome.
+
 ### API (for the app or scripts)
 
 All routes except `/health` need `Authorization: Bearer <FETCH_TOKEN>`.
@@ -386,7 +408,7 @@ All routes except `/health` need `Authorization: Bearer <FETCH_TOKEN>`.
 | `POST /jobs/{id}/cancel`, `/retry` | |
 | `GET /review` | searches that weren't a confident match, with up to 5 candidates |
 | `POST /items/{id}/choose` `{videoId}`, `POST /items/{id}/skip` | answer a review |
-| `GET/POST /subscriptions`, `DELETE /subscriptions/{id}` | follow a playlist/channel: `{url, preset?, playlistName?, intervalHours?}` |
+| `GET/POST /subscriptions`, `DELETE /subscriptions/{id}` | follow a playlist/channel, or `https://listenbrainz.org/user/<name>` for weekly new music: `{url, preset?, playlistName?, intervalHours?}` |
 | `POST /import/spotify` | `{export: <spotify-export.json>, preset?}` |
 
 ### Playlist list files

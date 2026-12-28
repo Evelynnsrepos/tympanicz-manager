@@ -53,6 +53,18 @@ class Subsonic:
                 return s["id"]
         return None
 
+    def replace_playlist(self, name, song_ids):
+        """The playlist holds exactly these songs afterwards. One of the user's own with that name is never touched."""
+        ours = "Filled by Tympanicz every week"
+        mine = next((p for p in self.call("getPlaylists").get("playlists", {}).get("playlist", [])
+                     if p.get("name") == name and p.get("comment") == ours), None)
+        if mine:
+            self.call("createPlaylist", playlistId=mine["id"], songId=song_ids)
+        else:
+            made = self.call("createPlaylist", name=name, songId=song_ids)
+            self.call("updatePlaylist", playlistId=made["playlist"]["id"], comment=ours)
+        return len(song_ids)
+
     def sync_playlist(self, name, song_ids):
         """Creates the playlist or appends songs it doesn't contain yet, keeping order."""
         existing = next((p for p in self.call("getPlaylists").get("playlists", {}).get("playlist", [])

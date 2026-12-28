@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 
-from . import matcher
+from . import matcher, weekly
 from .importers import is_url
 from .titles import tags_from_info
 from .ytdlp_runner import Cancelled
@@ -13,8 +13,9 @@ log = logging.getLogger("fetch.worker")
 
 
 class Worker(threading.Thread):
-    def __init__(self, store, runner, subsonic=None):
+    def __init__(self, store, runner, subsonic=None, newest_weekly=weekly.newest):
         super().__init__(daemon=True, name="fetch-worker")
+        self.newest_weekly = newest_weekly
         self.store, self.runner, self.subsonic = store, runner, subsonic
         self.wake = threading.Event()
 
@@ -82,6 +83,8 @@ class Worker(threading.Thread):
         found = self.runner.search(query)
         best, score, ranked = matcher.best(want, found)
         if best is None or score < matcher.ACCEPT_SCORE:
+            if source == weekly.SOURCE:  # nobody asked for this very song, so nobody is asked to pick it
+                raise RuntimeError("no sure match on YouTube")
             self.store.update_item(item["id"], state="review", candidates=[
                 {**c, "score": round(s, 2)} for s, c in ranked[:5]])
             return None
@@ -99,14 +102,15 @@ class Worker(threading.Thread):
         if self.subsonic:
             try:
                 self.subsonic.scan_and_wait()
-                note = self._sync_playlists(pairs)
+                note = self._sync_playlists(
+                    pairs, any(i["source"] == weekly.SOURCE for i in self.store.items(job_id)))
             except Exception as e:
                 note = f"Navidrome: {e}"
         elif pairs:
             note = "No Navidrome configured, playlists not created"
         self.store.set_job_finished(job_id, note)
 
-    def _sync_playlists(self, pairs):
+    def _sync_playlists(self, pairs, replace=False):
         lists, missing = {}, 0
         for name, t in pairs:
             sid = t["server_id"] or self.subsonic.find_song(t["artist"], t["title"])
@@ -116,7 +120,8 @@ class Worker(threading.Thread):
                 lists.setdefault(name, []).append(sid)
             else:
                 missing += 1
-        added = sum(self.subsonic.sync_playlist(name, ids) for name, ids in lists.items())
+        sync = self.subsonic.replace_playlist if replace else self.subsonic.sync_playlist
+        added = sum(sync(name, ids) for name, ids in lists.items())
         note = f"{len(lists)} playlist(s) updated, {added} song(s) added"
         return note + (f", {missing} not found in Navidrome" if missing else "")
 
@@ -124,5 +129,25 @@ class Worker(threading.Thread):
         now = time.time()
         for sub in self.store.due_subscriptions(now):
             self.store.mark_subscription_run(sub["id"], now)
+            user = weekly.user_of(sub["url"])
+            if user:
+                self.store.set_subscription_note(sub["id"], self._weekly(sub, user))
+                continue
             self.store.add_job(f"Subscription: {sub['playlist'] or sub['url']}", sub["preset"], False,
                                [{"source": sub["url"], "artist": "", "title": "", "playlist": sub["playlist"]}])
+
+    def _weekly(self, sub, user):
+        """Queues this week's songs, once. Returns what to tell the user."""
+        try:
+            found = self.newest_weekly(user)
+        except Exception as e:  # tried again at the next run
+            log.warning("weekly music: %s", e)
+            return str(e)[:200]
+        if not found:
+            return "No weekly playlist yet. ListenBrainz makes one on Mondays once it knows enough of what you play."
+        title, entries = found
+        label = f"New music: {title}"[:200]
+        if entries and not self.store.has_job(label):
+            playlist = sub["playlist"] or weekly.PLAYLIST
+            self.store.add_job(label, sub["preset"], False, [{**e, "playlist": playlist} for e in entries])
+        return title
