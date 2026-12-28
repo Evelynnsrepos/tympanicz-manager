@@ -159,6 +159,9 @@ an item of the folder, that item and the local book are the same thing: `Downloa
 translate, the local files play, and the place is kept under the server's id. `AppContext::wireMadeBooks` connects
 all of this.
 
+Until a voice is chosen, it is Read4U where that is installed (`Read4USetup::installed`), else the system's.
+Handing a book over to another device (the phone asks, the PC makes it) is planned in [REMOTE-MAKING.md](REMOTE-MAKING.md).
+
 ## Data storage
 
 - **Progress store**: `progress.json` in the app data dir (local records + pending uploads, kept apart per login

@@ -28,6 +28,7 @@ Popup {
 
         // The choices scroll when the window is too low for them; progress and the buttons stay.
         Flickable {
+            id: scroll
             Layout.fillWidth: true
             Layout.fillHeight: true
             implicitHeight: choices.implicitHeight
@@ -68,6 +69,15 @@ Popup {
                         onClicked: AudiobookMaker.engine = "read4u"
                     }
                 }
+                // How to let the Flatpak start the voice: long, so it scrolls with the choices, and is in sight when it comes.
+                VoiceStatus {
+                    id: blocked
+                    Layout.fillWidth: true
+                    visible: help
+                    text: AudiobookMaker.status
+                    color: Theme.text
+                    onHelpChanged: if (help) scroll.contentY = 0
+                }
                 Read4USettings { visible: AudiobookMaker.engine === "read4u"; Layout.fillWidth: true }
                 GridLayout {
                     visible: AudiobookMaker.engine === "piper"
@@ -90,7 +100,7 @@ Popup {
             }
         }
         TProgress { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
-        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: AudiobookMaker.status.length > 0; text: AudiobookMaker.status; color: Theme.textMuted }
+        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: AudiobookMaker.status.length > 0 && !blocked.help; text: AudiobookMaker.status; color: Theme.textMuted }
         RowLayout {
             Layout.alignment: Qt.AlignRight
             TButton { text: AudiobookMaker.busy ? qsTr("Cancel") : qsTr("Close"); onClicked: AudiobookMaker.busy ? AudiobookMaker.cancel() : dlg.close() }

@@ -32,7 +32,7 @@ ColumnLayout {
         TButton { text: qsTr("Browse…"); onClicked: programDialog.open() }
         TButton { text: qsTr("Check again"); enabled: !Read4U.busy; onClicked: Read4U.refresh() }
     }
-    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted; text: Read4U.status }
+    VoiceStatus { Layout.fillWidth: true; text: Read4U.status }
     SettingRow {
         visible: Read4U.ready
         label: qsTr("Audiobook voice")
@@ -52,7 +52,7 @@ ColumnLayout {
         TComboBox {
             width: parent.width
             enabled: !Read4U.busy
-            model: [qsTr("Automatic"), qsTr("Graphics card"), qsTr("Processor (keeps the graphics card free)")]
+            model: [qsTr("Automatic (graphics card if there is one)"), qsTr("Graphics card"), qsTr("Processor (keeps the graphics card free)")]
             currentIndex: pane.devices.indexOf(Read4U.device)
             onActivated: Read4U.setDevice(pane.devices[currentIndex])
             Accessible.name: qsTr("Runs on")

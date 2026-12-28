@@ -30,7 +30,8 @@ AudiobookMaker::AudiobookMaker(AbsClient *abs, EbookReader *reader, DownloadMana
     : QObject(parent), m_abs(abs), m_reader(reader), m_downloads(downloads), m_r4u(r4u), m_voice(new ChapterVoice(r4u, this))
 {
     QSettings s;
-    m_engine = s.value("audiobookMaker/engine", "system").toString();
+    // Until one is chosen: Read4U where it is installed, since it speaks on the graphics card.
+    m_engine = s.value("audiobookMaker/engine", r4u->installed() ? "read4u" : "system").toString();
     m_piperPath = s.value("audiobookMaker/piperPath", "piper").toString();
     m_piperModel = s.value("audiobookMaker/piperModel").toString();
     connect(m_voice, &ChapterVoice::failed, this, &AudiobookMaker::fail);

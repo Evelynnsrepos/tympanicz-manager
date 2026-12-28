@@ -44,7 +44,7 @@ PageScaffold {
             RowLayout {
                 Layout.fillWidth: true
                 visible: AudiobookMaker.status.length > 0
-                Text { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text; wrapMode: Text.Wrap }
+                VoiceStatus { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text }
                 TButton { visible: AudiobookMaker.busy; text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
             }
             RowLayout {

@@ -99,6 +99,8 @@ esac
         { Read4USetup r; r.setOwn(true); }
         Read4USetup r;
         QVERIFY(r.own());
+        r.setPath(script("there", "exit 0"));
+        QVERIFY(r.installed());
         QProcess p;
         r.prepare(&p, {"extract", "a.pdf"});
         QCOMPARE(p.processEnvironment().value("READ4U_APP"), QString("tympanicz"));
@@ -112,6 +114,7 @@ esac
     {
         Read4USetup r;
         r.setPath(m_dir.filePath("nothing-here"));
+        QVERIFY(!r.installed());
         QTRY_VERIFY(!r.busy());
         QVERIFY(!r.ready());
         QVERIFY2(r.status().contains("isn't installed"), qPrintable(r.status()));

@@ -88,7 +88,7 @@ qt_add_qml_module(tympanicz
         qml/components/Cover.qml
         qml/components/Seekbar.qml
         qml/components/ItemCard.qml
-        qml/components/LikeButton.qml qml/components/KeepOfflineButton.qml
+        qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
         qml/components/MadeBookRow.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml

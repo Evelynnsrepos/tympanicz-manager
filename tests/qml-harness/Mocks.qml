@@ -122,7 +122,7 @@ QtObject {
     property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
-        property real progress: 0; property string status: ""; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
+        property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
         property string current: ""; signal said(string text)
         function makeMore() {} function setCover() { return true } function pasteCover() { return true } }
     property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
@@ -139,7 +139,7 @@ QtObject {
             append({ kind: "ebook", title: "A Field Guide to Fog", author: "", files: 1, extras: 0, size: 4.1e6, sendState: "", progress: 0, error: "" })
             append({ kind: "music", title: "An Unreasonably Long Album Title (Extended Anniversary Edition)", author: "Some Artist With A Long Name", files: 14, extras: 1, size: 9.1e7, sendState: "", progress: 0, error: "" }) } }
     property QtObject m_Read4U: QtObject { property string path: "/home/someone-with-a-long-name/.local/share/read4u/bin/r4u"; property bool own: true; property bool ready: true; property bool busy: false
-        property string status: "Read4U 0.1.0, using voices and settings just for Tympanicz."; property string voice: voices[0]; property string device: "cpu"
+        property string status: "Read4U could not start: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property string voice: voices[0]; property string device: "cpu"
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]
         function refresh() {} function setVoice() {} function setDevice() {} function openSetup() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
