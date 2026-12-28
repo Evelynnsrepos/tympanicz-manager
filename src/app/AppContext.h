@@ -113,6 +113,7 @@ private:
     // AppMedia.cpp
     void wireMedia();
     void wireMadeBooks();
+    void movePlaces(const QString &id, double at, double seconds);
     void wireAddedFiles();
     void wireMaking();
     void askForMore();         // new chapters of the playing book that another device makes

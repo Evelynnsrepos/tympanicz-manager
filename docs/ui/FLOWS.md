@@ -215,7 +215,8 @@ Library filter "Ebooks"; Downloads.
    `QTextToSpeech::sayingWord` (Qt 6.6+); voices that do not report positions just skip this.
 5. **Make audiobook…** opens the L3 dialog (voice engine, model, Start). After Start the dialog
    can close; progress shows in Create and Downloads. The introduction and first chapter are made, later
-   chapters as you get close to them (or from Create: next chapter, all chapters).
+   chapters as you get close to them (or from Create: next chapter, all chapters). **Choose chapters…** makes
+   nothing yet and opens the chapter list. **Stop** keeps finished chapters; **Go on** continues with the one that was interrupted.
    For a PDF or text file on this device: Create › Choose a PDF or text file….
 6. PDF and other formats open in the system viewer, with a toast "Opened in your PDF viewer".
 

@@ -1,6 +1,6 @@
 // MakePage: make an audiobook. Choose a PDF or text file on this device (AudiobookDialog asks for the voice),
-// follow the one being made here and those that another device makes, play the ones made before, give them a cover, make more of their chapters, and
-// choose whether they go on Audiobookshelf. (They are also in Downloads.)
+// follow the one being made here and those that another device makes, play the ones made before, give them a cover, choose which of
+// their chapters are made, stop and go on, and choose whether they go on Audiobookshelf. (They are also in Downloads.)
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -20,6 +20,7 @@ PageScaffold {
         model: page.made
         delegate: MadeBookRow {
             compact: page.compact
+            onChaptersRequested: itemId => chaptersSheet.show(itemId)
             onCoverFileRequested: itemId => { coverDialog.itemId = itemId; coverDialog.open() }
         }
         // Part of the list, so it scrolls away on small screens.
@@ -38,7 +39,7 @@ PageScaffold {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
-                text: qsTr("The introduction and the first chapter are made right away, the next ones when you get close to them. For an ebook from your library, open it and choose Make audiobook there.")
+                text: qsTr("The introduction and the first chapter are made right away, the next ones when you get close to them. Or choose the chapters yourself. For an ebook from your library, open it and choose Make audiobook there.")
             }
             Repeater {
                 model: MakeElsewhere.jobs
@@ -49,7 +50,7 @@ PageScaffold {
                 Layout.fillWidth: true
                 visible: AudiobookMaker.status.length > 0
                 VoiceStatus { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text }
-                TButton { visible: AudiobookMaker.busy; text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
+                TButton { visible: AudiobookMaker.busy; text: AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -92,4 +93,5 @@ PageScaffold {
         onAccepted: if (!AudiobookMaker.setCover(itemId, selectedFile)) Nav.toast(qsTr("That image could not be opened."))
     }
     AudiobookDialog { id: audiobookDialog }
+    MadeChaptersSheet { id: chaptersSheet }
 }

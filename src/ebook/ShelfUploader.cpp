@@ -111,11 +111,14 @@ void ShelfUploader::begin(const QString &id)
     QStringList files;
     for (const QVariant &t : meta.value("tracks").toList())
         files.append(t.toMap().value("file").toString());
-    const bool complete = files == shelf.value("files").toStringList() && shelf.contains("serverId")
+    QStringList there = shelf.value("files").toStringList();
+    files.sort();   // chapters may have been made out of order
+    there.sort();
+    const bool complete = files == there && shelf.contains("serverId")
         && shelf.value("chapters").toInt() == meta.value("chapters").toList().size()
         && shelf.value("cover").toLongLong() == coverStamp(MadeBook(folderOf(id)).coverPath());
     // Books from before chapters were made one by one have no chapterCount and no tags: they stay here.
-    if (complete || (m_mayUpload && !m_mayUpload(id)) || shelf.value("deleted").toBool() || !meta.contains("chapterCount") || meta.value("nextChapter").toInt() < meta.value("firstPart").toInt()
+    if (complete || (m_mayUpload && !m_mayUpload(id)) || shelf.value("deleted").toBool() || !meta.contains("chapterCount") || files.isEmpty() || meta.value("nextChapter").toInt() < meta.value("firstPart").toInt()
         || (shelf.contains("server") && shelf.value("server").toString() != m_abs->serverUrl())) {
         m_busy = false;
         next();

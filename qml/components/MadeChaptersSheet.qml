@@ -1,0 +1,105 @@
+// MadeChaptersSheet: the chapters of an audiobook made on this device (AudiobookMaker): which are made, make one, or
+// everything from one on, take waiting ones off again, stop, and go on later. Opened from MadeBookRow, and by
+// "Choose chapters" in AudiobookDialog.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Tympanicz
+
+TaskSheet {
+    id: sheet
+    property string itemId
+    // downloads and queue are read so this follows what is made and asked for.
+    readonly property var book: Downloads.downloads.find(d => d.itemId === itemId) || null
+    readonly property var chapters: opened && book && AudiobookMaker.queue && AudiobookMaker.making > -2 ? AudiobookMaker.chapters(itemId) : []
+    readonly property int left: chapters.filter(c => c.state !== "made").length
+    readonly property bool active: (AudiobookMaker.queue[itemId] || []).length > 0
+    readonly property int stopped: active || !book ? 0 : (book.wanted || []).length
+    function show(id) { itemId = id; open() }
+
+    title: qsTr("Chapters")
+    onBookChanged: if (opened && !book) close()   // removed
+
+    ColumnLayout {
+        width: parent.width
+        spacing: Theme.spacing
+        Text { Layout.fillWidth: true; text: sheet.book ? sheet.book.title : ""; color: Theme.textMuted; elide: Text.ElideRight }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Theme.text
+            text: sheet.active ? AudiobookMaker.current === sheet.itemId ? AudiobookMaker.status : qsTr("Waiting for another audiobook to be made.")
+                : sheet.stopped > 0 ? qsTr("Stopped. Chapters still to come: %1. Finished chapters stay.").arg(sheet.stopped)
+                : sheet.left > 0 ? qsTr("Make the chapters you want, in any order.") : qsTr("All chapters are made.")
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: Theme.spacing
+            TButton { visible: sheet.active; primary: true; iconName: "square"; text: qsTr("Stop"); onClicked: AudiobookMaker.pause(sheet.itemId) }
+            TButton { visible: sheet.stopped > 0; primary: true; iconName: "play"; text: qsTr("Go on"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
+            TButton { visible: sheet.left > 0; text: qsTr("Next chapter"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 1) }
+            TButton { visible: sheet.left > 0; text: qsTr("Make all chapters"); onClicked: AudiobookMaker.makeMore(sheet.itemId, 0) }
+        }
+        RowLayout {   // phones show no tooltip
+            Layout.fillWidth: true
+            visible: sheet.left > 1
+            spacing: Theme.spacing
+            Icon { name: "list-plus"; color: Theme.textMuted; size: 16 }
+            Text { Layout.fillWidth: true; text: qsTr("makes it and all after it"); color: Theme.textMuted; wrapMode: Text.Wrap }
+        }
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            // What the sheet (0.85 of the window at most) has left below its title and the rows above.
+            Layout.preferredHeight: Math.min(contentHeight, Math.max(120, Ui.windowHeight * 0.85 - y - Theme.spacing * 9 - Theme.fontSize * 3))
+            clip: true
+            model: sheet.chapters.length   // a number, so the list keeps its place when a chapter changes
+            ScrollBar.vertical: ScrollBar {}
+            delegate: RowLayout {
+                id: row
+                required property int index
+                readonly property var chapter: sheet.chapters[index] || ({ title: "", state: "", seconds: 0 })
+                readonly property string name: chapter.title || qsTr("Chapter %1").arg(index + 1)
+                width: ListView.view.width
+                height: Ui.touchMin + Theme.spacing * 2
+                spacing: Theme.spacing
+                Text { Layout.preferredWidth: Theme.fontSize * 2; text: row.index + 1; color: Theme.textMuted; horizontalAlignment: Text.AlignRight }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Text { Layout.fillWidth: true; text: row.name; color: Theme.text; elide: Text.ElideRight }
+                    Text {
+                        Layout.fillWidth: true
+                        color: row.chapter.state === "making" ? Theme.accent : Theme.textMuted
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.fontSize * 0.85
+                        text: row.chapter.state === "made" ? App.formatTime(row.chapter.seconds)
+                            : [row.chapter.state === "making" ? qsTr("Making…") : row.chapter.state === "waiting" ? qsTr("Waiting") : "",
+                               qsTr("about %1").arg(App.formatTime(row.chapter.seconds))].filter(t => t).join(" · ")
+                    }
+                }
+                Icon { visible: row.chapter.state === "made"; Layout.rightMargin: Theme.spacing; name: "check"; color: Theme.accent }
+                IconButton {
+                    visible: row.chapter.state === "making" || row.chapter.state === "waiting"
+                    iconName: "x"
+                    tip: qsTr("Don't make this chapter")
+                    Accessible.name: tip + ": " + row.name
+                    onClicked: AudiobookMaker.dontMake(sheet.itemId, row.index)
+                }
+                IconButton {
+                    visible: row.chapter.state === ""
+                    iconName: "list-plus"
+                    tip: qsTr("Make everything from here on")
+                    Accessible.name: tip + ": " + row.name
+                    onClicked: AudiobookMaker.makeFrom(sheet.itemId, row.index)
+                }
+                TButton {
+                    visible: row.chapter.state === ""
+                    text: qsTr("Make")
+                    Accessible.name: text + ": " + row.name
+                    onClicked: AudiobookMaker.makeChapter(sheet.itemId, row.index)
+                }
+            }
+        }
+    }
+}

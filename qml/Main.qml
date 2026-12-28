@@ -127,7 +127,9 @@ ApplicationWindow {
     Connections {
         target: AudiobookMaker
         function onSaid(text) { Nav.toast(text) }
+        function onChaptersReady(itemId) { chaptersSheet.show(itemId) }
     }
+    MadeChaptersSheet { id: chaptersSheet }
     Connections {
         target: Podcasts
         function onSaid(text) { Nav.toast(text) }

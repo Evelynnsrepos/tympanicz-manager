@@ -214,12 +214,23 @@ Test on an emulator or spare phone with `tests/android/run.sh APK`, or start the
 Title page, contents, copyright page and repeated source addresses are left out first: by Read4U in what it
 extracts, by `MadeBook::Text::dropFrontMatter` for the rest.
 
-A book is made while it is listened to. `AudiobookMaker` first makes everything up to and including the first
-real chapter (`MadeBook::firstPart`), then stops. Each later chapter is made when `PlayerEngine::progress` shows
+A book is made while it is listened to, or chapter by chapter as the user picks them. `AudiobookMaker` first makes
+everything up to and including the first real chapter (`MadeBook::firstPart`), then stops; with "Choose chapters" it
+makes nothing until the user picks from the list (`MadeChaptersSheet`). Each later chapter is made when `PlayerEngine::progress` shows
 the listener close to the end of what is there (ten minutes, or longer when the voice is slow), when playback
 arrives there (`PlayerEngine::moreNeeded`: it waits and goes on by itself after `extend()`), or when asked
 (`makeMore`). One chapter is made at a time, the listener's book first. While a book is partial it never counts
 as finished, and its progress goes to the server with the estimated length of the whole book.
+
+Chapters can be made in any order. `meta.json` keeps `nextChapter` (the last one made + 1), `skipped` (those before it
+that are not made) and `wanted` (asked for and not made yet). Skipped chapters are left out when the book plays, and
+don't keep it from being finished. The next one is made when the listener gets close to a gap, like at the end. A
+chapter that is made into a gap moves everything behind it: `AudiobookMaker::inserted` tells `AppContext::movePlaces`,
+which moves the listener's place, the trims and the bookmarks, and `PlayerEngine::extend` keeps the playing file.
+
+Stopping (`pause`) or quitting keeps the finished chapters and `wanted`, so `goOn` continues with the chapter that was
+interrupted, also after a restart. It never starts again by itself. A book made again with another voice is built in
+`.making` and is the exception: cancelling that throws the new version away and keeps the old one.
 
 `ShelfUploader` gives each book its own folder in an Audiobookshelf library through `/api/upload` (never an
 existing folder), adds later chapters and covers, and tells the server the chapter list. Once the server has made

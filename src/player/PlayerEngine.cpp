@@ -194,7 +194,11 @@ void PlayerEngine::extend(const QVariantMap &info)
         return;
     m_info.insert(info);
     m_info.insert("partial", info.value("partial"));   // missing once it is complete
+    const QUrl now = m_tracks.value(m_track).url;
     setTimeline(info);
+    for (int i = 0; i < m_tracks.size(); ++i)   // a chapter may have come before this one
+        if (m_tracks[i].url == now)
+            m_track = i;
     emit itemChanged();
     updateChapter();
     if (!m_waiting)

@@ -1,10 +1,11 @@
 // MadeBook: an audiobook made on this device, as files in its own folder. meta.json is what every downloaded
 // item has (DownloadManager) plus how much of the book is made; book.json keeps the text, so more chapters can
-// be made at any time. Chapters are added one by one: a book is playable from its first one on.
+// be made at any time. Chapters are added one by one, in any order: a book is playable from its first one on.
 //
-// Extra keys in meta.json: chapterCount (chapters in the text), nextChapter (first one not made yet),
-// firstPart (made before the book is ready), share (0..1 of the text that is made), nextChars (length of the
-// next chapter) and shelf (ShelfUploader).
+// Extra keys in meta.json: chapterCount (chapters in the text), nextChapter (the last one made + 1), skipped (those
+// before nextChapter that are not made), wanted (asked for, not made yet), firstPart (made before the book is ready),
+// share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter) and shelf
+// (ShelfUploader).
 #pragma once
 
 #include <QImage>
@@ -34,8 +35,8 @@ public:
     Text text() const;
     // Starts a book without audio. `meta`: itemId, title, author.
     bool create(const QVariantMap &meta, const Text &text) const;
-    // The next chapter is spoken: `file` in the folder, or empty if there was nothing to say.
-    bool addChapter(const QString &file, double seconds) const;
+    // A chapter is spoken: `file` in the folder, or empty if there was nothing to say. False if it is there already.
+    bool addChapter(int chapter, const QString &file, double seconds) const;
 
     QString coverPath() const { return m_dir + "/cover.jpg"; }
     bool saveCover(const QByteArray &image) const;   // any format Qt reads
@@ -44,6 +45,11 @@ public:
     // Chapters to make first: everything before the first real chapter (title page, introduction, ...) and that one.
     static int firstPart(const Text &text, const QString &bookTitle);
     static bool partial(const QVariantMap &meta) { return meta.value("nextChapter").toInt() < meta.value("chapterCount").toInt(); }
+    static QList<int> missing(const QVariantMap &meta);    // chapters that are not made
+    static QList<int> numbers(const QVariant &list);
+    static double startOf(const QVariantMap &meta, int chapter);   // where it begins, or would begin
+    // The first chapter that is missing after this place (-1 = none), and how much there is to hear until then.
+    static int nextAfter(const QVariantMap &meta, double place, double *left);
     static double wholeDuration(const QVariantMap &meta);   // an estimate while the book is partial
     static int chapterAt(const QVariantMap &meta, double seconds);
     // "003 The Mock Turtle.m4a": sorts right and reads well on the server too.

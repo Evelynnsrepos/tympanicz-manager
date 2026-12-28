@@ -37,6 +37,14 @@ MakeWorker::MakeWorker(SyncClient *sync, AbsClient *abs, AudiobookMaker *maker, 
                 report(job, {{"state", "failed"}, {"why", why}});
         }
     });
+    maker->setInOrder([this](const QString &book) {
+        for (const QString &job : JobDocs::ids(JobDocs::State)) {
+            const QVariantMap state = JobDocs::read(JobDocs::State, job);
+            if (state.value("device") == m_me && state.value("state") != "failed" && bookOf(JobDocs::read(JobDocs::Job, job)) == book)
+                return true;
+        }
+        return false;
+    });
     // A chapter that was finished just before this computer went to sleep must not go up after the server made it too.
     shelf->setMayUpload([this](const QString &book) {
         for (const QString &job : JobDocs::ids(JobDocs::State))
@@ -125,7 +133,12 @@ void MakeWorker::work(const QString &job, const QVariantMap &wish)
         return;
     }
     const QVariantMap shelf = meta.value("shelf").toMap();
-    const QString serverId = shelf.value("serverId").toString();
+    // Chapters that were skipped here come first: the server, should it take over, goes on after the last one.
+    const bool gaps = !meta.value("skipped").toList().isEmpty();
+    const QString serverId = gaps ? QString() : shelf.value("serverId").toString();
+    const int first = qMax(meta.value("firstPart").toInt(), gaps ? meta.value("nextChapter").toInt() : 0);
+    if (serverId.isEmpty() && MadeBook::missing(meta).value(0, first) < first)
+        m_maker->makeUpTo(book, first);   // also after it was stopped halfway
     const int files = int(shelf.value("files").toStringList().size());
     const bool delivered = !serverId.isEmpty() && files == meta.value("tracks").toList().size();
     if (shelf.value("deleted").toBool()) {
@@ -137,6 +150,8 @@ void MakeWorker::work(const QString &job, const QVariantMap &wish)
     QVariantMap state{{"state", serverId.isEmpty() ? "making" : delivered && !MadeBook::partial(meta) ? "done" : "ready"},
                       {"book", serverId}, {"files", files}, {"count", meta.value("chapterCount")},
                       {"why", delivered ? QString() : m_shelf->status()}};
+    if (serverId.isEmpty())
+        state.insert("progress", m_maker->current() == book ? qRound(m_maker->progress() * 20) / 20.0 : 0);
     // What the listener can hear now. While a chapter is on its way up, the numbers from before still hold.
     const QVariantMap before = JobDocs::read(JobDocs::State, job);
     state.insert("made", delivered ? meta.value("nextChapter") : before.value("made", 0));

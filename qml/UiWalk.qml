@@ -83,6 +83,8 @@ Item {
         ["settings: about", () => settings("about")],
         ["server steps in: warning", () => MakeElsewhere.warned(MakeElsewhere.jobs.length ? MakeElsewhere.jobs[0].id : "", qsTr("%1 is off, so your server makes this audiobook.").arg("a-computer-with-a-long-name"))],
         ["server steps in: closes", () => { check(warning.opened, "warning did not open"); warning.close() }],
+        ["chapters to make", () => AudiobookMaker.chaptersReady("tts_file_1")],
+        ["chapters close", () => spills.popups(win).filter(p => p.opened && p.title === qsTr("Chapters")).forEach(p => p.close())],
         ["home again", () => Nav.go("home")],
         ["sheets, menus and dialogs", () => addPopups()],
     ]

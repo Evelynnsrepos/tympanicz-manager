@@ -45,7 +45,7 @@ qt_add_executable(tympanicz
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
-    src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
+    src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
     src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp
     src/core/Device.h src/making/JobDocs.h src/making/JobDocs.cpp src/making/BookTags.h src/making/BookTags.cpp
@@ -95,7 +95,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml
+        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml

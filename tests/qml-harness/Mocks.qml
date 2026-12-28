@@ -83,8 +83,8 @@ QtObject {
         signal crossStart(string started, string other, bool otherPaused, real otherPosition)
         function playAll() {} function swapFocus() {} function toggleAll() {} function unloadAll() {} function holding() { return null } }
     property QtObject m_Downloads: QtObject { property real activeProgress: 0; property bool autoDeleteFinished: false; property real bytesUsed: 4.2e9
-        property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "", size: 3.1e8, duration: 41000, cover: "", chapterCount: 48, nextChapter: 3 },
-            { itemId: "tts_file_2", episodeId: "", title: "Short Tales", author: "E. Hale", size: 3.1e7, duration: 4100, cover: "", chapterCount: 9, nextChapter: 9 },
+        property var downloads: [{ itemId: "tts_file_1", episodeId: "", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "", size: 3.1e8, duration: 41000, cover: "", chapterCount: 48, nextChapter: 7, skipped: [3, 4], wanted: [7, 8], tracks: [1] },
+            { itemId: "tts_file_2", episodeId: "", title: "Short Tales", author: "E. Hale", size: 3.1e7, duration: 4100, cover: "", chapterCount: 9, nextChapter: 9, tracks: [1] },
             { itemId: "b2", episodeId: "", title: "A Field Guide to Fog", author: "Tobin Rask", size: 3.1e7, duration: 41000, cover: "", parts: [[3600, 14400], [36000, 39600]], ebook: "epub", tracks: [1] }]
         property string error: ""; property int storageLimitMb: 0; property int keepAheadMinutes: 180; property bool waiting: true; property int count: 2
         property var queue: [1, 2, 3, 4, 5, 6].map(i => ({ itemId: "nd:q" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone) " + i, active: i === 1, part: false }))
@@ -131,7 +131,9 @@ QtObject {
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
         property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
-        property string current: ""; signal said(string text)
+        property string current: ""; property int making: -1; property var queue: ({}); signal said(string text); signal chaptersReady(string itemId)
+        function chapters() { return Array.from({ length: 48 }, (_, i) => ({ title: i % 3 ? "The Keeper's Seventh Daughter Climbs the Unreasonably Tall Lighthouse Once More" : "Fog", state: ["made", "made", "made", "", "", "made", "made", "making", "waiting"][i] || "", seconds: 1100 + i * 37 })) }
+        function makeChapter() {} function makeFrom() {} function dontMake() {} function pause() {} function goOn() {}
         function makeMore() {} function setCover() { return true } function pasteCover() { return true } }
     property QtObject m_MakeForOthers: QtObject { property bool enabled: true }
     property QtObject m_MakeElsewhere: QtObject { property bool available: true; property bool serverStepsIn: true; property string target: "pc1"

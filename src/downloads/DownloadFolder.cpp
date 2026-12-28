@@ -130,8 +130,8 @@ QVariantMap DownloadManager::localInfo(const QString &itemId, const QString &epi
     const QDir dir = itemDir(k);
     QVariantMap info = readMeta(k);
     const QVariantList saved = info.value("tracks").toList();
-    if (saved.isEmpty() && info.contains("ebook"))
-        return {};   // only something to read
+    if (saved.isEmpty() && (info.contains("ebook") || info.contains("chapterCount")))
+        return {};   // only something to read, or no chapter is made yet
     const bool here = info.value("server").toString() == m_abs->serverUrl();
     QVariantList tracks;
     for (int i = 0; i < saved.size(); ++i) {
@@ -177,6 +177,8 @@ QVariantList DownloadManager::offlineItems() const
     QVariantList out;
     for (const QVariant &v : m_done) {
         const QVariantMap m = v.toMap();
+        if (m.contains("chapterCount") && m.value("tracks").toList().isEmpty())
+            continue;   // no chapter is made yet
         const QVariantMap metadata{{"title", m.value("title")}, {"authorName", m.value("author")}};
         out.append(QVariantMap{{"id", m.value("itemId")}, {"mediaType", m.value("mediaType")},
                                {"addedAt", m.value("addedAt")},

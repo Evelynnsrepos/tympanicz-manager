@@ -146,12 +146,12 @@ private slots:
         t.add("Kapitel 1", {QString(200, 'c'), "", QString(99, 'c')});
         QVERIFY(book.create({{"itemId", "tts_1"}, {"title", "Buch"}}, t));
         QCOMPARE(book.text().chapters, t.chapters);
-        QVERIFY(book.addChapter("a.m4a", 10));
+        QVERIFY(book.addChapter(0, "a.m4a", 10));
         QVERIFY(MadeBook::partial(book.meta()));
         QCOMPARE(MadeBook::wholeDuration(book.meta()), 40.0);   // a quarter of the text took 10 s
-        QVERIFY(book.addChapter({}, 0));                        // nothing to say in it
-        QVERIFY(book.addChapter("c.m4a", 30));
-        QVERIFY(!book.addChapter("d.m4a", 30));
+        QVERIFY(book.addChapter(1, {}, 0));                        // nothing to say in it
+        QVERIFY(book.addChapter(2, "c.m4a", 30));
+        QVERIFY(!book.addChapter(2, "d.m4a", 30));
         const QVariantMap m = book.meta();
         QVERIFY(!MadeBook::partial(m));
         QCOMPARE(m.value("tracks").toList().size(), 2);
@@ -161,6 +161,41 @@ private slots:
         QVERIFY(!MadeBook(tmp.filePath("gone")).patch({{"title", "x"}}));
         QVERIFY(!book.saveCover(QByteArray("no image")));
         QCOMPARE(MadeBook::fileName(2, "Who: \"me\"/you?"), QString("003 Who me you.m4a"));
+    }
+    void chaptersInAnyOrder()
+    {
+        QTemporaryDir tmp;
+        const MadeBook book(tmp.filePath("tts_2"));
+        MadeBook::Text t;
+        for (int i = 0; i < 6; ++i)
+            t.add(QString("Chapter %1").arg(i + 1), {QString(100, 'x')});
+        QVERIFY(book.create({{"itemId", "tts_2"}, {"title", "Book"}}, t));
+        QVERIFY(book.patch({{"wanted", QVariantList{1, 3, 5}}}));
+        QVERIFY(book.addChapter(0, "1.m4a", 10));
+        QVERIFY(book.addChapter(3, "4.m4a", 40));
+        QVariantMap m = book.meta();
+        QCOMPARE(MadeBook::missing(m), QList<int>({1, 2, 4, 5}));
+        QCOMPARE(MadeBook::numbers(m.value("wanted")), QList<int>({1, 5}));
+        QCOMPARE(MadeBook::wholeDuration(m), 100.0);   // two of the four that will be heard
+        double left = 0;
+        QCOMPARE(MadeBook::nextAfter(m, 4, &left), 1);
+        QCOMPARE(left, 6.0);
+        QCOMPARE(MadeBook::nextAfter(m, 15, &left), 4);   // the gap is behind the listener
+        QCOMPARE(left, 35.0);
+
+        QCOMPARE(MadeBook::startOf(m, 1), 10.0);
+        QVERIFY(book.addChapter(1, "2.m4a", 20));   // into the gap
+        QVERIFY(!book.addChapter(1, "2.m4a", 20));
+        m = book.meta();
+        const QVariantList tracks = m.value("tracks").toList(), chapters = m.value("chapters").toList();
+        QCOMPARE(tracks.size(), 3);
+        QCOMPARE(tracks[1].toMap().value("file").toString(), QString("2.m4a"));
+        QCOMPARE(tracks[2].toMap().value("startOffset").toDouble(), 30.0);
+        QCOMPARE(chapters[2].toMap().value("end").toDouble(), 70.0);
+        QCOMPARE(m.value("duration").toDouble(), 70.0);
+        QVERIFY(book.addChapter(5, "6.m4a", 5));
+        QVERIFY(!MadeBook::partial(book.meta()));   // played to the end it is finished, with 3 and 5 skipped
+        QCOMPARE(MadeBook::missing(book.meta()), QList<int>({2, 4}));
     }
     void unzip()
     {

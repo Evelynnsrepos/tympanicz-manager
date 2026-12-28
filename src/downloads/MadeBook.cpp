@@ -107,28 +107,45 @@ bool MadeBook::create(const QVariantMap &meta, const Text &text) const
         && writeJson(m_dir + "/meta.json", QJsonObject::fromVariantMap(m));
 }
 
-bool MadeBook::addChapter(const QString &file, double seconds) const
+bool MadeBook::addChapter(int chapter, const QString &file, double seconds) const
 {
     const QVariantMap m = meta();
     const Text t = text();
-    const int i = m.value("nextChapter").toInt();
-    if (m.isEmpty() || i >= t.chapters.size())
+    if (m.isEmpty() || chapter >= t.chapters.size() || !missing(m).contains(chapter))
         return false;
-    QVariantList tracks = m.value("tracks").toList(), chapters = m.value("chapters").toList();
-    const double start = m.value("duration").toDouble();
+    const int next = qMax(m.value("nextChapter").toInt(), chapter + 1);
+    QVariantList tracks = m.value("tracks").toList(), chapters = m.value("chapters").toList(), skipped, wanted;
+    for (int c : missing(m))
+        if (c < next && c != chapter)
+            skipped.append(c);
+    for (int c : numbers(m.value("wanted")))
+        if (c != chapter)
+            wanted.append(c);
     if (!file.isEmpty()) {
-        tracks.append(QVariantMap{{"file", file}, {"startOffset", start}, {"duration", seconds}});
-        chapters.append(QVariantMap{{"id", i}, {"start", start}, {"end", start + seconds}, {"title", t.titles[i]}});
+        const double start = startOf(m, chapter);
+        int at = 0;
+        for (int i = 0; i < chapters.size(); ++i) {   // there is one track for each of these
+            QVariantMap c = chapters[i].toMap(), track = tracks[i].toMap();
+            if (c.value("id").toInt() < chapter) {
+                at = i + 1;
+                continue;
+            }
+            c.insert("start", c.value("start").toDouble() + seconds);
+            c.insert("end", c.value("end").toDouble() + seconds);
+            track.insert("startOffset", track.value("startOffset").toDouble() + seconds);
+            chapters[i] = c;
+            tracks[i] = track;
+        }
+        tracks.insert(at, QVariantMap{{"file", file}, {"startOffset", start}, {"duration", seconds}});
+        chapters.insert(at, QVariantMap{{"id", chapter}, {"start", start}, {"end", start + seconds}, {"title", t.titles[chapter]}});
     }
-    double made = 0, all = 0;
-    for (int c = 0; c < t.chapters.size(); ++c) {
-        const int n = length(t.chapters[c]);
-        all += n;
-        if (c <= i)
-            made += n;
-    }
-    return patch({{"tracks", tracks}, {"chapters", chapters}, {"duration", start + seconds}, {"nextChapter", i + 1},
-                  {"share", made / all}, {"nextChars", length(t.chapters.value(i + 1))}});
+    double made = 0, after = 0;
+    for (int c = 0; c < t.chapters.size(); ++c)
+        if (!skipped.contains(c))
+            (c < next ? made : after) += length(t.chapters[c]);
+    return patch({{"tracks", tracks}, {"chapters", chapters}, {"duration", m.value("duration").toDouble() + seconds},
+                  {"nextChapter", next}, {"skipped", skipped}, {"wanted", wanted}, {"share", made / (made + after)},
+                  {"nextChars", length(t.chapters.value(next))}});
 }
 
 bool MadeBook::saveCover(const QByteArray &image) const { return saveCover(QImage::fromData(image)); }
@@ -160,6 +177,42 @@ int MadeBook::firstPart(const Text &text, const QString &bookTitle)
             return i + 1;
     }
     return qMin(2, int(text.chapters.size()));   // only short sections: a small text
+}
+
+QList<int> MadeBook::numbers(const QVariant &list)
+{
+    QList<int> out;
+    for (const QVariant &v : list.toList())
+        out.append(v.toInt());
+    return out;
+}
+
+QList<int> MadeBook::missing(const QVariantMap &meta)
+{
+    QList<int> out = numbers(meta.value("skipped"));
+    for (int c = meta.value("nextChapter").toInt(); c < meta.value("chapterCount").toInt(); ++c)
+        out.append(c);
+    return out;
+}
+
+double MadeBook::startOf(const QVariantMap &meta, int chapter)
+{
+    double end = 0;
+    for (const QVariant &v : meta.value("chapters").toList())
+        if (v.toMap().value("id").toInt() < chapter)
+            end = v.toMap().value("end").toDouble();
+    return end;
+}
+
+int MadeBook::nextAfter(const QVariantMap &meta, double place, double *left)
+{
+    const int at = chapterAt(meta, place);
+    for (int c : missing(meta))
+        if (c > at) {
+            *left = startOf(meta, c) - place;
+            return c;
+        }
+    return -1;
 }
 
 double MadeBook::wholeDuration(const QVariantMap &meta)

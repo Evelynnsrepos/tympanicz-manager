@@ -10,7 +10,7 @@ PageScaffold {
     id: page
     signal openItem(string itemId)
     readonly property var queue: Downloads.queue
-    readonly property var items: Downloads.downloads.filter(d => d.pinned !== false)   // without the songs of kept lists
+    readonly property var items: Downloads.downloads.filter(d => d.pinned !== false && !(d.chapterCount && !(d.tracks || []).length))   // without the songs of kept lists, and books without a chapter yet
     title: qsTr("Downloads")
     subtitle: qsTr("%1 used").arg((Downloads.bytesUsed / 1048576).toFixed(0) + " MB")
               + (Downloads.storageLimitMb > 0 ? " / " + Downloads.storageLimitMb + " MB" : "")
@@ -75,7 +75,7 @@ PageScaffold {
                     visible: AudiobookMaker.busy
                     Text { text: AudiobookMaker.status; color: Theme.text; Layout.fillWidth: true; Layout.preferredWidth: 2; elide: Text.ElideRight }
                     TProgress { Layout.fillWidth: true; Layout.preferredWidth: 1; value: AudiobookMaker.progress }
-                    TButton { text: qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
+                    TButton { text: AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
                 }
                 Item { visible: page.items.length > 0; Layout.preferredHeight: 1 }
             }

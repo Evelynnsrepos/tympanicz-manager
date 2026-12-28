@@ -34,6 +34,8 @@ overwrites what another one said.
 - While a book is being made, both sync every 15 seconds instead of every minute.
 - A PC only works while its last sync is less than 150 seconds old. After waking from sleep it first hears whether
   the book is still its own. The phone gives a PC up after 210 seconds of silence, so they never make it both.
+- The server goes on after the last chapter the PC made, so a book in a job has no gaps: chapters skipped on the PC
+  before are made first, and picking a later one there also makes those before it.
 - The asking device deletes the job when the book is whole or stopped; the PC then deletes its `jobstate`.
 - A job is input from outside: only an item id on the Audiobookshelf the PC is signed in to, never a path, a
   program or a setting. The voice and the device are the PC's own.

@@ -30,6 +30,7 @@
 #include "sync/ProgressSync.h"
 
 #include <QGuiApplication>
+#include <QSet>
 #include <QSettings>
 #include <QTimer>
 
@@ -201,6 +202,7 @@ void AppContext::wireMadeBooks()
         const QString there = m_downloads->serverId(id);
         return m_sync->resumeTime(there.isEmpty() ? id : there, {});
     });
+    connect(m_maker, &AudiobookMaker::inserted, this, &AppContext::movePlaces);
     connect(m_maker, &AudiobookMaker::bookChanged, this, [this](const QString &id, bool replaced) {
         m_shelf->sync(id);
         if (m_downloads->localId(m_speech->itemId()) != id)
@@ -217,6 +219,49 @@ void AppContext::wireMadeBooks()
         m_sync->rename(id, serverId);
         m_library->reload();
     });
+}
+
+// A chapter was made into a gap: the listener's place, trims and bookmarks behind it move along.
+void AppContext::movePlaces(const QString &id, double at, double seconds)
+{
+    const QString there = m_downloads->serverId(id), itemId = there.isEmpty() ? id : there;
+    const QVariantMap place = m_sync->place(itemId, {});
+    const double time = place.value("currentTime").toDouble();
+    if (time > at && !place.value("isFinished").toBool())
+        recordProgress(m_downloads->localInfo(id), time + seconds, 0, false);
+
+    const bool playing = m_speech->loaded() && m_downloads->localId(m_speech->itemId()) == id;
+    const QString key = "trims/" + itemId + '/';
+    QVariantList trims = playing ? m_speech->trims() : QSettings().value(key).toList();
+    for (QVariant &v : trims) {
+        QVariantMap t = v.toMap();
+        for (const char *k : {"start", "end"})
+            if (t.value(k).toDouble() > at || (k[0] == 's' && t.value(k).toDouble() == at))
+                t.insert(k, t.value(k).toDouble() + seconds);
+        v = t;
+    }
+    if (playing)
+        m_speech->setTrims(trims);
+    else if (!trims.isEmpty())
+        QSettings().setValue(key, trims);
+
+    if (there.isEmpty())
+        return;
+    const QVariantList bookmarks = m_abs->bookmarksFor(there);
+    QSet<int> taken;   // the server keeps one per second, and these requests can overtake each other
+    for (const QVariant &v : bookmarks)
+        taken.insert(v.toMap().value("time").toInt());
+    for (const QVariant &v : bookmarks) {
+        const int old = v.toMap().value("time").toInt();
+        if (old < at)
+            continue;
+        int now = old + qRound(seconds);
+        while (taken.contains(now))
+            ++now;
+        taken.insert(now);
+        m_abs->addBookmark(there, now, v.toMap().value("title").toString());
+        m_abs->removeBookmark(there, old);
+    }
 }
 
 // Audiobooks that another device makes (docs/REMOTE-MAKING.md): asking for them, and playing them while they grow.

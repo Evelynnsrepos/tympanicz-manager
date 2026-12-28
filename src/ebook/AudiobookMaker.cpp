@@ -1,5 +1,5 @@
-// AudiobookMaker implementation: getting a book's text (EPUB, text file, PDF through Read4U), which chapter is
-// made when, and covers.
+// AudiobookMaker implementation: getting a book's text (EPUB, text file, PDF through Read4U), having chapters
+// spoken, and covers.
 #include "AudiobookMaker.h"
 
 #include "EbookReader.h"
@@ -59,8 +59,8 @@ void AudiobookMaker::setStatus(const QString &s)
     emit stateChanged();
 }
 
-// A new book is built in a work folder and moved into place once it is worth playing, so a failed run never
-// costs the previous one.
+// A book that is made again is built in a work folder and moved into place once it is worth playing, so a failed
+// run never costs the previous one.
 QString AudiobookMaker::folderOf(const QString &id) const
 {
     return m_downloads->rootPath() + '/' + (id == m_id && m_swapAt > 0 ? QString(".making") : id);
@@ -79,11 +79,12 @@ bool AudiobookMaker::engineReady(const QString &engine)
     return true;
 }
 
-void AudiobookMaker::make()
+void AudiobookMaker::make(bool choose)
 {
     if (m_busy || !m_reader->isOpen() || !engineReady(m_engine))
         return;
     prepare(m_reader->itemId(), m_reader->title());
+    m_choose = choose;
     m_text.lang = m_reader->language();
     for (int i = 0; i < m_reader->chapters().size(); ++i)
         m_text.add(m_reader->chapters().value(i), ReadAloud::sentencesFromHtml(m_reader->chapterHtml(i)));
@@ -100,11 +101,12 @@ void AudiobookMaker::makeForOther(const QString &itemId, const QString &title, c
     m_with = "read4u";
 }
 
-void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, const QString &format)
+void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, const QString &format, bool choose)
 {
     if (m_busy)
         return;
     prepare(itemId, title);
+    m_choose = choose;
     setStatus(tr("Getting \"%1\"…").arg(title));
     fetchDetails(itemId);
     m_reader->fetch(itemId, format.isEmpty() ? QString("epub") : format.toLower(), [this, run = m_run](const QString &file) {
@@ -117,7 +119,7 @@ void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, c
     });
 }
 
-void AudiobookMaker::makeFromFile(const QUrl &url)
+void AudiobookMaker::makeFromFile(const QUrl &url, bool choose)
 {
     if (m_busy)
         return;
@@ -134,6 +136,7 @@ void AudiobookMaker::makeFromFile(const QUrl &url)
         return;
     // By content: the same book made again (another voice) replaces the old one and keeps your place.
     prepare("file_" + QString::fromLatin1(hash.result().toHex().left(16)), QFileInfo(path).completeBaseName());
+    m_choose = choose;
     if (pdf) {
         extract(path);
         return;
@@ -155,7 +158,9 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
     m_author.clear();
     m_cover.clear();
     m_text = {};
-    m_chapter = m_from = m_until = 0;
+    m_chapter = -1;
+    m_made = m_swapAt = 0;
+    m_choose = false;
 }
 
 void AudiobookMaker::extract(const QString &pdf)
@@ -238,121 +243,56 @@ void AudiobookMaker::start()
         return;
     }
     m_text.engine = m_with;
-    const QString home = m_downloads->rootPath() + '/' + m_id;
-    const MadeBook before(home);
+    const MadeBook before(m_downloads->rootPath() + '/' + m_id);
     const QVariantMap old = before.meta();
-    m_swapAt = 1;
-    m_until = MadeBook::firstPart(m_text, m_title);
-    if (!old.isEmpty()) {
-        // Made again: the old one stays until the new one reaches the listener's place.
-        if (m_placeOf)
-            m_until = qMin(qMax(m_until, MadeBook::chapterAt(old, m_placeOf(m_id)) + 1), int(m_text.chapters.size()));
-        m_swapAt = m_until;
+    const bool again = !old.value("tracks").toList().isEmpty();
+    if (m_choose && again && old.contains("chapterCount")) {   // it is there already: go on with that one
+        m_busy = false;
+        setStatus({});
+        emit chaptersReady(m_id);
+        nextJob();
+        return;
     }
-    const MadeBook book(folderOf(m_id));
+    const int first = MadeBook::firstPart(m_text, m_title);
     QVariantMap meta{{"itemId", m_id}, {"title", m_title}, {"author", m_author}};
-    QVariantMap shelf = old.value("shelf").toMap();
-    if (shelf.contains("title")) {   // same folder on the server, every file again
-        shelf.remove("files");
-        shelf.remove("chapters");
-        meta.insert("shelf", shelf);
+    if (again) {
+        // Made again: the old one stays until the new one reaches the listener's place.
+        m_swapAt = first;
+        if (m_placeOf)
+            m_swapAt = qMin(qMax(first, MadeBook::chapterAt(old, m_placeOf(m_id)) + 1), int(m_text.chapters.size()));
+        QVariantMap shelf = old.value("shelf").toMap();
+        if (shelf.contains("title")) {   // same folder on the server, every file again
+            shelf.remove("files");
+            shelf.remove("chapters");
+            meta.insert("shelf", shelf);
+        }
+    } else if (QFile cover(before.coverPath()); cover.open(QIODevice::ReadOnly)) {
+        m_cover = cover.readAll();   // one you pasted stays
     }
+    if (m_choose)
+        meta.insert("firstPart", 1);   // whichever chapter you pick is enough to begin with
+    const MadeBook book(folderOf(m_id));
     if (!book.create(meta, m_text)) {
         fail(tr("Could not save %1").arg(folderOf(m_id)));
         return;
     }
-    if (!QFile::copy(before.coverPath(), book.coverPath()) && !m_cover.isEmpty())   // a cover you pasted stays
+    if (!(again && QFile::copy(before.coverPath(), book.coverPath())) && !m_cover.isEmpty())
         book.saveCover(m_cover);
     m_heldOff.remove(m_id);
-    speakChapter();
-}
-
-void AudiobookMaker::makeMore(const QString &itemId, int count)
-{
-    const QString id = m_downloads->localId(itemId);
-    const QVariantMap meta = MadeBook(folderOf(id)).meta();
-    const int all = meta.value("chapterCount").toInt();
-    want(id, count > 0 ? qMin(all, qMax(meta.value("nextChapter").toInt(), m_wanted.value(id)) + count) : all, false);
-}
-
-void AudiobookMaker::needNow(const QString &itemId)
-{
-    const QString id = m_downloads->localId(itemId);
-    want(id, MadeBook(folderOf(id)).meta().value("nextChapter").toInt() + 1, true);
-    if (m_busy)
-        emit said(tr("The next chapter is still being made. It plays as soon as it is ready."));
-}
-
-void AudiobookMaker::listening(const QString &itemId, double position, double rate)
-{
-    const QString id = m_downloads->localId(itemId);
-    if (!id.startsWith("tts_") || m_heldOff.contains(id))
-        return;
-    const QVariantMap meta = MadeBook(folderOf(id)).meta();
-    if (!MadeBook::partial(meta))
-        return;
-    // Close = the last ten minutes (or the second half of a short chapter), earlier if this voice needs longer.
-    const QVariantMap last = meta.value("chapters").toList().value(meta.value("chapters").toList().size() - 1).toMap();
-    const double half = (last.value("end").toDouble() - last.value("start").toDouble()) / 2;
-    const double pace = QSettings().value("audiobookMaker/pace").toDouble();   // seconds of work per character
-    const double lead = qMax(qMin(600.0, half), 1.5 * pace * meta.value("nextChars").toDouble());
-    if (meta.value("duration").toDouble() - position <= lead * rate)
-        want(id, meta.value("nextChapter").toInt() + 1, true);
-}
-
-void AudiobookMaker::ahead(const QString &itemId, double place, double seconds)
-{
-    const QVariantMap meta = MadeBook(folderOf(itemId)).meta();
-    if (MadeBook::partial(meta) && meta.value("duration").toDouble() - place < seconds)
-        want(itemId, meta.value("nextChapter").toInt() + 1, false);
-}
-
-void AudiobookMaker::stop(const QString &itemId)
-{
-    m_wanted.remove(itemId);
-    m_heldOff.insert(itemId);
-    if (!m_busy || itemId != m_id)
-        return;
-    stopWork();
-    setStatus({});
-    nextJob();
-}
-
-void AudiobookMaker::want(const QString &id, int until, bool listener)
-{
-    m_heldOff.remove(id);
-    m_wanted[id] = qMax(m_wanted.value(id), until);
-    if (listener)
-        m_listener = id;
-    if (m_busy && id == m_id && m_swapAt == 0) {
-        m_until = qMax(m_until, until);
-        emit stateChanged();
-    }
-    nextJob();
-}
-
-void AudiobookMaker::nextJob()
-{
-    while (!m_busy && !m_wanted.isEmpty()) {
-        const QString id = m_wanted.contains(m_listener) ? m_listener : m_wanted.firstKey();
-        m_swapAt = 0;
-        const MadeBook book(m_downloads->rootPath() + '/' + id);
-        const QVariantMap meta = book.meta();
-        const int made = meta.value("nextChapter").toInt(), until = qMin(m_wanted.value(id), meta.value("chapterCount").toInt());
-        if (made >= until) {   // done, or the book was removed
-            m_wanted.remove(id);
-            continue;
-        }
-        if (id != m_id || until != m_until || made != m_chapter)
-            m_from = made;
-        m_id = id;
-        m_title = meta.value("title").toString();
-        m_author = meta.value("author").toString();
-        m_text = book.text();
-        m_chapter = made;
-        m_until = until;
-        m_busy = true;
+    if (again) {
+        m_chapter = 0;
         speakChapter();
+        return;
+    }
+    const QString id = m_id;
+    m_busy = false;
+    setStatus({});
+    changed(id, true);
+    if (m_choose) {
+        emit chaptersReady(id);
+        nextJob();
+    } else {
+        makeUpTo(id, first);
     }
 }
 
@@ -389,7 +329,9 @@ void AudiobookMaker::chapterSpoken(double seconds)
     if (!m_busy)
         return;
     const QString id = m_id;
-    if (!MadeBook(folderOf(id)).addChapter(seconds > 0 ? m_file : QString(), seconds)) {
+    const MadeBook book(folderOf(id));
+    const QVariantMap before = book.meta();
+    if (!book.addChapter(m_chapter, seconds > 0 ? m_file : QString(), seconds)) {
         fail(tr("Could not save %1").arg(folderOf(id)));
         return;
     }
@@ -397,35 +339,56 @@ void AudiobookMaker::chapterSpoken(double seconds)
     for (const QString &s : m_text.chapters[m_chapter])
         chars += s.size();
     QSettings().setValue("audiobookMaker/pace", m_clock.elapsed() / 1000.0 / chars);
-    ++m_chapter;
+    if (m_swapAt > 0) {
+        finishRemake();
+        return;
+    }
 
-    bool replaced = false;
-    const bool playable = MadeBook(folderOf(id)).meta().value("duration").toDouble() > 0;
-    if (m_swapAt > 0 && m_chapter >= m_swapAt && playable) {
-        const QString work = folderOf(id), home = m_downloads->rootPath() + '/' + id;
-        replaced = QFile::exists(home + "/meta.json");
-        QDir(home).removeRecursively();
-        if (!QDir().rename(work, home)) {
-            fail(tr("Could not save %1").arg(home));
-            return;
-        }
-        m_swapAt = 0;
-    }
-    if (m_swapAt == 0) {
-        m_wanted[id] = qMax(m_wanted.value(id), m_until);
-        m_busy = false;
-        changed(id, true, replaced);
+    m_wanted[id].removeAll(m_chapter);
+    ++m_made;
+    m_busy = false;
+    if (seconds > 0 && m_chapter < before.value("nextChapter").toInt())
+        emit inserted(id, MadeBook::startOf(before, m_chapter), seconds);
+    changed(id, true);
+    const QVariantMap meta = book.meta();
+    const QList<int> missing = MadeBook::missing(meta);
+    const bool silent = meta.value("duration").toDouble() <= 0;
+    if (silent && !missing.isEmpty() && m_chapter < meta.value("firstPart").toInt())
+        want(id, {missing.first()}, false);   // nothing to hear yet
+    else
         nextJob();
-        if (!m_busy)
-            setStatus(MadeBook::partial(MadeBook(folderOf(id)).meta())
-                ? tr("\"%1\" is ready to play. The next chapter is made when you get close to it.").arg(m_title)
-                : tr("Done: all of \"%1\" is made.").arg(m_title));
-    } else if (m_chapter < m_text.chapters.size()) {
-        m_until = qMax(m_until, m_chapter + 1);   // nothing to hear yet
-        speakChapter();
-    } else {
-        fail(tr("The voice said nothing"));
+    if (!m_busy)
+        setStatus(silent ? tr("The voice said nothing")
+            : missing.isEmpty() ? tr("Done: all of \"%1\" is made.").arg(m_title)
+            : MadeBook::partial(meta) ? tr("\"%1\" is ready to play. The next chapter is made when you get close to it.").arg(m_title)
+            : tr("\"%1\" is ready to play.").arg(m_title));
+}
+
+// One more chapter of the new version. The old one stays until the new one is worth playing.
+void AudiobookMaker::finishRemake()
+{
+    const QString id = m_id, work = folderOf(id), home = m_downloads->rootPath() + '/' + id;
+    ++m_chapter;
+    if (m_chapter < m_swapAt || MadeBook(work).meta().value("duration").toDouble() <= 0) {
+        if (m_chapter < m_text.chapters.size()) {
+            m_swapAt = qMax(m_swapAt, m_chapter + 1);
+            speakChapter();
+        } else {
+            fail(tr("The voice said nothing"));
+        }
+        return;
     }
+    QDir(home).removeRecursively();
+    if (!QDir().rename(work, home)) {
+        fail(tr("Could not save %1").arg(home));
+        return;
+    }
+    m_swapAt = 0;
+    m_busy = false;
+    changed(id, true, true);
+    nextJob();
+    if (!m_busy)
+        setStatus(tr("\"%1\" is ready to play.").arg(m_title));
 }
 
 bool AudiobookMaker::changed(const QString &id, bool ok, bool replaced)
@@ -455,10 +418,12 @@ void AudiobookMaker::cancel()
 {
     if (!m_busy)
         return;
+    const bool later = continuing();
     stopWork();
     m_heldOff.insert(m_id);
     m_wanted.clear();
-    setStatus(tr("Cancelled"));
+    setStatus(later ? tr("Stopped. What is finished stays, and you can go on at any time.") : tr("Cancelled"));
+    m_downloads->scan();
     emit failed(m_id, tr("Stopped there"));
 }
 
@@ -470,6 +435,8 @@ void AudiobookMaker::fail(const QString &why)
     stopWork();
     m_heldOff.insert(m_id);   // or it would fail again every few seconds while you listen
     setStatus(tr("Audiobook failed: %1").arg(why));
+    if (later)
+        m_downloads->scan();   // it can go on from here
     emit failed(m_id, why);
     if (later)
         emit said(tr("The next chapter of \"%1\" could not be made: %2").arg(m_title, why));
