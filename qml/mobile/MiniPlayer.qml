@@ -107,12 +107,11 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 64
                 height: Ui.touchMin
-                Level {   // display only: tapping it opens the Mixer
+                VolumeLevel {   // display only: tapping it opens the Mixer
                     anchors.fill: parent
                     enabled: false
                     segments: 6
-                    value: row.player.volume
-                    lightFrom: row.isMusic && Mixer.ducking ? row.player.volume * Mixer.duckLevel : -1
+                    player: row.player
                 }
                 TapHandler { onTapped: Nav.openMixer() }
             }

@@ -102,13 +102,18 @@ Rectangle {
                 width: parent.width
                 spacing: Theme.spacing
                 Heading { id: volLabel; level: 3; text: qsTr("Volume"); anchors.verticalCenter: parent.verticalCenter }
-                Level {
-                    width: parent.width - volLabel.width - mixer.width - parent.spacing * 2
-                    label: qsTr("Volume")
-                    from: 0; to: 1; stepSize: 0.05
-                    value: station.player.volume
-                    lightFrom: station.player === Mixer.music && Mixer.ducking ? station.player.volume * Mixer.duckLevel : -1
-                    onMoved: (v) => station.player.volume = v
+                VolumeLevel {
+                    width: parent.width - volLabel.width - volText.width - mixer.width - parent.spacing * 3
+                    player: station.player
+                }
+                Text {
+                    id: volText
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.fontSize * 3.2   // fixed, so the level doesn't move under the pointer
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(station.player.volumeLevel * 100) + " %"
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fontSize * 0.85
                 }
                 IconButton { id: mixer; anchors.verticalCenter: parent.verticalCenter; iconName: "sliders-vertical"; tip: qsTr("Mixer"); Accessible.name: tip; onClicked: Nav.openMixer() }
             }

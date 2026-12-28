@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QVariantList>
+#include <cmath>
 
 #include "AudioCleanup.h"
 #include "SleepTimer.h"
@@ -36,6 +37,8 @@ class PlayerEngine : public QObject
     Q_PROPERTY(double chapterEnd READ chapterEnd NOTIFY chapterChanged)
     Q_PROPERTY(double rate READ rate WRITE setRate NOTIFY rateChanged)
     Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY volumeChanged)
+    // The volume as a slider position (0..1), with most of the travel at the quiet end. Only `volume` is saved and synced.
+    Q_PROPERTY(double volumeLevel READ volumeLevel WRITE setVolumeLevel NOTIFY volumeChanged)
     Q_PROPERTY(int skipBackSeconds READ skipBackSeconds WRITE setSkipBackSeconds NOTIFY skipChanged)
     Q_PROPERTY(int skipForwardSeconds READ skipForwardSeconds WRITE setSkipForwardSeconds NOTIFY skipChanged)
     Q_PROPERTY(QObject *sleep READ sleep CONSTANT)
@@ -98,6 +101,8 @@ public:
     void setRate(double r);
     double volume() const { return m_volume; }
     void setVolume(double v);
+    double volumeLevel() const { return std::cbrt(m_volume); }
+    void setVolumeLevel(double level) { setVolume(level * level * level); }
     int skipBackSeconds() const { return m_skipBack; }
     void setSkipBackSeconds(int s);
     int skipForwardSeconds() const { return m_skipForward; }

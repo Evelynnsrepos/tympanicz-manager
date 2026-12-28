@@ -177,7 +177,7 @@ notification's "Mixer" action (section 6).
 ```
 
 - Each channel row: kind icon, channel name, title (tap = swap focus and close the sheet),
-  play/pause, and a full-width volume `Level` with 5 % steps. Rows for an empty channel say
+  play/pause, and a full-width volume `VolumeLevel` with 1 % steps, most of them quiet. Rows for an empty channel say
   "Nothing on Music. Browse music" with a link.
 - The music level draws the ducked volume as a lighter segment while speech plays, so it is
   clear why music got quieter.

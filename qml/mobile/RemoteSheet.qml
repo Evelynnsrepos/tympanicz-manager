@@ -128,8 +128,9 @@ TaskSheet {
                 Level {
                     width: parent.width - speaker.width - parent.spacing
                     label: qsTr("Volume on %1").arg(sheet.there.name || "")
-                    value: sheet.there.volume || 0
-                    onMoved: (v) => OtherDevices.send("volume", v)
+                    stepSize: 0.01
+                    value: Math.cbrt(sheet.there.volume || 0)   // same scale as PlayerEngine::volumeLevel
+                    onMoved: (v) => OtherDevices.send("volume", v * v * v)
                 }
             }
             Flow {

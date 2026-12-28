@@ -16,7 +16,6 @@ Column {
         property string name
         property string iconName
         property bool isMusic: false
-        readonly property real shown: isMusic && Mixer.ducking ? player.volume * Mixer.duckLevel : player.volume
         width: mixer.width
         spacing: Theme.spacing * 0.2
 
@@ -50,16 +49,13 @@ Column {
                 onClicked: row.player.toggle()
             }
         }
-        Level {
+        VolumeLevel {
             width: parent.width
             label: qsTr("%1 volume").arg(row.name)
-            from: 0; to: 1; stepSize: 0.05
-            value: row.player.volume
-            lightFrom: row.isMusic && Mixer.ducking ? row.shown : -1
-            onMoved: (v) => row.player.volume = v
+            player: row.player
         }
         Text {
-            text: Math.round(row.player.volume * 100) + " %"
+            text: Math.round(row.player.volumeLevel * 100) + " %"
                   + (row.isMusic && Mixer.ducking ? " · " + qsTr("lowered to %1 % while speech plays").arg(Math.round(Mixer.duckLevel * 100)) : "")
             color: Theme.textMuted
             font.pixelSize: Theme.fontSize * 0.85

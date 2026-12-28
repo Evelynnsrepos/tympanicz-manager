@@ -30,14 +30,10 @@ Rectangle {
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: Mixer.swapFocus() }
         }
-        Level {
+        VolumeLevel {
             Layout.preferredWidth: Math.min(140, strip.width / 6)
             segments: 10
-            label: qsTr("Volume")
-            from: 0; to: 1; stepSize: 0.05
-            value: strip.p.volume
-            lightFrom: strip.music && Mixer.ducking ? strip.p.volume * Mixer.duckLevel : -1
-            onMoved: (v) => strip.p.volume = v
+            player: strip.p
         }
         IconButton { iconName: "sliders-vertical"; tip: qsTr("Mixer"); onClicked: Nav.openMixer() }
         IconButton { iconName: strip.p.playing ? "pause" : "play"; tip: strip.p.playing ? qsTr("Pause") : qsTr("Play"); onClicked: strip.p.toggle() }

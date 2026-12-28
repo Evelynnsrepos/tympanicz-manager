@@ -54,8 +54,8 @@ QString MprisPlayer::playbackStatus() const
 
 double MprisPlayer::rate() const { return player()->rate(); }
 void MprisPlayer::setRate(double r) { player()->setRate(r); }
-double MprisPlayer::volume() const { return player()->volume(); }
-void MprisPlayer::setVolume(double v) { player()->setVolume(v); }
+double MprisPlayer::volume() const { return player()->volumeLevel(); }
+void MprisPlayer::setVolume(double v) { player()->setVolumeLevel(v); }
 qlonglong MprisPlayer::position() const { return qlonglong(player()->position() * 1e6); }
 bool MprisPlayer::loaded() const { return player()->loaded(); }
 

@@ -55,7 +55,7 @@ read-aloud.
 - **Hover** shows tooltips after 600 ms and taskbar peeks after 300 ms. Peeks close 200 ms after
   the pointer leaves both the entry and the peek.
 - **Mouse back / forward buttons** mean Back / nothing (no forward history).
-- **Scroll** on the volume or speed level changes it by one step.
+- **Scroll** on the volume or speed level changes it by one step (volume: 1 %).
 - **Drop files** from a file manager anywhere on the window to add them to the libraries (Add files
   sheet, L3). The + button in Library and in My music opens the same sheet.
 - **Drag** rows by their handle in Up next and playlists. Dropping a cover from a file manager on

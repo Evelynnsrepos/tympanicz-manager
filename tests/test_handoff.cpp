@@ -122,6 +122,21 @@ private slots:
         QCOMPARE(music.volume(), 0.4);
         QCOMPARE(mixer.duckLevel(), 0.7);
     }
+    void theSliderPositionLeavesTheSavedVolumeAsItWas()
+    {
+        PlayerEngine speech, music;
+        ChannelMixer mixer(&speech, &music);
+        QSettings().setValue("mixer/volume/music", 0.125);   // from a version whose slider was the volume itself
+        mixer.reload();
+        QCOMPARE(music.volume(), 0.125);
+        QCOMPARE(music.volumeLevel(), 0.5);
+        music.setVolumeLevel(0.2);
+        QCOMPARE(QSettings().value("mixer/volume/music").toDouble(), 0.008);
+        music.setVolumeLevel(1);
+        QCOMPARE(music.volume(), 1.0);
+        music.setVolumeLevel(-0.5);
+        QCOMPARE(music.volumeLevel(), 0.0);
+    }
 };
 
 QTEST_MAIN(HandoffTest)

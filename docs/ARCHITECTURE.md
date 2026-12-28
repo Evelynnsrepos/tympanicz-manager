@@ -106,7 +106,8 @@ One deck plays; the other is idle until a transition is needed.
   not; when the focused channel empties, focus moves to the other one. **Mode** (`mixer/mode`):
   "one" (starting or playing one channel pauses the other) or "both"; "Play both" switches to both
   for the session. Each channel has its own `PlaybackQueue` (`queue/…` and `musicQueue/…`), its
-  own volume (`mixer/volume/…`), and music ducks to `mixer/duckLevel` over 400 ms while Speech or
+  own volume (`mixer/volume/…`, the plain factor on the samples; sliders and MPRIS show `volumeLevel`,
+  its cube root, so the quiet end gets most of the travel and saved or synced volumes keep their loudness), and music ducks to `mixer/duckLevel` over 400 ms while Speech or
   read-aloud plays. A song that can't be played is skipped (`AppContext::skipUnplayable`), and the queue
   goes back to where it was when nothing in it plays. QML gets `SpeechQueue`, `MusicQueue` and `Mixer`; `App.playList/playNext/
   addToQueue` pick the queue by kind. `crossStart` and `App.itemReplaced` drive the toasts.

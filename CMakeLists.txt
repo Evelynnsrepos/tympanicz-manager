@@ -111,6 +111,7 @@ qt_add_qml_module(tympanicz
         qml/components/Disc.qml
         qml/components/GlowEffect.qml
         qml/components/SideChannel.qml
+        qml/components/VolumeLevel.qml
         qml/components/Ui.qml
         qml/components/Nav.qml
         qml/components/Toast.qml

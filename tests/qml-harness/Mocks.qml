@@ -24,7 +24,7 @@ QtObject {
         property string itemId: "b2"; property string title: "Supercalifragilisticexpialidociously_Unbreakable_Title_Without_Spaces_Volume_Two"; property string author: "Maximiliane Josephine von Hohenzollern-Sigmaringen und Weitere"
         property string cover: ""; property real duration: 14 * 1950; property real position: 1950 + 754
         property string chapterTitle: "Chapter Forty-Two: In Which Absolutely Everything Happens At Once"; property int chapterIndex: 1
-        property real chapterStart: 1950; property real chapterEnd: 3900; property real rate: 1.0; property real volume: 0.82
+        property real chapterStart: 1950; property real chapterEnd: 3900; property real rate: 1.0; property real volume: 0.82; property real volumeLevel: 0.94
         property var chapters: ["The Shoreline", "A Field Guide", "Low Visibility", "Horn at Night", "The Lighthouse Keeper",
             "Salt in the Air", "Parting", "The Grey Weeks", "Landfall", "Afterwards", "Fog Lifts", "Harbor", "Home", "Notes"]
             .map((t, i) => ({ title: t, start: i * 1950, end: (i + 1) * 1950 }))
@@ -37,7 +37,7 @@ QtObject {
         function previousChapter() {} function seekChapter(i) {} function unload() {}
     }
     property QtObject music: QtObject { property bool loaded: false; property bool playing: false; property int songCrossfade: 0; property bool gapless: true; property bool evenLoudness: true
-        property string title: ""; property real position: 0; property real duration: 1; property real volume: 1
+        property string title: ""; property real position: 0; property real duration: 1; property real volume: 1; property real volumeLevel: 1
         property var chapters: []; property var trims: []; property QtObject sleep: m.sleepObj; property real rate: 1
         function pause() {} function toggle() {} }
 
