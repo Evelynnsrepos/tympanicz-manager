@@ -15,6 +15,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 - UI layout and design plan (desktop Stage, mobile dock, motion): [docs/UI-PLAN.md](docs/UI-PLAN.md)
 - Signal, the loud second look (tokens, motion, files): [docs/ui/SIGNAL.md](docs/ui/SIGNAL.md)
 - Making, sharing and installing themes: [docs/THEMES.md](docs/THEMES.md)
+- Making audiobooks on another device (plan): [docs/REMOTE-MAKING.md](docs/REMOTE-MAKING.md)
 - Accounts and sync plan: [docs/ACCOUNTS.md](docs/ACCOUNTS.md); privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Hard rules
