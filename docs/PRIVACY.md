@@ -26,6 +26,8 @@ There is no tracking, no analytics, no ads and no crash reporting.
 | Covers shown on the lock screen and in the car (Android) | cache folder | so other parts of Android can show them |
 | Downloaded books, music and ebooks | app data folder | offline playback |
 
+The camera (Android) is only used while you scan a setup code. The pictures are not kept.
+
 Signing out removes that login's token from the keychain. Uninstalling the app (and, on desktop,
 deleting its settings and data folders) removes everything else.
 
@@ -46,6 +48,7 @@ deleting its settings and data folders) removes everything else.
 | The Invidious instance you entered | when you search or play YouTube songs, open a playlist with YouTube songs, or import playlists | search terms (for an import: artist and title of songs your music server doesn't have), video ids; your IP address |
 | Any image link you set as a theme background, or that a theme you installed uses | once, when set | a normal download request; your IP address |
 | GitHub (raw.githubusercontent.com, gist.githubusercontent.com) | when you install or update a theme from a link | a normal download request for that theme and its image; your IP address |
+| Your other device | when you set it up with a code, after you confirmed it on both | your server addresses and logins, settings, themes, mixed playlists and played songs, encrypted, directly inside your own network. While a code from this device is open, a small packet without any data about you goes to each address of your home network to find the other device |
 | Your own sync server | only if you link one | see "Tympanicz accounts" below |
 
 The yearly wrapped is worked out on your device. Its pictures only go where you save or share them.

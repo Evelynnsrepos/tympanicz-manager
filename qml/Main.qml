@@ -87,6 +87,7 @@ ApplicationWindow {
         target: Nav
         function onMixerRequested() { mixerSheet.open() }
         function onMenuRequested(item) { itemMenu.show(item) }
+        function onSetupRequested() { setupSheet.open() }
         function onWrappedRequested(year) { Wrapped.open(year); wrapped.open() }
     }
     FileDrop {
@@ -131,6 +132,7 @@ ApplicationWindow {
         function onChaptersReady(itemId) { chaptersSheet.show(itemId) }
     }
     WrappedView { id: wrapped }
+    SetupSheet { id: setupSheet }
     MadeChaptersSheet { id: chaptersSheet }
     Connections {
         target: OtherDevices

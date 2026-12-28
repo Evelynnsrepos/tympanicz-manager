@@ -45,6 +45,7 @@ class MediaRemote;
 class MediaTree;
 class OtherDevices;
 class Wrapped;
+class SetupTransfer;
 
 class AppContext : public QObject
 {
@@ -131,6 +132,9 @@ private:
     void wireRemote();
     void wireOtherDevices();
     void wireWrapped();
+    // AppSetup.cpp
+    void wireSetup();
+    void settingsArrived(const QStringList &keys);
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -174,6 +178,7 @@ private:
     MediaTree *m_tree;        // Android Auto
     OtherDevices *m_others;   // control the user's other devices, or be controlled
     Wrapped *m_wrapped;       // the yearly wrapped
+    SetupTransfer *m_transfer;   // set up one device from another
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for

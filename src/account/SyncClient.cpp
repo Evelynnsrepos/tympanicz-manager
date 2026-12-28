@@ -133,6 +133,30 @@ void SyncClient::signIn(const QString &server, const QString &username, const QS
     });
 }
 
+void SyncClient::newDeviceLogin(std::function<void(const QJsonObject &)> done)
+{
+    if (!linked())
+        return done({});
+    request("POST", "/session", {}, 15000, [done, login = QJsonObject{{"server", m_server}, {"username", m_username}}](int status, const QJsonObject &reply) {
+        QJsonObject l = login;
+        if (status == 200)
+            for (const QString key : {"token", "accountId"})
+                l.insert(key, reply.value(key));
+        done(l);
+    });
+}
+
+void SyncClient::useLogin(const QJsonObject &login)
+{
+    const QString server = login.value("server").toString();
+    if (!acceptableUrl(server))
+        return;
+    if (linked())
+        unlink();
+    m_known = {};
+    adopt(server, login, true);
+}
+
 void SyncClient::adopt(const QString &server, const QJsonObject &reply, bool firstSyncFromServer)
 {
     m_server = server;

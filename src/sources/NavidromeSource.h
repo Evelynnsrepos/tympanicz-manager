@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QTimer>
@@ -56,6 +57,8 @@ public:
 
     Q_INVOKABLE void signIn(const QString &url, const QString &user, const QString &password);
     Q_INVOKABLE void signOut();
+    QJsonObject login() const;                  // for another device: {server, username, salt, token}, or {}
+    void useLogin(const QJsonObject &login);    // from another device; kept also while the server can't be reached
     // sort: newest, alphabeticalByName, alphabeticalByArtist, frequent, recent, random
     Q_INVOKABLE void loadAlbums(const QString &sort = QStringLiteral("newest"));
     void reloadAlbums() { if (signedIn()) loadAlbums(m_albumSort); }   // new songs on the server
@@ -107,6 +110,7 @@ signals:
     void errorChanged();
 
 private:
+    void keepLogin(bool someoneElse);
     struct SongCall { QString method, key; QList<QPair<QString, QString>> params; };
     void collectSongs(QList<SongCall> calls, const QStringList &skip, const QString &artist, int count, QVariantList found,
                       std::function<void(const QVariantList &)> done);

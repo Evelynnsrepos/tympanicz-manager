@@ -37,6 +37,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` and its text (`.lrc`) per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice). `Handoff`: what each channel plays, its place and its queue in `queue/<channel>.json`, offered on the user's other devices | step 2 |
 | podcasts | `src/podcasts/` | `Podcasts`: subscriptions on the Audiobookshelf server, finding shows, new episodes, older ones from the feed (see "Podcasts"; unit-tested) | step 4 |
+| transfer | `src/transfer/` | Setting up one device from another with a QR code (see "Setting up a second device"; unit-tested). `SetupTransfer` (`Transfer` in QML): the steps. `SetupBundle`: what goes over. `DeviceLink`: the two devices finding each other. `SecretChannel` and `Curve25519`: the encrypted line. `QrCode`: drawing the code, `QrScanner`: reading it (Android, with ZXing-C++, fetched by CMake) | step 4 |
 | wrapped | `src/wrapped/` | The yearly wrapped (see "Yearly wrapped"). `PlayLog`: songs played on this device, per month. `YearStats`: the numbers of a year (pure, unit-tested). `Wrapped`: collects them and saves, copies and shares the cards as pictures | step 4 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `AudioCleanup` and `PcmOutput` (decoded audio on its way to the speakers: cleanup, joining songs), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
@@ -57,6 +58,7 @@ QML:
 | `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, Mixes, YouTube, Get music tabs), Downloads, Stats, Settings |
 | `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
+| `qml/setup/` | `SetupSheet`: setting up another device with a code; `CodeScanner`: the camera, only loaded where the app can scan |
 | `qml/wrapped/` | The yearly wrapped: `WrappedView` (stepping through the cards, saving and sharing), `WrappedCard` and its parts |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
@@ -214,6 +216,29 @@ answers as soon as there is a command or a change, so a tap arrives at once with
 - **Moving playback** uses `Handoff::takeOver`: the queue and the exact place, for books too.
 - **Memory only:** nothing of this is written to the server's database. A device that is gone leaves the list within
   half a minute. A server from before this answers 404, and the sheet asks for an update.
+
+## Setting up a second device
+
+One device shows a QR code, the other scans it, and the setup goes over in the direction chosen where the code is shown.
+So a computer without a camera can send its setup and also get one. It all happens between the two devices.
+
+1. **Code** (`DeviceLink::show`): version and direction, port, a random 128-bit key and this device's addresses at home. New for every
+   try, valid for 3 minutes and for one connection. It holds no login.
+2. **Finding each other:** the scanning device connects to the addresses in the code. Firewalls (NixOS, Fedora, Windows) often let nobody
+   in, so the showing device also sends a small UDP packet to every address of its /24 home networks every 3 seconds; the scanning
+   device answers, that answer passes the firewall, and the showing device connects to it instead. TCP port 45873 can be opened
+   for networks where neither works, such as Tailscale with a firewall.
+3. **Encryption** (`SecretChannel`): both prove that they know the key, then agree on new keys with X25519. A photo of the code
+   together with a recording of the traffic is therefore still not enough. HMAC-SHA256 does the rest, because Qt on Android has no TLS or ciphers.
+4. **Confirming:** both screens show the other's name and the same four digits. Nothing is sent before both buttons were pressed, so
+   someone who scans a photographed code first shows up with another name and number.
+5. **What goes over** (`SetupBundle`): settings, themes, mixed playlists and played songs from `LocalDocs`, a short list of other settings, and logins:
+   - *Audiobookshelf* replaces the refresh token at every use, so two devices with one login would sign each other out. The giving
+     device makes an API key for the new one (admins only; it is listed in Audiobookshelf under Settings > API Keys, and signing out there deletes it). Without
+     that the address and name are filled in and the password is typed once.
+   - *Sync server*: `POST /api/v1/session` gives the new device a session of its own.
+   - *Navidrome* and *Get music* have logins that work on any number of devices.
+   - `localhost` in an address becomes the giving device's address.
 
 ## Playing outside the window on Android
 

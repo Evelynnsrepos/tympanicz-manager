@@ -14,7 +14,7 @@ Tympanicz on a single device.
 **What it doesn't do**
 
 - It doesn't store books, music or podcasts. Those are on Audiobookshelf and Navidrome.
-- It doesn't store your logins for them. You sign in to those once on each device.
+- It doesn't store your logins for them. [A code](#3-sign-in-on-your-other-devices) brings those from device to device.
 - Progress in audiobooks syncs through Audiobookshelf, also without this server.
 
 Nothing goes to the Tympanicz project.
@@ -102,7 +102,7 @@ Start with the device whose settings you want to keep, because they are uploaded
 
 1. In Tympanicz, open **Settings > Account & data** and go down to **Sync server**. On a phone, Settings is under **More**.
    When you start the app for the first time, tick **I have my own Tympanicz sync server** instead. It shows the same fields.
-2. Fill in:
+2. Fill in (the button at the end of a field pastes what you copied):
    - **Server address**: the address with the port, such as `192.168.178.60:8787`
    - **Username**: 2 or more letters, digits, dots, dashes or underscores
    - **Password**: 10 or more characters. **Keep it in a password manager: it can't be changed or reset.**
@@ -112,6 +112,20 @@ Start with the device whose settings you want to keep, because they are uploaded
 It now says **Synced as** with your username. The invite code is used up.
 
 ## 3. Sign in on your other devices
+
+**The quick way: with a code.** It brings over this server and all your other ones (Audiobookshelf, Navidrome, Get music) with
+their logins, and your settings. You need an Android phone, in the same home network as the other device.
+
+1. On the computer, open **Settings > Account & data > Set up with a code**. If Tympanicz is new there, the button is on the
+   first page.
+2. Press **Send my setup to another device** if the computer is the one that is set up, or **Get the setup from another device**
+   if the phone is. A QR code appears.
+3. On the phone, press **Set up with a code** in the same place, then **Scan the code**.
+4. Both screens show the same number. Confirm on both.
+
+At the end it lists what works now. You stay signed in on both devices.
+
+**By hand:**
 
 1. Open **Settings > Account & data > Sync server** there.
 2. Fill in the same address, username and password. Leave the invite code empty.

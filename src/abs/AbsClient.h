@@ -47,6 +47,10 @@ public:
 
     Q_INVOKABLE void login(const QString &server, const QString &username, const QString &password);
     Q_INVOKABLE void logout();
+    // A login of its own for another device: {server, username, token}. Without a token when the server gives none
+    // (only administrators can make them); then the password has to be typed there. Empty when signed out.
+    void newDeviceLogin(const QString &device, std::function<void(const QJsonObject &)> done);
+    void useLogin(const QString &server, const QString &username, const QString &token);   // one of those
     void forgetAll();                              // delete every saved login from the keychain
     Q_INVOKABLE void restoreSession();             // reuse the saved token, if any
     Q_INVOKABLE void switchAccount(int index);     // index into accounts

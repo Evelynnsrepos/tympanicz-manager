@@ -65,6 +65,14 @@ private slots:
             }
         QVERIFY(sawTheme);
 
+        // A device can get a login for another one; signing one out leaves the other signed in.
+        const QString second = body(api.newSession(token)).value("token").toString();
+        QVERIFY(!second.isEmpty() && second != token);
+        QCOMPARE(api.newSession("bogus").statusCode(), Status::Unauthorized);
+        api.logout(second);
+        QCOMPARE(api.pull(second, 0).statusCode(), Status::Unauthorized);
+        QCOMPARE(api.pull(token, 0).statusCode(), Status::Ok);
+
         const QJsonObject exported = body(api.exportAll(token));
         QCOMPARE(exported.value("account").toObject().value("username").toString(), QString("eve"));
         QCOMPARE(exported.value("docs").toArray().size(), 2);

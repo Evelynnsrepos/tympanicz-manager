@@ -33,7 +33,7 @@ PageScaffold {
             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted
                    text: qsTr("Audiobooks, podcasts and music from your own servers. No accounts with us, no tracking.") }
             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted
-                   text: qsTr("Icons: Lucide (ISC). Fonts: League Gothic and Sofia Sans (OFL). Built with Qt (LGPL).") }
+                   text: qsTr("Icons: Lucide (ISC). Fonts: League Gothic and Sofia Sans (OFL). QR reader: ZXing-C++ (Apache 2.0). Built with Qt (LGPL).") }
         }
     }
 

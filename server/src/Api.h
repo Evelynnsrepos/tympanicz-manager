@@ -21,6 +21,7 @@ public:
     QHttpServerResponse info() const;
     QHttpServerResponse link(const QJsonObject &body);
     QHttpServerResponse login(const QJsonObject &body);
+    QHttpServerResponse newSession(const QString &token);   // for another device of the same account
     QHttpServerResponse logout(const QString &token);
     QHttpServerResponse pull(const QString &token, qint64 since);
     QHttpServerResponse push(const QString &token, const QJsonObject &body);
