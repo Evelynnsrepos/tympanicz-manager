@@ -1,16 +1,18 @@
 # Watches /pdfs and turns every PDF, EPUB, Word, HTML or text file into an audiobook with chapters, using
 # Read4U's `r4u` program. The beginning goes into the Audiobookshelf library first; the next chapters are
-# made when the listener gets close to them (or all at once with READ4U_WHOLE_BOOK=yes).
+# made when the listener gets close to them (or all at once with READ4U_WHOLE_BOOK=yes). Books that somebody
+# asks for in the app come from asked.py.
 import base64
 import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
 
+from asked import Asked
+from programs import Stopped, run
 from shelf import Shelf
 
 KINDS = {".pdf", ".epub", ".docx", ".html", ".htm", ".txt"}
@@ -25,14 +27,6 @@ FRONT = re.compile(
     r"table of contents|dedication|epigraph|praise|also by|about|foreword|preface|introduction|prologue|"
     r"acknowledge?ments?|author.?s note|note|translator.?s note|list of|umschlag|titelseite|titel|impressum|inhalt|"
     r"inhaltsverzeichnis|widmung|motto|danksagung|vorwort|vorbemerkung|geleitwort|einleitung|einführung|prolog)\b", re.I)
-
-
-def run(args, **kw):
-    r = subprocess.run(args, capture_output=True, **kw)
-    if r.returncode:
-        lines = r.stderr.decode(errors="replace").strip().splitlines()
-        raise RuntimeError(lines[-1] if lines else f"{args[0]} stopped ({r.returncode})")
-    return r.stdout
 
 
 def safe(name, fallback=""):
@@ -63,12 +57,16 @@ class Maker:
     def __init__(self, source, library, data, shelf, whole=False):
         self.source, self.library, self.data, self.shelf, self.whole = source, library, data, shelf, whole
         self.before, self.failed = set(), {}
+        self.asked = Asked(self)
         data.mkdir(parents=True, exist_ok=True)
 
     def save(self, key, book):
         part = self.data / f"{key}.part"
         part.write_text(json.dumps(book, ensure_ascii=False))
         part.replace(self.data / f"{key}.json")
+
+    def load(self, key):
+        return json.loads((self.data / f"{key}.json").read_text())
 
     def speak(self, book, n, folder):
         """Chapter n as an mp3. Written under a hidden name first, so a half-finished one never counts."""
@@ -79,32 +77,48 @@ class Maker:
         print(f"{book['title']}: chapter {n + 1} of {count}")
         part = folder / ".part.mp3"
         text = "\n".join(chapter["sentences"]) + "\n"
-        wav = run(["r4u", "synth", "--raw", "--wav", "--lang", book["lang"], "--title", chapter["title"]], input=text.encode())
+        wav = run(["r4u", "synth", "--raw", "--wav", "--lang", book["lang"], "--title", chapter["title"]], input=text.encode(),
+                  stopped=(lambda: self.asked.stopped(book)) if "asked" in book else None)
         tags = {"title": chapter["title"], "album": book["title"], "artist": book["author"], "track": f"{n + 1}/{count}"}
         meta = [x for k, v in tags.items() for x in ("-metadata", f"{k}={v}")]
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", *meta, "-b:a", "96k", str(part)], input=wav)
         part.replace(out)
 
-    def begin(self, file, key):
-        """A new file: its first part, then into the library in one step."""
+    def extract(self, file):
+        got = json.loads(run(["r4u", "extract", str(file), "--cover"]))
+        got["chapters"] = [c for c in got["chapters"] if any(s.strip() for s in c["sentences"])]
+        if not got["chapters"]:
+            raise RuntimeError("there is no text in it (a scan?)")
+        return got
+
+    def begin(self, file, key, known=None):
+        """A new file: its first part, then into the library in one step. `known`: what is known about a book
+        that was asked for (title, author, asked, all)."""
+        known = known or {}
         # Audiobookshelf skips folders that start with a dot. What is there from an interrupted try is kept.
         work = self.library / ".read4u" / key
         work.mkdir(parents=True, exist_ok=True)
-        got = json.loads(run(["r4u", "extract", str(file), "--cover"]))
-        chapters = [c for c in got["chapters"] if any(s.strip() for s in c["sentences"])]
-        if not chapters:
-            raise RuntimeError("there is no text in it (a scan?)")
-        title = safe(got["title"], safe(file.stem, "Book"))
+        got = self.extract(file)
+        chapters = got["chapters"]
+        title = safe(known.get("title") or got["title"], safe(file.stem, "Book"))
         # /pdfs/<Author>/<file> names the author; otherwise what the file itself says.
-        author = file.parent.name if file.parent != self.source else safe(got.get("author") or "")
-        book = {"file": str(file.relative_to(self.source)), "title": title, "author": author, "lang": got["lang"],
-                "chapters": chapters, "next": first_part(chapters, title)}
+        if known:
+            author = safe(known["author"] or got.get("author") or "")
+        else:
+            author = file.parent.name if file.parent != self.source else safe(got.get("author") or "")
+        book = {**known, "file": file.name if known else str(file.relative_to(self.source)), "title": title, "author": author,
+                "lang": got["lang"], "chapters": chapters, "next": first_part(chapters, title)}
         for n in range(book["next"]):
+            self.asked.report(book, "making", n)
             self.speak(book, n, work)
         if got.get("cover"):
             (work / "cover.jpg").write_bytes(base64.b64decode(got["cover"]))
-        target = free(self.library / author / title)
+        target = self.library / author / title
+        # The ebook it was asked for usually has that folder. Audiobookshelf shows the folder as the title.
+        target = free(target.with_name(f"{title} (audiobook)") if known and target.exists() else target)
         target.parent.mkdir(exist_ok=True)
+        if self.asked.stopped(book):
+            raise Stopped
         book["folder"] = str(target.relative_to(self.library))
         work.rename(target)
         self.save(key, book)
@@ -117,7 +131,7 @@ class Maker:
         if not folder.is_dir():   # deleted or moved: leave it alone
             self.save(key, {"file": book["file"]})
             return False
-        if more and self.whole:
+        if more and (self.whole or book.get("all")):
             self.speak(book, book["next"], folder)
             book["next"] += 1
             self.save(key, book)
@@ -172,8 +186,10 @@ class Maker:
         """One step: books that are being listened to first, then a new file. True when there may be more to do."""
         for path in sorted(self.data.glob("*.json")):
             book = json.loads(path.read_text())
-            if "chapters" in book and self.attempt(book["file"], path.stem, lambda: self.go_on(path.stem, book)):
+            if "chapters" in book and "asked" not in book and self.attempt(book["file"], path.stem, lambda: self.go_on(path.stem, book)):
                 return True
+        if self.asked.look():
+            return True
         now = {}
         for file in sorted(self.source.rglob("*")):
             if file.suffix.lower() in KINDS and not file.name.startswith(".") and file.is_file():

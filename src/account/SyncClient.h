@@ -37,6 +37,9 @@ public:
     // Other devices: sign in; server data wins on the first sync.
     Q_INVOKABLE void signIn(const QString &server, const QString &username, const QString &password);
     Q_INVOKABLE void syncNow();
+    // Every 15 seconds instead of every minute, for as long as someone needs it.
+    void setFast(const QString &who, bool on);
+    qint64 lastSyncAt() const { return m_lastSyncAt; }          // the last round that worked, ms; 0 = none since the start
     void syncSoon();                                            // a moment from now, for something others wait for
     Q_INVOKABLE void unlink();                                  // sign out; local data stays
     Q_INVOKABLE void exportServerData(const QUrl &file);
@@ -47,6 +50,7 @@ public:
     static bool acceptableUrl(const QString &url);
 
 signals:
+    void synced();                           // a round has worked
     void linkedChanged();
     void busyChanged();
     void statusChanged();
@@ -67,6 +71,8 @@ private:
     QNetworkAccessManager m_net;
     QTimer m_timer, m_soon;
     QString m_server, m_username, m_token, m_status, m_lastSync;
+    QStringList m_hurried;                 // who asked for setFast
+    qint64 m_lastSyncAt = 0;
     bool m_busy = false;
     bool m_serverWins = false;             // first sync after signIn
     qint64 m_since = 0;                    // server "changed" stamp of the last pull

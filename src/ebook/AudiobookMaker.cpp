@@ -91,6 +91,14 @@ void AudiobookMaker::make()
     start();
 }
 
+void AudiobookMaker::makeForOther(const QString &itemId, const QString &title, const QString &format)
+{
+    if (m_busy)
+        return;
+    makeFromItem(itemId, title, format);
+    m_with = "read4u";
+}
+
 void AudiobookMaker::makeFromItem(const QString &itemId, const QString &title, const QString &format)
 {
     if (m_busy)
@@ -139,6 +147,7 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
 {
     ++m_run;
     m_busy = true;
+    m_with = m_engine;
     m_id = "tts_" + itemId;
     m_title = title;
     m_author.clear();
@@ -149,7 +158,7 @@ void AudiobookMaker::prepare(const QString &itemId, const QString &title)
 
 void AudiobookMaker::extract(const QString &pdf)
 {
-    if (m_engine != "read4u") {
+    if (m_with != "read4u") {
         fail(tr("Only Read4U can read a PDF's chapters. Choose Read4U above."));
         return;
     }
@@ -225,7 +234,7 @@ void AudiobookMaker::start()
         fail(tr("No text found. Scanned books need OCR first."));
         return;
     }
-    m_text.engine = m_engine;
+    m_text.engine = m_with;
     const QString home = m_downloads->rootPath() + '/' + m_id;
     const MadeBook before(home);
     const QVariantMap old = before.meta();
@@ -286,6 +295,24 @@ void AudiobookMaker::listening(const QString &itemId, double position, double ra
     const double lead = qMax(qMin(600.0, half), 1.5 * pace * meta.value("nextChars").toDouble());
     if (meta.value("duration").toDouble() - position <= lead * rate)
         want(id, meta.value("nextChapter").toInt() + 1, true);
+}
+
+void AudiobookMaker::ahead(const QString &itemId, double place, double seconds)
+{
+    const QVariantMap meta = MadeBook(folderOf(itemId)).meta();
+    if (MadeBook::partial(meta) && meta.value("duration").toDouble() - place < seconds)
+        want(itemId, meta.value("nextChapter").toInt() + 1, false);
+}
+
+void AudiobookMaker::stop(const QString &itemId)
+{
+    m_wanted.remove(itemId);
+    m_heldOff.insert(itemId);
+    if (!m_busy || itemId != m_id)
+        return;
+    stopWork();
+    setStatus({});
+    nextJob();
 }
 
 void AudiobookMaker::want(const QString &id, int until, bool listener)
@@ -429,6 +456,7 @@ void AudiobookMaker::cancel()
     m_heldOff.insert(m_id);
     m_wanted.clear();
     setStatus(tr("Cancelled"));
+    emit failed(m_id, tr("Stopped there"));
 }
 
 void AudiobookMaker::fail(const QString &why)
@@ -439,6 +467,7 @@ void AudiobookMaker::fail(const QString &why)
     stopWork();
     m_heldOff.insert(m_id);   // or it would fail again every few seconds while you listen
     setStatus(tr("Audiobook failed: %1").arg(why));
+    emit failed(m_id, why);
     if (later)
         emit said(tr("The next chapter of \"%1\" could not be made: %2").arg(m_title, why));
     nextJob();

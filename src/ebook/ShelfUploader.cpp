@@ -115,7 +115,7 @@ void ShelfUploader::begin(const QString &id)
         && shelf.value("chapters").toInt() == meta.value("chapters").toList().size()
         && shelf.value("cover").toLongLong() == coverStamp(MadeBook(folderOf(id)).coverPath());
     // Books from before chapters were made one by one have no chapterCount and no tags: they stay here.
-    if (complete || shelf.value("deleted").toBool() || !meta.contains("chapterCount") || meta.value("nextChapter").toInt() < meta.value("firstPart").toInt()
+    if (complete || (m_mayUpload && !m_mayUpload(id)) || shelf.value("deleted").toBool() || !meta.contains("chapterCount") || meta.value("nextChapter").toInt() < meta.value("firstPart").toInt()
         || (shelf.contains("server") && shelf.value("server").toString() != m_abs->serverUrl())) {
         m_busy = false;
         next();
@@ -291,6 +291,12 @@ void ShelfUploader::deletedThere(const QString &id)
     m_downloads->scan();
     m_busy = false;
     next();
+}
+
+void ShelfUploader::leaveAlone(const QString &id)
+{
+    if (saveShelf(id, {{"server", m_abs->serverUrl()}, {"deleted", true}}))
+        m_downloads->scan();
 }
 
 void ShelfUploader::sent(const QString &id, const QVariantMap &shelf)

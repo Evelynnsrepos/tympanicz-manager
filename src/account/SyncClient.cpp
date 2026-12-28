@@ -150,6 +150,16 @@ void SyncClient::syncNow()
         pullThenPush();
 }
 
+void SyncClient::setFast(const QString &who, bool on)
+{
+    m_hurried.removeAll(who);
+    if (on)
+        m_hurried.append(who);
+    const int every = m_hurried.isEmpty() ? 60000 : 15000;
+    if (m_timer.interval() != every)
+        m_timer.setInterval(every);
+}
+
 void SyncClient::syncSoon()
 {
     if (linked() && !m_soon.isActive())
@@ -210,6 +220,8 @@ void SyncClient::push(QSet<QString> changed)
         saveState();
         m_lastSync = QLocale().toString(QDateTime::currentDateTime(), QLocale::ShortFormat);
         setStatus(tr("Synced"));
+        m_lastSyncAt = now();
+        emit synced();
     };
     if (changed.isEmpty())
         return finish();

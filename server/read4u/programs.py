@@ -1,0 +1,27 @@
+# Running r4u and ffmpeg, and ending them in the middle when somebody pressed Stop.
+import subprocess
+
+LISTEN = 5   # seconds between looks whether somebody did
+
+
+class Stopped(Exception):
+    """Somebody pressed Stop."""
+
+
+def run(args, input=None, stopped=None):
+    """What the program writes. `stopped` is asked every few seconds; the program ends as soon as it says yes."""
+    p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    while True:
+        try:
+            out, err = p.communicate(input, timeout=LISTEN if stopped else None)
+            break
+        except subprocess.TimeoutExpired:
+            input = None   # it is on its way already, and must not be given twice
+            if stopped():
+                p.kill()
+                p.communicate()
+                raise Stopped from None
+    if p.returncode:
+        lines = err.decode(errors="replace").strip().splitlines()
+        raise RuntimeError(lines[-1] if lines else f"{args[0]} stopped ({p.returncode})")
+    return out

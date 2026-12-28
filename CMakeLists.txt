@@ -47,6 +47,9 @@ qt_add_executable(tympanicz
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp
     src/ebook/ChapterVoice.h src/ebook/ChapterVoice.cpp
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp
+    src/core/Device.h src/making/JobDocs.h src/making/JobDocs.cpp src/making/BookTags.h src/making/BookTags.cpp
+    src/making/BookSender.h src/making/BookSender.cpp src/making/MakeWorker.h src/making/MakeWorker.cpp
+    src/making/MakeRequests.h src/making/MakeRequests.cpp
     src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
@@ -91,7 +94,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml
+        qml/components/MadeBookRow.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
@@ -331,6 +334,13 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_read4u PRIVATE src)
     target_link_libraries(test_read4u PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_read4u COMMAND test_read4u)
+    qt_add_executable(test_making tests/test_making.cpp src/making/JobDocs.cpp src/making/BookTags.cpp src/making/BookSender.cpp
+        src/making/MakeRequests.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp
+        src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp)
+    target_include_directories(test_making PRIVATE src)
+    target_link_libraries(test_making PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_making COMMAND test_making)
+    set_tests_properties(test_making PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_profile tests/test_profile.cpp src/account/Profile.cpp src/account/LocalDocs.cpp
         src/account/SyncClient.cpp src/core/SecretStore.cpp)
     target_include_directories(test_profile PRIVATE src)

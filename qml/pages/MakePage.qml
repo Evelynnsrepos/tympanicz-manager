@@ -1,5 +1,5 @@
 // MakePage: make an audiobook. Choose a PDF or text file on this device (AudiobookDialog asks for the voice),
-// follow the one being made, play the ones made before, give them a cover, make more of their chapters, and
+// follow the one being made here and those that another device makes, play the ones made before, give them a cover, make more of their chapters, and
 // choose whether they go on Audiobookshelf. (They are also in Downloads.)
 import QtQuick
 import QtQuick.Controls
@@ -39,6 +39,10 @@ PageScaffold {
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
                 text: qsTr("The introduction and the first chapter are made right away, the next ones when you get close to them. For an ebook from your library, open it and choose Make audiobook there.")
+            }
+            Repeater {
+                model: MakeElsewhere.jobs
+                MakeJobRow { Layout.fillWidth: true }
             }
             TProgress { Layout.fillWidth: true; visible: AudiobookMaker.busy; value: AudiobookMaker.progress }
             RowLayout {

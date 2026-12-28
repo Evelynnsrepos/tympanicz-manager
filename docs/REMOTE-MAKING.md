@@ -1,99 +1,90 @@
 # Making audiobooks on another device
 
-Status: step 1 is built, the rest is a plan (2026-12-28). Away from home you pick a book on the phone, the PC
-makes it on its graphics card, and it appears in Audiobookshelf, where the phone plays it.
+Away from home you pick a book on the phone, the PC makes it on its graphics card, and it appears in
+Audiobookshelf, where the phone plays it while the rest is still being made. When the PC is off, your server steps
+in, says so clearly, and can be stopped at any time.
 
 ## Idea
 
-The phone and the PC never talk to each other directly. The phone leaves a request on your own sync server, the
-PC picks it up, takes the book from Audiobookshelf and puts the finished chapters back there. So the PC needs no
-open port and no address of its own; it only has to reach the two servers it already uses. Away from home the
-phone reaches them the way it does today (Tailscale, or your own https address).
+The devices never talk to each other directly. The phone and the PC leave short notes for each other on your own
+sync server; the book and the chapters go through Audiobookshelf. So the PC needs no open port and no address of
+its own. The server needs no sync login: the phone asks it with tags on the ebook in Audiobookshelf.
 
 ```
 phone --request--> sync server <--picks up, reports-- PC (Read4U, graphics card)
-phone --PDF------> Audiobookshelf <--book, chapters--> PC
-phone <--plays---- Audiobookshelf
+phone --tag------> Audiobookshelf <--picks up, reports-- server/read4u (only when the PC can't)
+phone <--plays---- Audiobookshelf <--chapters--------- PC or server
 ```
 
-Needed: phone and PC signed in to the same sync account and the same Audiobookshelf server, Read4U on the PC, and
-Tympanicz running there (its tray icon is enough).
+Needed for the PC: phone and PC signed in to the same sync account and the same Audiobookshelf, Read4U on the PC,
+"Make audiobooks here for my other devices" turned on there (Settings > Read4U), and Tympanicz running (its tray
+icon is enough). Needed for the server: `server/read4u`, and an Audiobookshelf login that may edit books.
 
-## Documents
+## Phone and PC: documents
 
-They travel like every other synced document (`LocalDocs`, files in `<AppData>/making/`). The sync server stores
-any key, so it needs no change. Each has one writer, so no device overwrites what another one said.
+They sync like every other document (`LocalDocs`; files in `<AppData>/making/`). Each has one writer, so no device
+overwrites what another one said.
 
 | Key | Written by | Content |
 |---|---|---|
-| `maker/<device id>.json` | a PC that makes books for others | name, voice, `at` (every minute) |
-| `job/<id>.json` | the device that asks | server address, item id, format, title, which maker, how much (`start`, `all`), cancelled |
-| `jobstate/<id>.json` | the maker | state (`making`, `ready`, `done`, `failed`), chapter n of m, reason, the finished book's item id and estimated length |
+| `maker/<device id>` | a PC that makes books for others | name, `at` (every minute) |
+| `job/<id>` | the device that asks | item id, format, title, where it is made (`pc`, `server`), which PC, whether all chapters |
+| `jobstate/<id>` | that PC | `queued`, `making`, `ready`, `done` or `failed`, chapters, the audiobook's item id and length |
 
-- **Is the PC there?** Its `maker` document is less than three minutes old, by the server's clock (`changed`), so
-  a wrong clock on one device doesn't matter.
-- **Delay.** Devices sync every minute. A request is sent at once, so the PC starts within about a minute. While
-  a job runs, both sync every 15 seconds.
-- **Cleaning up.** The asking device deletes a job when the book is whole or cancelled; anything older than 30
-  days goes too.
+- While a book is being made, both sync every 15 seconds instead of every minute.
+- A PC only works while its last sync is less than 150 seconds old. After waking from sleep it first hears whether
+  the book is still its own. The phone gives a PC up after 210 seconds of silence, so they never make it both.
+- The asking device deletes the job when the book is whole or stopped; the PC then deletes its `jobstate`.
+- A job is input from outside: only an item id on the Audiobookshelf the PC is signed in to, never a path, a
+  program or a setting. The voice and the device are the PC's own.
 
-## The book itself
+## Phone and server: tags on the ebook
 
-- An ebook in the library: the job only names it. The PC downloads it with its own login.
-- A PDF or text file on the phone: the phone first adds it to the ebook library (`FileAdder` can do that), then
-  it is the case above. It does not go through the sync server.
+| Tag | Set by | Meaning |
+|---|---|---|
+| `make-audiobook` | app | please make it. Taking it off stops the server, also in the middle of a chapter |
+| `make-audiobook:all` | app | every chapter, not only while listening |
+| `make-audiobook:continue:<audiobook>:<made>:<count>` | app | go on with an audiobook that a PC began |
+| `make-audiobook:state:<making, ready or done>:<made>:<count>:<audiobook>:<seconds>:<whole>` | server | how far it is |
+| `make-audiobook:state:failed:<why>` | server | it can't |
 
-## On the PC
-
-- **Opt-in:** "Make books for my other devices" in Settings > Read4U, off until you turn it on.
-- A job goes through `AudiobookMaker` and `ShelfUploader` like a book started at the PC, one at a time. What
-  somebody at the PC listens to comes first.
-- The introduction and chapter one first, then further chapters while the listener's place in Audiobookshelf is
-  less than an hour from the end of what is there (as `server/read4u` does). "All of it" makes the rest at once.
-- A job is input from outside: only an item id on the server the PC is signed in to is accepted, never a path, a
-  program or a setting. The voice and the device are always the PC's own.
-
-## On the phone
-
-- **Make on:** the PC, the server or this device, in the audiobook dialog. The PC is preselected once one makes
-  books for you, and the choice is remembered.
-- Create shows the job: waiting for the PC, chapter 2 of 14, ready.
-- `PlayerEngine` can already wait at the end of a partial book and go on with `extend()`. For a book made
-  elsewhere, `partial` and the whole length come from `jobstate`, and new chapters from the item on the server.
-  Without this the phone would mark the book as finished at the end of chapter one.
+`server/read4u/asked.py` answers them. It opens only ebook files inside its own books folder.
 
 ## When the PC is off
 
-The job waits and starts when the PC is back; the phone says so and offers the other two. Changing takes the job
-back from the PC first, so a book is never made twice.
+`MakeRequests` on the asking device decides, so the change to the server is never silent.
 
-- **The server:** the phone puts the tag `make-audiobook` on the ebook in Audiobookshelf. `server/read4u` looks
-  for the tag, makes the book on the processor and removes the tag. No sync login on the server needed.
-- **This device:** as today, with the system voice, where it can save audio.
+- **At the start:** it syncs at once and looks whether the PC wrote in the last 210 seconds. No, or no sync server
+  within 12 seconds: the server makes the book. A PC that seems to be on but doesn't answer within 180 seconds counts as off.
+- **In the middle:** nothing happens while the listener still has an hour of audio. Then the server goes on with
+  the same audiobook, perhaps in another voice, and the PC leaves that book alone from then on.
+- **The warning:** `MakeWarning` comes up and stays until it is answered: Stop the server, Wait for my computer, or
+  Let it go on. Under Create the job keeps its warning and the Stop button for as long as the server works on it.
+- **Stop** also counts when Audiobookshelf can't be reached at that moment: the app keeps trying to take the tag
+  off, also after a restart.
+- "Use my server when it is off" can be turned off. Then the job waits for the PC, with a button to use the server.
 
-Waking a sleeping PC is not part of this. It would need a small service in the home network that sends the
-wake-up packet.
+Waking a sleeping PC is not part of this. It would need a small service in the home network.
 
-## Privacy
+## Listening while it is made
 
-Only your own servers are involved. The sync server additionally holds the PC's name, titles of requested books
-and their progress, until the job is deleted. `PRIVACY.md` gets these lines together with the code.
+`MakeRequests::growing` tells `AppContext::playFromSession` that a book has more to come and how long it will be, so
+it isn't marked as finished at the end of chapter one. New chapters are asked for (`askForMore`) and added with
+`PlayerEngine::extend` without interrupting.
+
+## Files on the phone
+
+`BookSender` puts a PDF or EPUB in the Audiobookshelf library first, then it is an ebook like any other. It doesn't go through
+the sync server. Text files can't be handed over, because Audiobookshelf doesn't take them.
 
 ## Modules
 
-New module `src/making/`:
-
-| File | Job |
+| File in `src/making/` | Job |
 |---|---|
-| `JobDocs` | reads, writes and checks the three documents; no network |
+| `JobDocs` | reads and writes the three documents; no network |
 | `MakeWorker` | PC side: `maker` document, takes jobs, follows the listener, writes `jobstate` |
-| `MakeRequests` | asking side: choice of maker, sending, state for QML, fallback |
+| `MakeRequests` | asking side: choice of maker, fallback and its warning, state for QML, books that grow |
+| `BookTags` | the tags for the server |
+| `BookSender` | uploads a local file and finds it again as a library ebook |
 
-## Steps
-
-1. **At the PC (done):** a new install uses Read4U as the voice when it is installed. Read4U uses the graphics
-   card by itself when it finds one.
-2. **Handing over:** the three documents, `MakeWorker`, `MakeRequests`, "Make on", library ebooks. Tested with a
-   real sync server and Audiobookshelf and two running copies of the app.
-3. **Listening while it is made:** partial books on the phone, chapters ahead of the listener.
-4. **Files on the phone** and **the server as a fallback**.
+Tests: `tests/test_making.cpp`, `server/read4u/tests/test_asked.py`.

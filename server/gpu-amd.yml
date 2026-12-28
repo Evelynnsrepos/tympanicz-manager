@@ -1,0 +1,5 @@
+# Added to docker-compose.yml when Read4U uses an AMD card through ROCm (READ4U_GRAPHICS_CARD in tympanicz.conf).
+services:
+  read4u:
+    devices: ["/dev/kfd", "/dev/dri"]
+    group_add: ["${KFD_GROUP:-render}"]   # who may use the card

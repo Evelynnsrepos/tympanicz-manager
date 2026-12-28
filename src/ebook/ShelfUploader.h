@@ -37,6 +37,9 @@ public:
     void setLibrary(const QString &id);
     QString status() const { return m_status; }
 
+    // Asked before anything of a book is sent; false = not now, sync() asks again.
+    void setMayUpload(std::function<bool(const QString &itemId)> f) { m_mayUpload = std::move(f); }
+    void leaveAlone(const QString &itemId);   // someone else goes on with the book on the server
     void sync(const QString &itemId);   // a book's id on this device
     void syncAll();
 
@@ -64,6 +67,7 @@ private:
     bool saveShelf(const QString &id, const QVariantMap &shelf);
     QString folderOf(const QString &id) const;
 
+    std::function<bool(const QString &)> m_mayUpload;
     AbsClient *m_abs;
     DownloadManager *m_downloads;
     QNetworkAccessManager m_net;
