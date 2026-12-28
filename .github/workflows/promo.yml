@@ -1,5 +1,5 @@
 # Promo footage: builds the app on Linux and records it against the demo server
-# (scripts/promo/record.sh). Raw clips, step marks and screenshots go to a draft release.
+# (scripts/promo/record.sh). Raw clips, step marks and screenshots are the run's artifact.
 name: Promo footage
 on:
   workflow_dispatch:
@@ -7,15 +7,12 @@ on:
       scenes:
         description: Scene file in scripts/promo
         default: scenes.sh
-      tag:
-        description: Draft release tag for the output
-        default: promo-footage
       scale:
         description: UI scale factor
         default: '1.5'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   record:
@@ -40,14 +37,10 @@ jobs:
         env:
           SCENES: ${{ inputs.scenes }}
           SCALE: ${{ inputs.scale }}
-      # Footage goes to a draft release (only visible to maintainers) so it can be fetched for editing.
-      - name: Publish footage as a draft release
+      - uses: actions/upload-artifact@v4   # on the run's page, not among the releases
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tar czf promo-footage.tgz -C promo-out --exclude=home .
-          TAG="${{ inputs.tag }}"
-          gh release delete "$TAG" --yes 2>/dev/null || true
-          gh release create "$TAG" --draft --title "Promo footage (draft)" --notes "Raw promo clips" \
-            --target "$GITHUB_SHA" promo-footage.tgz
+        with:
+          name: promo-footage
+          path: |
+            promo-out
+            !promo-out/home
