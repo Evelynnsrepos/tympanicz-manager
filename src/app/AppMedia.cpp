@@ -117,6 +117,28 @@ void AppContext::downloadSongs(const QVariantList &entries)
     }
 }
 
+bool AppContext::isFinished(const QString &itemId, const QString &episodeId) const
+{
+    const QString there = m_downloads->serverId(itemId);
+    return m_sync->place(there.isEmpty() ? itemId : there, episodeId).value("isFinished").toBool();
+}
+
+void AppContext::setFinished(const QVariantMap &item, bool finished)
+{
+    const QString asked = item.value("itemId").toString(), episodeId = item.value("episodeId").toString();
+    const QString there = m_downloads->serverId(asked), itemId = there.isEmpty() ? asked : there;
+    const QString here = m_downloads->localId(itemId);
+    if (m_downloads->localId(m_speech->itemId()) == here && m_speech->episodeId() == episodeId)
+        m_speech->unload();   // or the place it saves next would undo this
+    double duration = m_sync->place(itemId, episodeId).value("duration").toDouble();
+    if (duration <= 0)
+        duration = item.value("duration").toDouble();
+    m_sync->record({{"itemId", itemId}, {"episodeId", episodeId}, {"duration", duration}}, finished ? duration : 0, 0, finished);
+    if (finished && m_downloads->autoDeleteFinished() && !here.startsWith("tts_"))
+        m_downloads->remove(itemId, episodeId);
+    emit finishedSet();
+}
+
 // Books made on this device grow while they play, and get a second identity once they are on the server.
 void AppContext::wireMadeBooks()
 {

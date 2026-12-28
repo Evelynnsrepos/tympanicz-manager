@@ -74,7 +74,7 @@ LIBRARY (L0)
 ├─ Library switcher when more than 4 libraries: "More ▾" in tabs    ◆
 ├─ Browse chips (L1): All · Authors · Series · Narrators · Genres
 │                    · Collections · Playlists                       ● (Collections, Playlists moved in)
-├─ Toolbar: search in library · Sort & filter (L3 sheet) · Add files (L3 sheet, desktop) · Play all · Shuffle   ●
+├─ Toolbar: search in library · Sort & filter (L3 sheet) · Add files (L3 sheet, desktop) · Find podcasts (L3 sheet, podcast libraries) · Play all · Shuffle   ●
 │   Sort: title, author, series, recently added, ○ duration, ○ progress
 │   Filter: downloaded, ○ finished / unfinished, ○ format (audio / ebook)
 ├─ Grid of items
@@ -82,14 +82,14 @@ LIBRARY (L0)
 │       ├─ Cover, title, author(s) → author detail, narrator(s), series → series detail
 │       ├─ Primary action: Play / Resume  (Read for ebooks; both if it has both)
 │       ├─ Item actions (law A1): Play next · Add to queue · Add to playlist… (L3)
-│       │                         · Download / Remove download · Mark finished ○ · Share link ○
+│       │                         · Download / Remove download · Mark finished · Share link ○
 │       ├─ Description, chapters count, duration, progress
 │       ├─ Chapters list (tap → play from there)                    ◆
 │       ├─ Bookmarks list (tap → play from there)                   ◆
 │       ├─ Trims summary "2 trims" → trim editor (L3)               ◆
 │       └─ Podcast show only: episode list
-│           ├─ Episode row: play, download, ○ mark played, new dot
-│           └─ ○ Subscribe / auto-download toggle
+│           ├─ Episode row: mark played, play, download, menu; notes under the title
+│           └─ Subscribe, keep new episodes on this device, older episodes from the feed
 ├─ AUTHOR / SERIES / NARRATOR / GENRE / COLLECTION DETAIL (L2): grid of its items, Play all, Shuffle   ●
 └─ ABS PLAYLIST DETAIL (L2): entries, reorder ○, remove, play, shuffle, delete playlist   ●
 

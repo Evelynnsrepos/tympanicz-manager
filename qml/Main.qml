@@ -128,6 +128,10 @@ ApplicationWindow {
         target: AudiobookMaker
         function onSaid(text) { Nav.toast(text) }
     }
+    Connections {
+        target: Podcasts
+        function onSaid(text) { Nav.toast(text) }
+    }
     // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
     Connections {
         target: App

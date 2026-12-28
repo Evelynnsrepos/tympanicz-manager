@@ -159,7 +159,7 @@ Built from one `ItemActions` model (law A1). Order is fixed; entries an item can
 | Read | ebooks | – | – | – | – |
 | Download / Remove download | ✓ | ✓ | ✓ | – | music only |
 | Like / Unlike | – | – | ✓ (music server) | – | – |
-| Mark finished / played ○ | ✓ | ✓ | – | – | – |
+| Mark finished / played, or take it back | ✓ | ✓ | – | – | – |
 | Edit trims | ✓ | ✓ | ✓ | – | – |
 | Go to author / show / artist / album | ✓ | ✓ | ✓ | – | – |
 | Details | ✓ | ✓ | ✓ | – | ✓ |

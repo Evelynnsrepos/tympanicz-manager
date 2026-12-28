@@ -16,6 +16,7 @@
 #include "player/ChannelMixer.h"
 #include "sync/Handoff.h"
 #include "sync/ProgressSync.h"
+#include "podcasts/Podcasts.h"
 #include "theme/ShellColors.h"
 #include "theme/ThemeEngine.h"
 #include "theme/ThemeInstaller.h"
@@ -94,6 +95,8 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
     connect(m_navidrome, &NavidromeSource::accountChanged, m_mixes, &MixPlaylists::changed);   // covers
     connect(m_youtube, &YouTubeSource::instanceChanged, m_mixes, &MixPlaylists::changed);
+    m_podcasts = new Podcasts(m_abs, m_sync, m_downloads, this);
+    connect(m_podcasts, &Podcasts::subscribed, m_library, &LibraryModel::reload);
     m_readAloud = new ReadAloud(m_reader, this);
     m_r4u = new Read4USetup(this);
     m_maker = new AudiobookMaker(m_abs, m_reader, m_downloads, m_r4u, this);
@@ -273,6 +276,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Mixes", m_mixes);
     ctx->setContextProperty("Offline", m_offline);
     ctx->setContextProperty("MixImport", m_mixImport);
+    ctx->setContextProperty("Podcasts", m_podcasts);
 }
 
 void AppContext::exposeFocused()

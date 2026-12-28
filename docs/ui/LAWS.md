@@ -74,7 +74,7 @@ position for the session. Coming back puts you where you left.
 
 **A1. Same item, same actions, everywhere.** Every playable item offers the same action set,
 in the same order, in its context menu, detail sheet and search result:
-Play · Play next · Add to queue · Add to playlist… · Download / Remove download · Like / Unlike · Go to … (author,
+Play · Play next · Add to queue · Add to playlist… · Download / Remove download · Like / Unlike · Mark played / not played · Go to … (author,
 album, show) · Details. Items that cannot do one (a YouTube result cannot download) leave it out
 instead of greying it out.
 *Check:* one `ItemActions` model in C++ builds the list; QML never hand-writes it.

@@ -1,5 +1,5 @@
 // LibraryPage: what is in this Audiobookshelf library (law S1): one tab per library, a toolbar
-// (search, sort & filter, play all, shuffle), browse chips (all, authors, series, narrators,
+// (search, sort & filter, play all, shuffle, find podcasts), browse chips (all, authors, series, narrators,
 // genres, playlists & collections) and the cover grid. Group chips show group tiles first, then
 // that group's items.
 import QtQuick
@@ -15,6 +15,8 @@ PageScaffold {
     readonly property bool grouping: Library.groupField.length > 0 && Library.groupValue.length === 0
     readonly property var sortKeys: ["title", "author", "series", "added"]
     readonly property var sortNames: [qsTr("Title"), qsTr("Author"), qsTr("Series"), qsTr("Recently added")]
+
+    readonly property bool podcasts: Abs.libraries.some(l => l.id === Library.libraryId && l.mediaType === "podcast")
 
     title: Library.groupValue.length > 0 ? Library.groupValue : qsTr("Library")
     subtitle: (Abs.online ? "" : qsTr("Offline · downloaded only") + "  ·  ") + qsTr("%n item(s)", "", Library.count)
@@ -71,6 +73,13 @@ PageScaffold {
                     onClicked: sortSheet.open()
                 }
                 IconButton {
+                    visible: page.podcasts && Podcasts.canManage
+                    iconName: "podcast"
+                    tip: qsTr("Find podcasts")
+                    Accessible.name: tip
+                    onClicked: findSheet.open()
+                }
+                IconButton {
                     visible: !Ui.phone
                     iconName: "plus"
                     tip: qsTr("Add files")
@@ -78,14 +87,14 @@ PageScaffold {
                     onClicked: Nav.addFiles()
                 }
                 IconButton {
-                    visible: !page.grouping && Library.count > 0
+                    visible: !page.grouping && !page.podcasts && Library.count > 0
                     iconName: "play"
                     tip: qsTr("Play all")
                     Accessible.name: tip
                     onClicked: page.playAll(false)
                 }
                 IconButton {
-                    visible: !page.grouping && Library.count > 1
+                    visible: !page.grouping && !page.podcasts && Library.count > 1
                     iconName: "shuffle"
                     tip: qsTr("Shuffle")
                     Accessible.name: tip
@@ -182,9 +191,12 @@ PageScaffold {
             progress: model.progress
             downloaded: model.downloaded
             onClicked: page.openItem(itemId)
-            onPlayClicked: App.playItem(itemId, "")
+            fresh: Podcasts.freshShows.indexOf(itemId) >= 0
+            onPlayClicked: Podcasts.shows[itemId] ? page.openItem(itemId) : App.playItem(itemId, "")
         }
     }
+
+    FindPodcastsSheet { id: findSheet }
 
     // Phones: sort and filter fold into one sheet (P5).
     TaskSheet {
@@ -225,8 +237,9 @@ PageScaffold {
             : Abs.busy && Abs.online ? "loading"
             : filtered ? "empty" : !Abs.online ? "offline" : "empty"
         text: filtered ? qsTr("Nothing matches.") : !Abs.online ? qsTr("Nothing from this library is downloaded yet.")
-            : qsTr("Nothing in this library yet.")
-        actionText: filtered ? qsTr("Clear filters") : ""
-        onActed: { page.search = ""; Library.downloadedOnly = false }
+            : canFind ? qsTr("No podcasts yet.") : qsTr("Nothing in this library yet.")
+        readonly property bool canFind: page.podcasts && Podcasts.canManage && Abs.online
+        actionText: filtered ? qsTr("Clear filters") : canFind ? qsTr("Find podcasts") : ""
+        onActed: if (!filtered) findSheet.open(); else { page.search = ""; Library.downloadedOnly = false }
     }
 }

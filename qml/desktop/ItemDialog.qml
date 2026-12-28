@@ -1,5 +1,5 @@
 // ItemDialog: details for one book or podcast: description, play, download (all or a part)/remove,
-// chapter count, and for podcasts a playable/downloadable episode list. A sheet that rises from
+// chapter count, and for podcasts subscribing and the episodes (EpisodeList). A sheet that rises from
 // the bottom edge (UI-PLAN §4), full width on phones.
 import QtQuick
 import QtQuick.Controls
@@ -144,6 +144,13 @@ Popup {
                     TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry("")) }
                 }
                 TButton {
+                    readonly property bool done: Sync.pendingCount >= 0 && dlg.itemId.length > 0 && App.isFinished(dlg.itemId, "")
+                    Layout.fillWidth: true
+                    visible: !dlg.isPodcast
+                    text: done ? qsTr("Mark as not finished") : qsTr("Mark as finished")
+                    onClicked: App.setFinished({ itemId: dlg.itemId, duration: dlg.length }, !done)
+                }
+                TButton {
                     Layout.fillWidth: true
                     visible: !dlg.isPodcast
                     text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Cancel download") : qsTr("Download")
@@ -168,6 +175,20 @@ Popup {
                         wrapMode: Text.Wrap
                     }
                     IconButton { iconName: "trash-2"; tip: qsTr("Remove download"); Accessible.name: tip; onClicked: Downloads.remove(dlg.itemId, "") }
+                }
+                TButton {
+                    readonly property bool on: (Podcasts.shows[dlg.itemId] || {}).subscribed === true
+                    Layout.fillWidth: true
+                    visible: dlg.isPodcast && Podcasts.canManage && !!dlg.meta.feedUrl
+                    primary: !on
+                    text: on ? qsTr("Unsubscribe") : qsTr("Subscribe")
+                    onClicked: Podcasts.setSubscribed(dlg.itemId, !on)
+                }
+                TCheckBox {
+                    visible: dlg.isPodcast
+                    text: qsTr("Keep new episodes on this device")
+                    checked: dlg.visible && Podcasts.keepsNew(dlg.itemId)
+                    onToggled: Podcasts.setKeepsNew(dlg.itemId, checked)
                 }
                 TButton {
                     Layout.fillWidth: true
@@ -216,30 +237,13 @@ Popup {
                         wrapMode: Text.Wrap
                     }
                 }
-                ListView {
+                EpisodeList {
                     Layout.fillWidth: true
                     Layout.fillHeight: !dlg.phone
-                    Layout.preferredHeight: dlg.phone ? contentHeight : -1
-                    interactive: !dlg.phone
                     visible: dlg.isPodcast
-                    clip: true
-                    spacing: 2
-                    model: dlg.isPodcast ? dlg.item.media.episodes : []
-                    ScrollBar.vertical: ScrollBar {}
-                    delegate: RowLayout {
-                        required property var modelData
-                        width: ListView.view.width
-                        Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
-                        IconButton { iconName: "play"; onClicked: { App.playItem(dlg.itemId, modelData.id); dlg.close() } }
-                        IconButton { iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry(modelData.id, modelData.title)) }
-                        IconButton {
-                            iconName: dlg.downloaded(modelData.id) ? "x" : "download"
-                            tip: dlg.downloaded(modelData.id) ? qsTr("Remove download") : qsTr("Download")
-                            enabled: !dlg.queued(modelData.id)
-                            onClicked: dlg.downloaded(modelData.id) ? Downloads.remove(dlg.itemId, modelData.id)
-                                                                    : Downloads.download(dlg.itemId, modelData.id, modelData.title)
-                        }
-                    }
+                    scrolls: !dlg.phone
+                    item: dlg.isPodcast ? dlg.item : null
+                    onPlayed: dlg.close()
                 }
             }
         }

@@ -35,6 +35,7 @@ class FileAdder;
 class MixPlaylists;
 class OfflineMusic;
 class MixImporter;
+class Podcasts;
 
 class AppContext : public QObject
 {
@@ -64,6 +65,9 @@ public:
     // "Play next" / "Add to queue" go to the queue of the entry's own kind (CHANNELS.md §2).
     Q_INVOKABLE void playNext(const QVariantMap &entry);
     Q_INVOKABLE void addToQueue(const QVariantMap &entry);
+    // Books and episodes, by hand. item: {itemId, episodeId?, duration?}
+    Q_INVOKABLE void setFinished(const QVariantMap &item, bool finished);
+    Q_INVOKABLE bool isFinished(const QString &itemId, const QString &episodeId = {}) const;
     // Android: Back on Home sends the app to the background instead of quitting (MAP.md §1).
     Q_INVOKABLE void moveTaskToBack();
     Q_INVOKABLE QString formatTime(double seconds) const;
@@ -89,6 +93,7 @@ signals:
     void playFailed(const QString &title, bool skipped);
     // A book or podcast replaced another one on the Speech channel (QML offers Undo).
     void itemReplaced(const QVariantMap &previous);
+    void finishedSet();   // by setFinished
     void addingAccountChanged();
     void taskbarRightChanged();
     void setupDoneChanged();
@@ -142,6 +147,7 @@ private:
     MixPlaylists *m_mixes;
     OfflineMusic *m_offline;
     MixImporter *m_mixImport;
+    Podcasts *m_podcasts;
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for

@@ -47,6 +47,7 @@ QtObject {
             return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
         function playItem() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
         function parseLink() { return ({}) } function nextInQueue() {} function previousInQueue() {} function playQueuePosition() {}
+        signal finishedSet(); function setFinished() {} function isFinished() { return false }
         function moveTaskToBack() {} function deleteAllData() {} function downloadSongs() {}
         property bool syncVolume: true }
     property QtObject m_Abs: QtObject { property var accounts: []; property bool busy: false; property string error: ""
@@ -59,7 +60,9 @@ QtObject {
             { id: "continue", label: "Continue listening", type: "book", entities: m.books.slice(0, 4) },
             { id: "recent", label: "Recently added", type: "book", entities: m.books.slice(6) }])) }
         function bookmarksFor() { return [] } function playlistEntries() { return [] }
-        function fetchItem() {} function fetchStats() {} function fetchPlaylists() {} function fetchCollections() {} function login() {}
+        function fetchItem(id) { if (id === "p1") Qt.callLater(() => itemLoaded({ id: "p1", libraryId: "l3", mediaType: "podcast", media: { metadata: { title: m.m_Podcasts.show, author: "Maximiliane Josephine von Hohenzollern-Sigmaringen", description: "All about lighthouses.", feedUrl: "f1" },
+            episodes: m.m_Podcasts.recent.map(e => ({ id: e.episodeId, title: e.title })) } })) }
+        function fetchStats() {} function fetchPlaylists() {} function fetchCollections() {} function login() {}
         function logout() {} function addBookmark() {} function removeBookmark() {} function addToPlaylist() {} function createPlaylist() {}
         function deletePlaylist() {} function removeFromPlaylist() {} function switchAccount() {} }
     property QtObject m_Profile: QtObject { property string id: "p1"; property string name: "Evelynn"; property string status: ""; function exportData() {} }
@@ -89,7 +92,8 @@ QtObject {
 
         function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {}
         function serverId(id) { return id === "tts_file_1" ? "li_1" : "" } }
-    property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 } }
+    property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 }
+        function place(id, ep) { return ep === "e2" ? { isFinished: true, currentTime: 100 } : ep === "e3" ? { currentTime: 754 } : ({}) } }
     property QtObject m_Tray: QtObject { property bool available: false; property bool closeToTray: false }
     property QtObject m_ShellColors: QtObject { property bool available: true; property bool enabled: true; property string file: "/home/someone-with-a-long-name/.config/tympanicz/colors.json"; property string defaultFile: file; property string pywalFile: "/home/someone-with-a-long-name/.cache/wal/colors.json"; property string status: "Following /home/someone-with-a-long-name/.config/tympanicz/colors.json" }
     property QtObject m_ThemeInstaller: QtObject { property bool busy: false
@@ -139,6 +143,16 @@ QtObject {
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]
         function refresh() {} function setVoice() {} function setDevice() {} function openSetup() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
+    property QtObject m_Podcasts: QtObject { property bool canManage: true; property bool searching: false; property string error: ""; property string subscribing: ""
+        property string show: "The Extraordinarily Long Podcast About Lighthouses, Fog and Everything In Between"
+        property var shows: ({ p1: { title: show, feedUrl: "f1", libraryId: "l3", subscribed: true } }); property var freshShows: ["b2"]; property var fetching: ["u2"]
+        property var recent: [1, 2, 3].map(i => ({ itemId: "p1", episodeId: "e" + i, title: "Episode " + i + ": In Which Absolutely Everything Happens At Once", author: show, duration: 3605, published: 1.79e12 }))
+        property var results: [{ title: show, author: "Maximiliane Josephine von Hohenzollern-Sigmaringen", count: 1204, feedUrl: "f1" }, { title: "Fogcast", author: "Tobin Rask", count: 12, feedUrl: "f2" }]
+        signal said(string text); signal episodesChanged(string itemId); signal feedLoaded(string itemId, var episodes, string error)
+        function episodes(item, filter) { return item.media.episodes.map(e => ({ id: e.id, title: e.title, published: 1.79e12, duration: 3605, description: "<p>Notes with a <a href='https://example.org'>link</a>.</p>" })) }
+        function loadFeed(item) { feedLoaded(item.id, [1, 2].map(i => ({ url: "u" + i, title: "Old Episode " + i + ": Low Visibility On An Unreasonably Long Winter Evening", published: 1.6e12, duration: 0, description: "" })), "") }
+        function showWith(feed) { return feed === "f1" ? "p1" : "" } function keepsNew() { return true } function setKeepsNew() {}
+        function search() {} function subscribe() {} function setSubscribed() {} function fetchEpisode() {} function refresh() {} }
     property QtObject m_Mixes: QtObject { signal saveFailed(string name)
         property var playlists: [{ id: "m1", name: "An Extremely Long Playlist Name That Keeps Going And Going", count: 3, wanted: 1, cover: "" }, { id: "m2", name: "Night drive", count: 412, wanted: 0, cover: "" }]
         function songs() { return [{ itemId: "nd:1", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305, wanted: false },

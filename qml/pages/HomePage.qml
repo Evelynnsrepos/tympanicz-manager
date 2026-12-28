@@ -9,6 +9,11 @@ PageScaffold {
     signal openItem(string itemId)
     property var shelves: []
     property var suggested: []   // on-device suggestions, refreshed when the library or progress changes
+    property bool marked: false  // something was marked as played: fetch the shelves once the server knows
+    // From every podcast library, whichever library is open.
+    readonly property var fresh: Podcasts.recent.length === 0 ? [] : [{ label: qsTr("New episodes"), type: "episode",
+        entities: Podcasts.recent.map(e => ({ id: e.itemId, recentEpisode: { id: e.episodeId, title: e.title }, media: { metadata: { title: e.author } } })) }]
+    readonly property var served: shelves.filter(s => fresh.length === 0 || s.id !== "newest-episodes")
     readonly property int hour: new Date().getHours()
 
     title: hour < 5 ? qsTr("Up late") : hour < 12 ? qsTr("Good morning") : hour < 18 ? qsTr("Good afternoon") : qsTr("Good evening")
@@ -32,7 +37,14 @@ PageScaffold {
     Component.onCompleted: refresh()
     Connections { target: Library; function onLibraryIdChanged() { home.refresh() } }
     Connections { target: Library; function onCountChanged() { home.refreshSuggestions() } }
-    Connections { target: Abs; function onProgressChanged() { home.refreshSuggestions() } }
+    Connections {
+        target: Abs
+        function onProgressChanged() {
+            home.refreshSuggestions()
+            if (home.marked) { home.marked = false; home.refresh() }
+        }
+    }
+    Connections { target: App; function onFinishedSet() { home.marked = true } }
     Connections {
         target: Abs
         function onShelvesLoaded(libraryId, list) {
@@ -52,7 +64,7 @@ PageScaffold {
         spacing: Theme.spacing * 2
         // Suggestions are a shelf of their own, first, so the list never has a header that grows.
         model: (home.suggested.length > 0 ? [{ label: qsTr("Suggested for you"), suggested: true, entities: home.suggested }] : [])
-               .concat(home.shelves)
+               .concat(home.served.slice(0, 1), home.fresh, home.served.slice(1))   // the server's first is "Continue listening"
         delegate: Column {
             id: shelf
             required property var modelData
@@ -83,7 +95,7 @@ PageScaffold {
                     episodeId: ep ? ep.id : ""
                     person: sug ? "" : (modelData.media.metadata.authorName || "")
                     onClicked: home.openItem(itemId)
-                    onPlayClicked: App.playItem(itemId, ep ? ep.id : "")
+                    onPlayClicked: Podcasts.shows[itemId] && !ep ? home.openItem(itemId) : App.playItem(itemId, ep ? ep.id : "")
                 }
             }
         }

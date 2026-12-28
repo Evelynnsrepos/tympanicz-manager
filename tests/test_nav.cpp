@@ -28,7 +28,10 @@ private slots:
     {
         const QVariantMap book { { "itemId", "li_1" }, { "author", "Mara" }, { "ebook", true } };
         QCOMPARE(ActionRules::keysFor(book, true, false),
-                 QStringList({ "play", "playNext", "addToQueue", "addToPlaylist", "read", "download", "goTo", "details" }));
+                 QStringList({ "play", "playNext", "addToQueue", "addToPlaylist", "read", "download", "markPlayed", "goTo", "details" }));
+        QVERIFY(ActionRules::keysFor(book, false, false, false, true).contains("markUnplayed"));   // also offline
+        const QVariantMap show { { "itemId", "li_3" }, { "author", "Mara" }, { "mediaType", "podcast" } };
+        QCOMPARE(ActionRules::keysFor(show, true, false), QStringList({ "goTo", "details" }));   // its episodes play, not the show
         // Offline: no playlist edits; a downloaded copy offers removal instead.
         QVERIFY(!ActionRules::keysFor(book, false, true).contains("addToPlaylist"));
         QVERIFY(ActionRules::keysFor(book, false, true).contains("removeDownload"));
@@ -38,7 +41,7 @@ private slots:
         QCOMPARE(ActionRules::kindOf(song), QString("track"));
         QVERIFY(ActionRules::keysFor(song, true, false).contains("like") && !ActionRules::keysFor(book, true, false).contains("like"));
         QVERIFY(ActionRules::keysFor(song, true, false, true).contains("unlike"));
-        QVERIFY(!ActionRules::keysFor(song, true, false).contains("details"));
+        QVERIFY(!ActionRules::keysFor(song, true, false).contains("details") && !ActionRules::keysFor(song, true, false).contains("markPlayed"));
         QVERIFY(ActionRules::keysFor(song, false, false).contains("addToPlaylist"));   // mixes work without Audiobookshelf
         QCOMPARE(ActionRules::kindOf({ { "itemId", "li_2" }, { "episodeId", "ep1" } }), QString("episode"));
     }

@@ -36,6 +36,7 @@ Arrows point down only. A lower module never includes a higher one.
 | media | `src/media/` | Between the servers and the players and downloads. `MediaStore` (its API, `Media` in QML) and `MediaWorker` (its own thread), `RemoteFile` (one file being fetched in pieces, with retries), `ByteRanges` (which pieces are here; unit-tested), `StreamServer` (gives the pieces to the player on 127.0.0.1). See "Streaming and downloads" | step 4 |
 | downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice). `Handoff`: what each channel plays, its place and its queue in `queue/<channel>.json`, offered on the user's other devices | step 2 |
+| podcasts | `src/podcasts/` | `Podcasts`: subscriptions on the Audiobookshelf server, finding shows, new episodes, older ones from the feed (see "Podcasts"; unit-tested) | step 4 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
@@ -117,6 +118,22 @@ is stuck waiting for the network.
 
 What is done offline is kept on this device until the server has it: progress and listening time (`progress.json`),
 bookmarks (`abs/keptBookmarks`), likes and plays (`navidrome.json`), each with the time it really happened.
+
+## Podcasts
+
+Audiobookshelf has no subscriptions per user. A show in its podcast library with `autoDownloadEpisodes` on is a
+subscription, for everyone on that server; only admins can add shows or have episodes fetched. `Podcasts::subscribe`
+reads the feed through the server, creates the show and asks for its 3 newest episodes. After that the server's own
+schedule (hourly by default) finds new ones, also while no app is open. Unsubscribing only turns that off.
+
+The app asks for `recent-episodes` at sign-in, when the server is back and every 30 minutes. New means: unplayed and
+on the server for less than 30 days. For shows with "Keep new episodes on this device" (`podcasts/keepNew/<itemId>`,
+per device: the time of the last one handled) those are downloaded, each once. While the server fetches episodes the
+user asked for, `episode-downloads` is read every 3 seconds; what has left that list has arrived or failed.
+
+Played is `isFinished` in the same progress record books use. `AppContext::setFinished` writes it through
+`ProgressSync`, so it works offline; `ProgressSync::place` gives the newest state. An item loaded in the player is
+unloaded first, or the next place it saves would undo the mark.
 
 ## Continue on another device
 

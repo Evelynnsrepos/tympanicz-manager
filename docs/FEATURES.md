@@ -88,7 +88,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [ ] Full user equalizer
 - [ ] Smart playlists (recently added, most played, ...)
 - [x] Suggestions from your own listening history (on device, no cloud)
-- [ ] Podcasts: subscribe, auto-download new episodes, mark played
+- [x] Podcasts: find by name or feed link, subscribe, the server fetches new episodes by itself, "New episodes" on Home, older episodes on request
+- [x] Keep a podcast's new episodes on this device (switch per show)
+- [x] Mark episodes as played and books as finished, or take it back; also offline
 - [x] Listening stats: total, today, streak, last 7 days, most listened
 - [x] Lyrics where available (synced from LRCLIB, tap a line to jump)
 - [x] **Track trims**: mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; timeline editor with preview; works for books, podcasts and songs

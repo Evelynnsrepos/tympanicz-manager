@@ -67,6 +67,8 @@ Item {
         ["item menu closes", () => { check(menu.visible, "menu did not open"); menu.dismiss() }],
         ["details (F3)", () => Nav.openItem(probe.itemId)],
         ["details back", () => Nav.back()],
+        ["podcast (F9)", () => { for (const id in Podcasts.shows) { Nav.openItem(id); break } }],
+        ["podcast back", () => Nav.back()],
         ["link to author", () => check(Nav.link(App.link("author", "Tester")), "author link")],
         ["link to a place", () => { Library.groupField = ""; check(Nav.link("tympanicz://home"), "place link") }],
         ["bad link refused", () => check(!Nav.link("https://example.org"), "bad link accepted")],

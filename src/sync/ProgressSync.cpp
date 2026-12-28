@@ -163,15 +163,17 @@ void ProgressSync::sendAfter(const QString &last)
     });
 }
 
-double ProgressSync::resumeTime(const QString &itemId, const QString &episodeId) const
+QVariantMap ProgressSync::place(const QString &itemId, const QString &episodeId) const
 {
     const QVariantMap local = m_local.value(key(itemId, episodeId)).toMap();
     const QVariantMap server = m_abs->progressFor(itemId, episodeId);
-    const qint64 localAt = local.value("lastUpdate").toLongLong();
-    const qint64 serverAt = server.value("lastUpdate").toLongLong();
-    if (local.isEmpty() || (!server.isEmpty() && serverAt > localAt))
-        return server.value("currentTime").toDouble();
-    return local.value("currentTime").toDouble();
+    const bool serverIsNewer = server.value("lastUpdate").toLongLong() > local.value("lastUpdate").toLongLong();
+    return local.isEmpty() || (!server.isEmpty() && serverIsNewer) ? server : local;
+}
+
+double ProgressSync::resumeTime(const QString &itemId, const QString &episodeId) const
+{
+    return place(itemId, episodeId).value("currentTime").toDouble();
 }
 
 void ProgressSync::load()

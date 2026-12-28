@@ -44,6 +44,7 @@ Item {
     function play(group, index) {
         const it = group.items[index]
         if (group.key === "music" || group.key === "youtube") App.playList(group.items, index)
+        else if (Podcasts.shows[it.itemId] && !it.episodeId) Nav.openItem(it.itemId)   // its episodes play, not the show
         else App.playItem(it.itemId, it.episodeId || "")
         remember(query)
         done()

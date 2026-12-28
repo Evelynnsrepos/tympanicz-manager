@@ -35,6 +35,7 @@ public:
     bool busy() const { return m_pending > 0; }
     QString serverUrl() const { return m_server; }
     QString username() const { return m_username; }
+    bool isAdmin() const { return m_admin; }   // may add podcasts to the server
     QString token() const { return m_token; }
     // Which login this is, also while signed out of it. Empty before the first one.
     QString accountId() const { return m_server.isEmpty() ? QString() : m_server + '|' + m_username; }
@@ -92,9 +93,14 @@ public:
         request("GET", path, {}, std::move(ok), std::move(fail));
     }
     void postJson(const QString &path, const QJsonDocument &body, std::function<void(const QJsonDocument &)> ok,
-                  std::function<void(int status, const QString &message)> fail = {})
+                  std::function<void(int status, const QString &message)> fail = {}, int timeoutMs = 20000)
     {
-        request("POST", path, body, std::move(ok), std::move(fail));
+        request("POST", path, body, std::move(ok), std::move(fail), true, timeoutMs);
+    }
+    void patchJson(const QString &path, const QJsonDocument &body, std::function<void(const QJsonDocument &)> ok,
+                   std::function<void(int status, const QString &message)> fail = {})
+    {
+        request("PATCH", path, body, std::move(ok), std::move(fail));
     }
     // Direct progress write, used for offline progress replay.
     // Re-reads one item's progress from the server (another device may have moved it), then
@@ -128,7 +134,7 @@ private:
     using ErrorHandler = std::function<void(int status, const QString &message)>;
     // A 401 first tries the refresh token once, then repeats the call (retry = false on the repeat).
     void request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
-                 Handler onOk, ErrorHandler onError = {}, bool retry = true);
+                 Handler onOk, ErrorHandler onError = {}, bool retry = true, int timeoutMs = 20000);
     // Audiobookshelf 2.26+ access tokens expire; trade the refresh token for new ones.
     // done gets 200 (new tokens), 401 (refused: sign in again) or 0 (no usable answer).
     void refreshSession(std::function<void(int status)> done);
@@ -154,5 +160,5 @@ private:
     QTimer m_retry{this};                         // looks for the server again while it can't be reached
     int m_pending = 0;
     int m_accountNr = 0;                      // goes up at every change of account, so late answers are known
-    bool m_online = true;
+    bool m_online = true, m_admin = false;
 };

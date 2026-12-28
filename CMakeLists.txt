@@ -32,6 +32,7 @@ qt_add_executable(tympanicz
     src/media/ByteRanges.h src/media/RemoteFile.h src/media/RemoteFile.cpp src/media/StreamServer.h src/media/StreamServer.cpp
     src/media/MediaWorker.h src/media/MediaWorker.cpp src/media/MediaStore.h src/media/MediaStore.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
+    src/podcasts/Podcasts.h src/podcasts/Podcasts.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
     src/player/ChannelMixer.h src/player/ChannelMixer.cpp
     src/player/CleanupDsp.h src/player/CleanupDsp.cpp
@@ -90,6 +91,7 @@ qt_add_qml_module(tympanicz
         qml/components/LikeButton.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
         qml/components/MadeBookRow.qml
+        qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
         qml/components/Segments.qml
@@ -147,6 +149,7 @@ qt_add_qml_module(tympanicz
         qml/pages/MusicPage.qml
         qml/pages/MixesPage.qml
         qml/pages/MixImportSheet.qml
+        qml/pages/FindPodcastsSheet.qml
         qml/pages/GetMusicPage.qml
         qml/pages/AudiobookDialog.qml
         qml/desktop/DesktopShell.qml
@@ -302,6 +305,13 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_abs PRIVATE Qt6::Gui Qt6::Network Qt6::Test ZLIB::ZLIB)
     add_test(NAME test_abs COMMAND test_abs)
     set_tests_properties(test_abs PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_podcasts tests/test_podcasts.cpp tests/FakeServer.h src/podcasts/Podcasts.cpp src/abs/AbsClient.cpp
+        src/abs/AbsLists.cpp src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp
+        src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+    target_include_directories(test_podcasts PRIVATE src)
+    target_link_libraries(test_podcasts PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_podcasts COMMAND test_podcasts)
+    set_tests_properties(test_podcasts PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_lyrics tests/test_lyrics.cpp src/lyrics/Lyrics.cpp)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)

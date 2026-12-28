@@ -36,6 +36,7 @@ deleting its settings and data folders) removes everything else.
 | Your Audiobookshelf server | when you add files to your library | the files you confirm in the "Add files" sheet, their title and author |
 | Your Get music service (tympanicz-fetch) | when you add music files | the files you confirm in the "Add files" sheet |
 | Your Navidrome server | if you add one | login, what you play and when (also what you played offline), liked songs, searches (also for songs of an imported playlist) |
+| Your Audiobookshelf server | when you look for a podcast, subscribe or fetch an episode | your search words or the feed's address, and your country setting. Your server passes the search on to Apple's podcast directory, and fetches feeds, covers and episodes from each podcast's own host |
 | LRCLIB (lrclib.net) | when lyrics are shown | track title, artist, album, duration; your IP address |
 | The Invidious instance you entered | when you search or play YouTube songs, open a playlist with YouTube songs, or import playlists | search terms (for an import: artist and title of songs your music server doesn't have), video ids; your IP address |
 | Any image link you set as a theme background, or that a theme you installed uses | once, when set | a normal download request; your IP address |

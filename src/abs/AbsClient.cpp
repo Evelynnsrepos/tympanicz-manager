@@ -61,14 +61,14 @@ AbsClient::AbsClient(QObject *parent) : QObject(parent)
 }
 
 void AbsClient::request(const QByteArray &verb, const QString &path, const QJsonDocument &body,
-                        Handler onOk, ErrorHandler onError, bool retry)
+                        Handler onOk, ErrorHandler onError, bool retry, int timeoutMs)
 {
     QNetworkRequest req(QUrl(m_server + path));
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     req.setRawHeader("x-return-tokens", "true");
     if (!m_token.isEmpty())
         req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
-    req.setTransferTimeout(20000);
+    req.setTransferTimeout(timeoutMs);
 
     QNetworkReply *reply = m_net.sendCustomRequest(req, verb, body.isNull() ? QByteArray() : body.toJson());
     ++m_pending;
@@ -99,7 +99,7 @@ void AbsClient::request(const QByteArray &verb, const QString &path, const QJson
         if (status == 401 && retry && !m_refresh.isEmpty()) {
             refreshSession([=](int refreshStatus) {
                 if (refreshStatus == 200)
-                    request(verb, path, body, onOk, onError, false);
+                    request(verb, path, body, onOk, onError, false, timeoutMs);
                 else if (onError)   // 0 = no usable answer: stay signed in and offline
                     onError(refreshStatus, msg);
                 else
@@ -211,6 +211,7 @@ void AbsClient::useAccount(const QString &server, const QString &username, const
     m_username = username;
     m_token = token;
     m_refresh = refresh;
+    m_admin = false;
     m_libraries.clear();
     m_progress.clear();
     m_bookmarks.clear();
@@ -329,6 +330,7 @@ void AbsClient::applyUser(const QVariantMap &user)
         m_refresh = user.value("refreshToken").toString();
     if (user.contains("username"))
         m_username = user.value("username").toString();
+    m_admin = user.value("type") == "root" || user.value("type") == "admin";
     m_bookmarks = user.value("bookmarks").toList();
     applyKeptBookmarks();
     emit bookmarksChanged();

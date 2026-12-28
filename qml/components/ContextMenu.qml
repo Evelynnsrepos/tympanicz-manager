@@ -22,11 +22,13 @@ Menu {
         const it = menu.item
         if (Actions.run(key, it)) {
             const said = { playNext: qsTr("Plays next"), addToQueue: qsTr("Added to queue"),
-                           download: qsTr("Downloading %1").arg(it.title), removeDownload: qsTr("Download removed") }
+                           download: qsTr("Downloading %1").arg(it.title), removeDownload: qsTr("Download removed"),
+                           markPlayed: it.episodeId ? qsTr("Marked as played") : qsTr("Marked as finished"),
+                           markUnplayed: it.episodeId ? qsTr("Marked as not played") : qsTr("Marked as not finished") }
             if (said[key]) Nav.toast(said[key])
             return
         }
-        if (key === "details") Nav.openItem(it.itemId)
+        if (key === "details" || (key === "goTo" && it.episodeId)) Nav.openItem(it.itemId)
         else if (key === "read") Reader.openItem(it.itemId, it.title || "", it.ebookFormat || "epub")
         else if (key === "goTo") Nav.link(App.link(it.itemId.startsWith("nd:") ? "artist" : "author", it.author))
         else if (key === "addToPlaylist") menu.playlists.popup()

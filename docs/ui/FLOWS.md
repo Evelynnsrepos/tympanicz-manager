@@ -183,15 +183,21 @@ The full design is [CHANNELS.md](CHANNELS.md). In short:
 
 ## F9. Podcasts
 
-**Doors:** Library › PODCASTS tab; Home's new-episodes shelf; Search.
+**Doors:** Library › PODCASTS tab; Home's "New episodes" shelf; Search.
 
-1. Show grid; a pink `accentAlt` dot marks shows with unplayed new episodes.
-2. Show detail (L2): cover, title, description, ○ Subscribe / auto-download toggle, then the
-   episode list, newest first. Filter chips: All · Unplayed · Downloaded.
-3. Episode row: title, date, length, progress, play, download, `⋯` (A1 plus ○ Mark played).
+1. Show grid; a pink `accentAlt` dot marks shows with unplayed new episodes. The podcast button in the toolbar
+   (and in the empty library) opens **Find podcasts** (L3): a name or a link to a feed, then Subscribe.
+2. Show detail (L2): cover, title, description, Subscribe / Unsubscribe, "Keep new episodes on this device", then
+   the episode list, newest first. Filter chips: All · Unplayed · Downloaded · Not on your server (admins: older
+   episodes from the feed, each with Get).
+3. Episode row: title, date, length or place, played, play, download, `⋯` (A1). A show itself doesn't play: its
+   play button opens it.
 4. Episode detail is not a level of its own. Pressing an episode's title expands its notes in
    the row (accordion), keeping S2.
-5. Playing an episode makes Now playing default to Show notes.
+5. ○ Playing an episode makes Now playing default to Show notes.
+
+**Goes wrong:** the server can't read the feed or fetch an episode → a toast says so.
+**Test:** subscribe to a feed; 3 episodes arrive. Mark one as played offline; after reconnecting it is played on the server.
 
 ## F10. Ebooks
 
@@ -394,7 +400,7 @@ test before the UI rework PRs land. Planned ones only reserve the slot.
 | ○ Equalizer | Settings › Playback | – | ○ | ○ |
 | ○ Smart playlists | Music › Playlists (as generated entries) | F15 | ○ | ○ |
 | Suggestions | Home › Suggested | F2 | ✓ | ✓ |
-| ○ Podcast subscribe, auto-download, mark played | Show detail, episode row | F9 | ○ | ○ |
+| Podcast subscribe, auto-download, mark played | Find podcasts, show detail, episode row | F9 | ✓ | ✓ |
 | Listening stats | Stats | F21 | ✓ | ✓ |
 | Lyrics | Now playing › Lyrics | F16 | ✓ | ✓ |
 | Track trims | Now playing › Edit trims | F7 | ✓ | ✓ |

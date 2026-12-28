@@ -1,4 +1,4 @@
-// ItemCard: cover + title + author tile with a progress strip and a "downloaded" badge.
+// ItemCard: cover + title + author tile with a progress strip a "downloaded" badge and a "new episodes" dot.
 // Right-click or long-press opens the shared item menu (law A3) unless `menu` is off (groups, albums).
 import QtQuick
 import Tympanicz
@@ -14,9 +14,11 @@ Item {
     property bool menu: true
     property string person: author   // the author or artist "Go to" opens
     property string episodeId: ""
+    property bool fresh: false         // a podcast with new episodes
     signal clicked()
     signal playClicked()
-    function openMenu() { if (menu) Nav.menu({ itemId: itemId, episodeId: episodeId, title: title, author: person }) }
+    function openMenu() { if (menu) Nav.menu({ itemId: itemId, episodeId: episodeId, title: title, author: person,
+                                             mediaType: Podcasts.shows[itemId] ? "podcast" : "" }) }
     width: 170
     height: 240
 
@@ -64,6 +66,14 @@ Item {
                 width: 22; height: 22; radius: Ui.pill(22)
                 color: Theme.accent
                 Icon { anchors.centerIn: parent; name: "download"; size: 13; color: Theme.accentText }
+            }
+            Rectangle {
+                visible: card.fresh
+                anchors { top: parent.top; left: parent.left; margins: Theme.spacing }
+                width: 12; height: 12; radius: Ui.pill(12)
+                color: Theme.accentAlt
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("New episodes")
             }
             IconButton {
                 anchors { right: parent.right; bottom: parent.bottom; margins: Theme.spacing }

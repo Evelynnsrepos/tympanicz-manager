@@ -27,11 +27,13 @@ QVariantList ItemActions::forItem(const QVariantMap &item) const
         { "unlike", { tr("Remove from liked songs"), "heart" } },
         { "download", { tr("Download"), "download" } },
         { "removeDownload", { tr("Remove download"), "trash-2" } },
+        { "markPlayed", { kind == "episode" ? tr("Mark as played") : tr("Mark as finished"), "check" } },
+        { "markUnplayed", { kind == "episode" ? tr("Mark as not played") : tr("Mark as not finished"), "undo-2" } },
         { "goTo", { goTo, "user-round" } },
         { "details", { tr("Details"), "info" } },
     };
     QVariantList out;
-    for (const QString &k : ActionRules::keysFor(item, m_abs->online(), m_downloads->isDownloaded(id, ep), m_navidrome->isLiked(id)))
+    for (const QString &k : ActionRules::keysFor(item, m_abs->online(), m_downloads->isDownloaded(id, ep), m_navidrome->isLiked(id), m_app->isFinished(id, ep)))
         out << QVariantMap { { "key", k }, { "label", names[k].first }, { "icon", names[k].second } };
     return out;
 }
@@ -51,6 +53,8 @@ bool ItemActions::run(const QString &key, const QVariantMap &item)
         m_downloads->download(id, ep, item.value("title").toString());
     } else if (key == "like" || key == "unlike") {
         m_navidrome->setLiked(id, key == "like");
+    } else if (key == "markPlayed" || key == "markUnplayed") {
+        m_app->setFinished(item, key == "markPlayed");
     } else if (key == "removeDownload") {
         m_downloads->remove(id, ep);
     } else {
