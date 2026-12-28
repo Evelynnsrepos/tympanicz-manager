@@ -72,8 +72,8 @@ ColumnLayout {
         SettingRow {
             visible: !root.preset
             label: qsTr("Name")
-            // What Read4U takes as a name.
-            TField { id: nameField; width: parent.width; maximumLength: 40; validator: RegularExpressionValidator { regularExpression: /[\w\u00C0-\u024F][\w\u00C0-\u024F -]*/ } Accessible.name: qsTr("Name") }
+            // What Read4U takes as a name. The letters themselves, since QRegularExpression has no \u codes.
+            TField { id: nameField; width: parent.width; maximumLength: 40; validator: RegularExpressionValidator { regularExpression: /[\wÀ-ɏ][\wÀ-ɏ -]*/ } Accessible.name: qsTr("Name") }
         }
         VoiceChoice { label: qsTr("English books"); labels: root.about.en || []; value: root.en; onPicked: value => root.en = value }
         VoiceChoice { label: qsTr("German books"); labels: root.about.de || []; value: root.de; onPicked: value => root.de = value }
