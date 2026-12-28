@@ -3,7 +3,6 @@
 #include "ZipFile.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QtEndian>
 
@@ -14,23 +13,34 @@ quint16 u16(const QByteArray &d, qsizetype at) { return qFromLittleEndian<quint1
 quint32 u32(const QByteArray &d, qsizetype at) { return qFromLittleEndian<quint32>(d.constData() + at); }
 }
 
-ZipFile::ZipFile(const QString &path) : m_path(path)
+ZipFile::ZipFile(const QString &path) : m_file(path)
 {
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
+    if (!m_file.open(QIODevice::ReadOnly))
         return;
-    m_data = f.readAll();   // shortcut: whole file in memory; fine for EPUBs, stream if huge comics show up
+    if (const uchar *data = m_file.map(0, m_file.size()))
+        m_data = QByteArray::fromRawData(reinterpret_cast<const char *>(data), m_file.size());
+    else
+        m_data = m_file.readAll();
+    m_ok = readEntries();
+    if (!m_ok) {   // Windows can't delete a damaged file that is still open
+        m_data.clear();
+        m_file.close();
+    }
+}
+
+bool ZipFile::readEntries()
+{
     // End of central directory: last 0x06054b50 within the trailing 64 KiB comment window.
     qsizetype eocd = -1;
     for (qsizetype i = m_data.size() - 22; i >= 0 && i >= m_data.size() - 65557; --i)
         if (u32(m_data, i) == 0x06054b50) { eocd = i; break; }
     if (eocd < 0)
-        return;
+        return false;
     const int count = u16(m_data, eocd + 10);
     qsizetype p = u32(m_data, eocd + 16);
     for (int n = 0; n < count; ++n) {
         if (p + 46 > m_data.size() || u32(m_data, p) != 0x02014b50)
-            return;
+            return false;
         Entry e;
         e.method = u16(m_data, p + 10);
         e.compressed = u32(m_data, p + 20);
@@ -40,7 +50,7 @@ ZipFile::ZipFile(const QString &path) : m_path(path)
         m_entries.insert(QString::fromUtf8(m_data.mid(p + 46, nameLen)), e);
         p += 46 + nameLen + extraLen + commentLen;
     }
-    m_ok = true;
+    return true;
 }
 
 QStringList ZipFile::names() const

@@ -1,5 +1,5 @@
 # Nix package for Tympanicz, used by flake.nix. Also works with plain callPackage.
-{ lib, stdenv, cmake, ninja, pkg-config, kdePackages, zlib }:
+{ lib, stdenv, cmake, ninja, pkg-config, kdePackages, libarchive, zlib }:
 
 stdenv.mkDerivation {
   pname = "tympanicz";
@@ -9,6 +9,7 @@ stdenv.mkDerivation {
     root = ../..;
     fileset = lib.fileset.unions [
       ../../CMakeLists.txt
+      ../../cmake
       ../../fonts
       ../../packaging
       ../../qml
@@ -18,12 +19,13 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [ cmake ninja pkg-config kdePackages.wrapQtAppsHook ];
-  buildInputs = [ zlib ] ++ (with kdePackages; [
+  buildInputs = [ libarchive zlib ] ++ (with kdePackages; [
     qtbase
     qtdeclarative
     qtmultimedia
     qtspeech
     qtsvg
+    qtimageformats
     qtwayland
     qtkeychain
   ]);

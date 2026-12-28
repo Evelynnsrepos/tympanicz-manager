@@ -17,7 +17,7 @@ jobs:
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.10.*'
-          modules: 'qtmultimedia qtspeech'
+          modules: 'qtmultimedia qtspeech qtimageformats'
           cache: true
       - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release -j 4

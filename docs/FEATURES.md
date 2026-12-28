@@ -58,6 +58,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 
 ## Step 4: Replace Spotify and Audible
 - [x] EPUB reader: themed, chapters, font size, position remembered, progress % sent to the server
+- [x] Comics (CBZ and CBR): swipe, tap or arrow keys to turn pages, zoom, page slider; your page is kept and shared with the Audiobookshelf web reader
+- [ ] Comics: two pages side by side, right-to-left reading for manga
 - [x] PDF and other ebook formats open in the system viewer
 - [x] Read any EPUB aloud with offline system voices (speed, voice, follows chapters, ducks music)
 - [x] Music alongside an audiobook, podcast or read-aloud: two channels, own volume each, music ducks under speech

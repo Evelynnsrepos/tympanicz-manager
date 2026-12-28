@@ -46,7 +46,7 @@ qt_add_executable(tympanicz
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp src/lyrics/SpokenText.h src/lyrics/SpokenText.cpp
     src/lyrics/ReadAlong.h src/lyrics/ReadAlong.cpp
-    src/ebook/EbookReader.h src/ebook/EbookReader.cpp
+    src/ebook/EbookReader.h src/ebook/EbookReader.cpp src/ebook/ComicBook.h src/ebook/ComicBook.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
     src/ebook/AudiobookMaker.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
@@ -161,6 +161,7 @@ qt_add_qml_module(tympanicz
         qml/wrapped/WrappedRanking.qml qml/wrapped/WrappedBars.qml qml/wrapped/WrappedTotals.qml
         qml/pages/ReaderView.qml
         qml/pages/ReaderContent.qml
+        qml/pages/ComicPages.qml
         qml/pages/YouTubePage.qml
         qml/pages/MusicPage.qml
         qml/pages/ArtistView.qml
@@ -301,9 +302,9 @@ if(TYMPANICZ_SCANNER)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_SCANNER)
     target_link_libraries(tympanicz PRIVATE ZXing::ZXing)
 endif()
+include(cmake/Archive.cmake)
 # Logins live in the OS keychain through QtKeychain: built from source as a static library, or the
 # system's copy for distro packages (they build without network).
-option(TYMPANICZ_SYSTEM_KEYCHAIN "Link the system's QtKeychain instead of downloading it" OFF)
 if(TYMPANICZ_SYSTEM_KEYCHAIN)
     find_package(Qt6Keychain REQUIRED)
 else()
@@ -324,7 +325,7 @@ else()
         GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(qtkeychain)
 endif()
-target_link_libraries(tympanicz PRIVATE qt6keychain)
+target_link_libraries(tympanicz PRIVATE qt6keychain tympanicz_archive)
 target_include_directories(tympanicz PRIVATE src)
 target_link_libraries(tympanicz PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Network Qt6::Widgets)
 
@@ -354,10 +355,10 @@ if(TYMPANICZ_TESTS)
     add_test(NAME test_mixes COMMAND test_mixes)
     qt_add_executable(test_abs tests/test_abs.cpp tests/FakeServer.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp
-        src/ebook/EbookReader.cpp ${MEDIA_SOURCES}
+        src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp ${MEDIA_SOURCES}
         src/core/ZipFile.cpp)
     target_include_directories(test_abs PRIVATE src)
-    target_link_libraries(test_abs PRIVATE Qt6::Gui Qt6::Network Qt6::Test ZLIB::ZLIB)
+    target_link_libraries(test_abs PRIVATE Qt6::Gui Qt6::Network Qt6::Test ZLIB::ZLIB tympanicz_archive)
     add_test(NAME test_abs COMMAND test_abs)
     set_tests_properties(test_abs PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_podcasts tests/test_podcasts.cpp tests/FakeServer.h src/podcasts/Podcasts.cpp src/abs/AbsClient.cpp
@@ -379,9 +380,9 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_readalong PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_readalong COMMAND test_readalong)
     set_tests_properties(test_readalong PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
-    target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
+    target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain tympanicz_archive)
     add_test(NAME test_ebook COMMAND test_ebook)
     qt_add_executable(test_read4u tests/test_read4u.cpp src/ebook/Read4USetup.cpp)
     target_include_directories(test_read4u PRIVATE src)

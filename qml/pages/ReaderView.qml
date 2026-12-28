@@ -13,7 +13,7 @@ Popup {
     modal: true
     visible: Reader.open || Reader.busy
     closePolicy: Popup.CloseOnEscape
-    onClosed: { ReadAloud.stop(); Reader.close() }
+    onClosed: if (Reader.open || Reader.busy) { ReadAloud.stop(); Reader.close() }   // else it closed by itself
     padding: 0
     background: Rectangle { color: Theme.background }
     contentItem: ReaderContent { onCloseRequested: view.close() }

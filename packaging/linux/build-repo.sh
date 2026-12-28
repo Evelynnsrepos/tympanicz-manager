@@ -21,7 +21,7 @@ apt_repo() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q
     apt-get install -yq --no-install-recommends cmake ninja-build g++ file dpkg-dev pkg-config apt-utils \
-        qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-speech-dev qtkeychain-qt6-dev zlib1g-dev
+        qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-speech-dev qtkeychain-qt6-dev zlib1g-dev libarchive-dev
     build
     local pool=pool/$VERSION_CODENAME dist=dists/$VERSION_CODENAME
     mkdir -p "$out/apt/$pool" "$out/apt/$dist/main/binary-amd64"
@@ -40,7 +40,7 @@ apt_repo() {
 
 rpm_repo() {
     dnf install -yq cmake ninja-build gcc-c++ rpm-build createrepo_c qt6-qtbase-devel qt6-qtdeclarative-devel \
-        qt6-qtmultimedia-devel qt6-qtspeech-devel qtkeychain-qt6-devel zlib-devel
+        qt6-qtmultimedia-devel qt6-qtspeech-devel qtkeychain-qt6-devel zlib-devel libarchive-devel
     build
     mkdir -p "$out/rpm/fedora-$VERSION_ID"
     cpack --config "$work/CPackConfig.cmake" -G RPM -B "$work/pkg" -D CPACK_RPM_PACKAGE_RELEASE="$release"

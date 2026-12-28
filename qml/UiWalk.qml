@@ -90,6 +90,10 @@ Item {
         ["server steps in: closes", () => { check(warning.opened, "warning did not open"); warning.close() }],
         ["chapters to make", () => AudiobookMaker.chaptersReady("tts_file_1")],
         ["chapters close", () => Popups.all(win).filter(p => p.opened && p.title === qsTr("Chapters")).forEach(p => p.close())],
+        ["comic", () => { Nav.go("home"); Reader.openItem("li_comic", probe.title, "cbz") }],
+        ["comic: next page", () => { if (Reader.open) Reader.goTo(1) }],
+        ["comic closes", () => Ui.mobileShell ? Nav.back() : Reader.close()],
+        ["comic closed", () => check(!Reader.open, "the comic did not close")],
         ["home again", () => Nav.go("home")],
         ["long lists get the page", () => { Nav.go("music"); Nav.songsRequested() }],
         ["long lists: checked", () => { const l = find(win.contentItem, i => i instanceof MusicPage).flickable

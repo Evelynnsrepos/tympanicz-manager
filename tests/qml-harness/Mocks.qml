@@ -105,9 +105,12 @@ QtObject {
     property QtObject m_ReadAlong: QtObject { property bool available: true; property bool loading: false; property bool estimated: true; property bool shown: true; property int current: 3
         property var lines: ["Chapter Three", "The lighthouse stood at the end of the land.", "Nobody had climbed it in years.", "She put her hand on the cold door, and for a moment she thought of the letters, all of them unopened, that lay in the drawer at home.", "Then she pushed.", "It gave way without a sound.", "Inside it smelled of salt and lamp oil, although no lamp had burned there since her mother was young.", "\"Hello?\"", "Only the sea answered.", "She counted the steps as she went up, the way she had when she was small.", "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft."]
         function seek(i) { current = i } }
-    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: ["The Shoreline, In Which Absolutely Everything Happens"]; property string error: ""
+    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: ["The Shoreline, In Which Absolutely Everything Happens"]; property var pages: []; property string error: ""
         property string html: ""; property bool open: false; property real startFraction: 0; property string title: m.books[0].title
-        function close() {} function goTo() {} function openItem() {} function savePosition() {} }
+        function close() { open = false; pages = [] } function goTo(n) { chapter = n; chapterChanged() } function savePosition() {}
+        function openItem(id, name) {   // opens as a comic: tall, wide and very long pages
+            title = name; pages = [[600, 900], [1200, 900], [400, 1200], [600, 900]].map((s, i) => "data:image/svg+xml;base64," + Qt.btoa('<svg xmlns="http://www.w3.org/2000/svg" width="' + s[0] + '" height="' + s[1] + '"><rect width="100%" height="100%" fill="#eee"/><rect x="5%" y="4%" width="90%" height="44%" fill="#c55"/><rect x="5%" y="52%" width="90%" height="44%" fill="#58c"/></svg>'))
+            chapter = 0; open = true } }
     property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: "https://yt.home.lan"; property var results: m.m_Navidrome.songs; function search() {} }
     property QtObject m_Navidrome: QtObject { property bool busy: false; property var playlists: []
         property var albums: [{ id: "1", title: "An Album With An Extraordinarily Long Name", author: "Some Artist With A Long Name", songCount: 30, cover: "" }]   // one album, many songs

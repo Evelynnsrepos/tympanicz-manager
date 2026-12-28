@@ -41,7 +41,7 @@ jobs:
           host: all_os   # Qt >= 6.7 ships Android packages under all_os
           target: android
           arch: android_arm64_v8a
-          modules: 'qtmultimedia qtspeech'
+          modules: 'qtmultimedia qtspeech qtimageformats'
           cache: true
       - name: Configure
         run: |
@@ -113,7 +113,7 @@ jobs:
           host: all_os
           target: android
           arch: android_x86_64
-          modules: 'qtmultimedia qtspeech'
+          modules: 'qtmultimedia qtspeech qtimageformats'
           cache: true
       - name: Build APK
         run: |

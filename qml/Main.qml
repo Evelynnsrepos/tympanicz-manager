@@ -151,6 +151,10 @@ ApplicationWindow {
         function onSaid(text) { Nav.toast(text) }
     }
     Connections {
+        target: Reader
+        function onErrorChanged() { if (Reader.error) Nav.toast(Reader.error) }
+    }
+    Connections {
         target: Podcasts
         function onSaid(text) { Nav.toast(text) }
     }

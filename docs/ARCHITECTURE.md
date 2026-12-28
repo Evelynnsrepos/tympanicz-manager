@@ -42,7 +42,7 @@ Arrows point down only. A lower module never includes a higher one.
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `AudioCleanup` and `PcmOutput` (decoded audio on its way to the speakers: cleanup, joining songs), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line. `SpokenText` and `ReadAlong`: the text of made audiobooks in time with the voice ([READ-ALONG.md](READ-ALONG.md)) | step 4 |
-| ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
+| ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `ComicBook`: comic archives to numbered page pictures (see "Comics"); `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
 | making | `src/making/` | Audiobooks made on another device ([REMOTE-MAKING.md](REMOTE-MAKING.md)): `MakeWorker` makes them here for the user's other devices, `MakeRequests` asks a computer (documents over the sync server, `JobDocs`) or the server (`BookTags` on Audiobookshelf), warns when the server steps in and can stop it; `BookSender` uploads a local file first |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `Autoplay` (similar songs when the music queue ends); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 | app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only), `OtherDevices` (this device as a remote for the user's others, and controlled by them) | step 4 |
@@ -73,9 +73,17 @@ QML:
 | `.github/workflows/packages.yml` | Runs both scripts for every distro; called by `flatpak.yml`, which puts all repos on GitHub Pages |
 | `Casks/`, `bucket/` | Homebrew cask and Scoop manifest, pointing at the latest GitHub release; the folder names are fixed by those tools |
 
-Distro packages build with `TYMPANICZ_SYSTEM_KEYCHAIN=ON` (the distro's QtKeychain); everything else
-downloads QtKeychain and links it statically. A new distro is one entry in the `packages.yml` matrix,
+Distro packages build with `TYMPANICZ_SYSTEM_KEYCHAIN=ON` (the distro's QtKeychain and libarchive); everything else
+downloads both and links them statically (`cmake/Archive.cmake` for libarchive). A new distro is one entry in the `packages.yml` matrix,
 plus a function in both scripts if its package manager is new.
+
+## Comics
+
+`EbookReader` treats each page of a CBZ or CBR as a chapter, so place, sync and progress work as for EPUBs. `ComicBook` unpacks
+the file off the main thread into `<AppData>/ebooks/<item>/00001.jpg...`: ZIP through `ZipFile`, RAR through libarchive, told
+apart by content. The five comics opened last stay unpacked. The server gets `ebookProgress` and, as Audiobookshelf's own
+comic reader does, the page number in `ebookLocation`. `ReaderContent` shows `ComicPages.qml` when `Reader.pages` is not empty.
+WebP pages need Qt's image formats module (`qtimageformats`), which every package has to bring.
 
 ## Player engine design
 

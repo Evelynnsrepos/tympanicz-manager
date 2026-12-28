@@ -7,7 +7,7 @@ pkgdesc='Audiobookshelf client for audiobooks, podcasts, ebooks and music'
 arch=(x86_64)
 url=https://github.com/Evelynnsrepos/tympanicz-manager
 license=(LicenseRef-proprietary OFL-1.1)
-depends=(qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-speech qtkeychain-qt6 zlib glibc gcc-libs hicolor-icon-theme)
+depends=(qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-speech qt6-imageformats qtkeychain-qt6 libarchive zlib glibc gcc-libs hicolor-icon-theme)
 makedepends=(cmake ninja)
 optdepends=('qt6-wayland: Wayland support'
             'speech-dispatcher: read books aloud'

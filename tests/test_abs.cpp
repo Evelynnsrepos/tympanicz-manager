@@ -1,6 +1,8 @@
 // Tests for everything that talks to Audiobookshelf, against a fake server: signing in and staying signed in
 // (AbsClient), the progress queue (ProgressSync), downloads (DownloadManager) and ebooks (EbookReader).
+#include <QDateTime>
 #include <QDir>
+#include <QImage>
 #include <QJsonArray>
 #include <QSettings>
 #include <QSignalSpy>
@@ -46,7 +48,7 @@ class AbsTest : public QObject
             return {404, "Not Found"};
         if (!r.head.contains("Bearer " + m_token.toUtf8()) && !r.path.contains("token=" + m_token.toUtf8()))
             return {401, "Unauthorized"};
-        if (r.verb == "POST")
+        if (r.verb == "POST" || r.verb == "PATCH")
             m_posted.insert(path, r.body);
         if (m_files.contains(path))
             return m_files.value(path);
@@ -456,6 +458,62 @@ private slots:
         reader.openItem("e", "E", "epub");
         QTRY_VERIFY(!reader.error().isEmpty());
         QVERIFY(!QFile::exists(got));
+    }
+
+    // ---- comics ----
+    void comicOpensAndKeepsThePage()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        // A real RAR 5 with, in this order: .hidden.png, ComicInfo.xml, "page 1.png" (1 px wide), "page 10.png" (10 px), "page 2.png" (2 px)
+        const QByteArray rar = QByteArray::fromBase64("UmFyIRoHAQDz4YLrCwEFBwAGAQGAgIAAegVz2SkCAwuBAASBAKSDAoMW3IyAAAELLmhpZGRlbi5wbmcKAxO2nTJrdGMCDHgka3j8KwIDC4wABIwApIMCboWIXYAAAQ1Db21pY0luZm8ueG1sCgMTtp0yawuaAgw8Q29taWNJbmZvLz44bB9IKAIDC8MABMMApIMCzlkqdYAAAQpwYWdlIDEucG5nCgMTtp0ya8zZAQyJUE5HDQoaCgAAAA1JSERSAAAAAQAAAAEBAAAAADdu+SQAAAAKSURBVHicY2AAAAACAAFIr6RxAAAAAElFTkSuQmCCw98C0ykCAwvEAATEAKSDAvQXTbKAAAELcGFnZSAxMC5wbmcKAxO2nTJrqq3+C4lQTkcNChoKAAAADUlIRFIAAAAKAAAAAQEAAAAAz44C0wAAAAtJREFUeJxjYGAAAAADAAG4rTpjAAAAAElFTkSuQmCCxdQyiygCAwvDAATDAKSDAojqZf2AAAEKcGFnZSAyLnBuZwoDE7adMmvxqgAMiVBORw0KGgoAAAANSUhEUgAAAAIAAAABAQAAAADcWUInAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggh13VlEDBQQA");
+        m_files["/api/items/c/ebook"] = {200, rar};
+        m_files["/api/me/progress/c"] = {200, "{}"};
+        {
+            EbookReader reader(&abs);
+            int gaps = 0;   // the phone's reader view closes the book when it is neither busy nor open
+            connect(&reader, &EbookReader::busyChanged, &reader, [&] { gaps += !reader.busy() && !reader.isOpen(); });
+            reader.openItem("c", "C", "CBR");
+            gaps = 0;   // opening closes the book before
+            QTRY_COMPARE(reader.chapter(), 0);
+            QCOMPARE(gaps, 0);
+            QCOMPARE(reader.pages().size(), 3);
+            QList<int> widths;
+            for (const QString &page : reader.pages())
+                widths.append(QImage(QUrl(page).toLocalFile()).width());
+            QCOMPARE(widths, QList<int>({1, 2, 10}));
+            reader.goTo(1);
+            reader.close();   // sends the place
+            QTRY_VERIFY(m_posted.contains("/api/me/progress/c"));
+            const QJsonObject sent = QJsonDocument::fromJson(m_posted.take("/api/me/progress/c")).object();
+            QCOMPARE(sent["ebookLocation"].toString(), QString("2"));
+            QCOMPARE(sent["ebookProgress"].toDouble(), 1.0 / 3);
+        }
+        // The second time nothing is downloaded, and the page read last on another device wins.
+        const int downloads = int(m_server.log.filter("/api/items/c/ebook").size());
+        const qint64 later = QDateTime::currentMSecsSinceEpoch() + 60000;
+        m_files["/api/me/progress/c"] = {200, json("{'ebookProgress':0.6666666666666666,'lastUpdate':" + QByteArray::number(later) + "}")};
+        EbookReader reader(&abs);
+        reader.openItem("c", "C", "cbr");
+        QTRY_COMPARE(reader.chapter(), 2);
+        QCOMPARE(int(m_server.log.filter("/api/items/c/ebook").size()), downloads);
+        reader.close();   // the last page counts as read to the end
+        QTRY_VERIFY(m_posted.contains("/api/me/progress/c"));
+        QCOMPARE(QJsonDocument::fromJson(m_posted["/api/me/progress/c"]).object()["ebookProgress"].toDouble(), 1.0);
+        // Cut off in the middle: says so, and is fetched again next time.
+        m_files["/api/items/d/ebook"] = {200, rar.left(300)};
+        reader.openItem("d", "D", "cbr");
+        QTRY_VERIFY(!reader.error().isEmpty() && !reader.busy());
+        QVERIFY(!reader.isOpen());
+        QVERIFY(QDir(data("ebooks")).entryList({"d*"}, QDir::Dirs | QDir::Files).isEmpty());
+        // Closed while it is still loading: it must not open later.
+        m_files["/api/items/f/ebook"] = {200, rar};
+        reader.openItem("f", "F", "cbz");
+        QVERIFY(reader.busy());
+        reader.close();
+        QVERIFY(!reader.busy());
+        QTest::qWait(300);
+        QVERIFY(!reader.isOpen());
     }
 
 private:
