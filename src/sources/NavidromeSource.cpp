@@ -141,6 +141,9 @@ void NavidromeSource::signOut()
     m_albums.clear();
     m_playlists.clear();
     showSongs({}, {});
+    ++m_artistRun;
+    m_artist.clear();
+    emit artistChanged();
     forgetState();
     emit albumsChanged();
     emit playlistsChanged();
@@ -153,6 +156,13 @@ void NavidromeSource::loadAlbums(const QString &sort)
     loadAlbumPage(sort, 0, ++m_albumRun);
 }
 
+QVariantMap NavidromeSource::albumEntry(const QVariantMap &a) const
+{
+    return {{"id", a.value("id")}, {"title", a.value("name")}, {"author", a.value("artist")},
+            {"year", a.value("year")}, {"songCount", a.value("songCount")},
+            {"cover", apiUrl("getCoverArt", {{"id", a.value("coverArt").toString()}, {"size", "400"}}).toString()}};
+}
+
 // The server gives at most 500 albums at a time.
 void NavidromeSource::loadAlbumPage(const QString &sort, int offset, int run)
 {
@@ -163,13 +173,8 @@ void NavidromeSource::loadAlbumPage(const QString &sort, int offset, int run)
         if (offset == 0)
             m_albums.clear();
         const QVariantList page = body.value("albumList2").toMap().value("album").toList();
-        for (const QVariant &v : page) {
-            const QVariantMap a = v.toMap();
-            m_albums.append(QVariantMap{
-                {"id", a.value("id")}, {"title", a.value("name")}, {"author", a.value("artist")},
-                {"year", a.value("year")}, {"songCount", a.value("songCount")},
-                {"cover", apiUrl("getCoverArt", {{"id", a.value("coverArt").toString()}, {"size", "400"}}).toString()}});
-        }
+        for (const QVariant &v : page)
+            m_albums.append(albumEntry(v.toMap()));
         emit albumsChanged();
         if (page.size() == 500 && sort != "random")
             loadAlbumPage(sort, offset + 500, run);

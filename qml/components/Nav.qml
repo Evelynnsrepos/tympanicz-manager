@@ -14,6 +14,7 @@ QtObject {
     signal itemRequested(string itemId)   // the shell opens the details sheet
     signal menuRequested(var item)        // {itemId, episodeId?, title, author, ebook?}
     signal songsRequested()               // Music shows Navidrome.songs (an album or an artist)
+    signal artistRequested()              // Music shows Navidrome.artist
     signal mixRequested(string id)        // Music shows this mixed playlist
     signal addFilesRequested()            // Main opens the "Add files" sheet
     signal backRequested()                // the shell closes its top sheet or station (INPUT.md §3)
@@ -23,6 +24,7 @@ QtObject {
     function go(place) { placeRequested(place) }
     function openItem(itemId) { itemRequested(itemId) }
     function openMix(id) { go("mixes"); mixRequested(id) }
+    function showArtist() { go("music"); artistRequested() }
     function menu(item) { menuRequested(item) }
     function addFiles() { addFilesRequested() }
     function back() { backRequested() }
@@ -41,7 +43,7 @@ QtObject {
             go("library")
             break
         case "album": Navidrome.openAlbum(l.id, ""); go("music"); songsRequested(); break
-        case "artist": Navidrome.search(l.id); go("music"); songsRequested(); break
+        case "artist": Navidrome.openArtist(l.id); showArtist(); break
         default: return false
         }
         return true

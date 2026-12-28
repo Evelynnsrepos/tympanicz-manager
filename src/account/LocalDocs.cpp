@@ -24,7 +24,7 @@ namespace {
 // tray, last library, queue, file paths) stay local.
 const char *const kPrefixes[] = {"trims/", "rate/", "ebook/", "cleanup/"};
 const char *const kKeys[] = {"player/skipBack", "player/skipForward", "player/songCrossfade",
-                             "player/gapless", "player/evenLoudness",
+                             "player/autoplay", "player/gapless", "player/evenLoudness",
                              "readAloud/speed", "youtube/instance", "profile/name", "theme/path",
                              "mixer/mode", "mixer/duck", "mixer/duckLevel"};
 // Also, unless the user turned it off on this device.

@@ -120,7 +120,7 @@ Item {
                     Text {
                         width: parent.width - num.width - up.width - rm.width - Theme.spacing * 1.8
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.title + (modelData.author ? " – " + modelData.author : "")
+                        text: modelData.title + (modelData.author ? " – " + modelData.author : "") + (modelData.auto ? " · " + qsTr("similar song") : "")
                         color: index === panel.queue.index ? Theme.accent : Theme.text
                         elide: Text.ElideRight
                     }

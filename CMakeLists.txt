@@ -14,6 +14,7 @@ qt_add_executable(tympanicz
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
+    src/app/Autoplay.h src/app/Autoplay.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/core/ZipFile.h src/core/ZipFile.cpp
@@ -52,7 +53,7 @@ qt_add_executable(tympanicz
     src/making/MakeRequests.h src/making/MakeRequests.cpp
     src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
-    src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
+    src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp
     src/sources/FetchClient.h src/sources/FetchClient.cpp
     src/sources/SongMatch.h src/sources/SongMatch.cpp
     src/theme/ThemeEngine.h src/theme/ThemeEngine.cpp
@@ -118,6 +119,7 @@ qt_add_qml_module(tympanicz
         qml/components/ChannelTabs.qml
         qml/components/MixerPanel.qml
         qml/components/SearchStation.qml
+        qml/components/SongRow.qml
         qml/components/Chip.qml
         qml/components/PageScaffold.qml
         qml/components/TaskSheet.qml
@@ -151,6 +153,8 @@ qt_add_qml_module(tympanicz
         qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
         qml/pages/MusicPage.qml
+        qml/pages/ArtistView.qml
+        qml/pages/WeeklySheet.qml
         qml/pages/MixesPage.qml
         qml/pages/MixImportSheet.qml
         qml/pages/FindPodcastsSheet.qml
@@ -302,7 +306,7 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_queue PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_queue COMMAND test_queue)
     qt_add_executable(test_mixes tests/test_mixes.cpp src/library/MixPlaylists.cpp src/library/MixImporter.cpp
-        src/library/PlaylistFile.cpp src/core/ZipFile.cpp src/sources/SongMatch.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
+        src/library/PlaylistFile.cpp src/core/ZipFile.cpp src/sources/SongMatch.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp
         src/sources/YouTubeSource.cpp)
     target_include_directories(test_mixes PRIVATE src)
     target_link_libraries(test_mixes PRIVATE Qt6::Network Qt6::Test ZLIB::ZLIB)
@@ -360,24 +364,30 @@ if(TYMPANICZ_TESTS)
         src/sync/Handoff.cpp src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp src/player/PlayerEngine.cpp
         src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp
         src/library/LibraryModel.cpp src/library/Suggestions.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
-        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
     target_include_directories(test_remote PRIVATE src)
     target_link_libraries(test_remote PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_remote COMMAND test_remote)
     set_tests_properties(test_remote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
-        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
     target_include_directories(test_offline PRIVATE src)
     target_link_libraries(test_offline PRIVATE Qt6::Network Qt6::Gui Qt6::Test)
     add_test(NAME test_offline COMMAND test_offline)
 
-    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp
+    qt_add_executable(test_sources tests/test_sources.cpp src/sources/YouTubeSource.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp
         src/sources/FetchClient.cpp tests/FakeServer.h tests/FakeSecrets.h)
     target_include_directories(test_sources PRIVATE src)
     target_link_libraries(test_sources PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_sources COMMAND test_sources)
+    # Autoplay with the real queue and a fake music server
+    qt_add_executable(test_autoplay tests/test_autoplay.cpp src/app/Autoplay.h src/app/Autoplay.cpp src/player/PlaybackQueue.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp tests/FakeServer.h tests/FakeSecrets.h)
+    target_include_directories(test_autoplay PRIVATE src)
+    target_link_libraries(test_autoplay PRIVATE Qt6::Network Qt6::Test)
+    add_test(NAME test_autoplay COMMAND test_autoplay)
     qt_add_executable(test_adding tests/test_adding.cpp tests/FakeServer.h tests/FakeSecrets.h src/adding/FileAdder.cpp
         src/adding/FileSorter.cpp src/adding/TagReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp
         src/downloads/MadeBook.cpp src/sources/FetchClient.cpp)

@@ -21,6 +21,7 @@
 #include "theme/ThemeEngine.h"
 #include "theme/ThemeInstaller.h"
 #include "Tray.h"
+#include "Autoplay.h"
 #include "ItemActions.h"
 #include "DeepLink.h"
 #include "player/PlaybackQueue.h"
@@ -84,6 +85,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_youtube = new YouTubeSource(this);
     m_navidrome = new NavidromeSource(this);
     m_actions = new ItemActions(this, m_downloads, m_abs, m_navidrome, this);
+    m_autoplay = new Autoplay(m_musicQueue, m_navidrome, this);
     m_fetch = new FetchClient(this);
     // Spotify was taken out again (its developer policy): forget a login an older version saved.
     if (QSettings().childGroups().contains("spotify")) {
@@ -280,6 +282,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("MakeElsewhere", m_requests);
     ctx->setContextProperty("AddFiles", m_adder);
     ctx->setContextProperty("Actions", m_actions);
+    ctx->setContextProperty("Autoplay", m_autoplay);
     ctx->setContextProperty("Mixes", m_mixes);
     ctx->setContextProperty("Offline", m_offline);
     ctx->setContextProperty("MixImport", m_mixImport);

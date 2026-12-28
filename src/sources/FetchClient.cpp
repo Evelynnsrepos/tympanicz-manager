@@ -102,15 +102,20 @@ void FetchClient::refresh()
         m_presets = r.value("presets").toList();
         emit presetsChanged();
     });
-    request("GET", "/subscriptions", {}, [this](const QVariantMap &r) {
-        m_subs = r.value("subscriptions").toList();
-        emit subscriptionsChanged();
-    });
     poll();
 }
 
 void FetchClient::poll()
 {
+    request("GET", "/subscriptions", {}, [this](const QVariantMap &r) {
+        const QVariantList subs = r.value("subscriptions").toList();
+        const bool weekly = r.value("weekly").toBool();
+        if (subs == m_subs && weekly == m_weekly)
+            return;
+        m_subs = subs;
+        m_weekly = weekly;
+        emit subscriptionsChanged();
+    });
     request("GET", "/jobs", {}, [this](const QVariantMap &r) {
         m_jobs = r.value("jobs").toList();
         emit jobsChanged();
@@ -212,6 +217,12 @@ void FetchClient::subscribe(const QString &url, const QString &preset, const QSt
         setMessage(tr("Following it now; new songs are fetched automatically"));
         refresh();
     });
+}
+
+void FetchClient::followWeekly(const QString &user, const QString &preset)
+{
+    subscribe("https://listenbrainz.org/user/" + QString::fromLatin1(QUrl::toPercentEncoding(user.trimmed())), preset,
+              tr("Weekly new music"), 24);
 }
 
 void FetchClient::unsubscribe(int id)

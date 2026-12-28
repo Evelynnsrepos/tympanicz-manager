@@ -113,6 +113,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] One script that sets up and updates the whole server (Audiobookshelf, Navidrome, downloader, Invidious, sync)
 - [x] Drag audiobooks, PDFs, ebooks, music or whole folders onto the window: sorted, checked by you, then uploaded to Audiobookshelf or the music server (+ in Library and Music does the same)
 - [x] "Keep offline" for playlists, albums and liked songs: new songs are downloaded by themselves
+- [x] Artist pages: albums, top songs, similar artists in your library
+- [x] When the music queue ends, similar songs from your library go on (Settings › Playback turns it off)
+- [x] Weekly new music from ListenBrainz, off until you turn it on (Get music › New music every week)
 - [x] Liked songs (stars in Navidrome), also offline; plays count with the time they happened
 
 ## Later / nice to have

@@ -30,7 +30,8 @@ Menu {
         }
         if (key === "details" || (key === "goTo" && it.episodeId)) Nav.openItem(it.itemId)
         else if (key === "read") Reader.openItem(it.itemId, it.title || "", it.ebookFormat || "epub")
-        else if (key === "goTo") Nav.link(App.link(it.itemId.startsWith("nd:") ? "artist" : "author", it.author))
+        else if (key === "goTo" && it.itemId.startsWith("nd:")) { Navidrome.openArtistOf(it.itemId, it.author); Nav.showArtist() }
+        else if (key === "goTo") Nav.link(App.link("author", it.author))
         else if (key === "addToPlaylist") menu.playlists.popup()
     }
 

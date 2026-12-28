@@ -37,6 +37,12 @@ ColumnLayout {
         onToggled: Mixer.music.evenLoudness = checked
     }
 
+    TCheckBox {
+        text: qsTr("When the music queue ends, go on with similar songs from your library")
+        checked: Autoplay.on
+        onToggled: Autoplay.on = checked
+    }
+
     Heading { level: 2; text: qsTr("Two channels"); Layout.topMargin: Theme.spacing * 2 }
     SettingRow {
         label: qsTr("Starting the other channel")

@@ -56,6 +56,7 @@ Item {
                 }
                 TButton { text: qsTr("Import list…"); onClicked: listDialog.open() }
                 TButton { text: qsTr("Import Spotify…"); onClicked: spotifyDialog.open() }
+                TButton { text: qsTr("New music every week…"); onClicked: weekly.open() }
                 TButton { iconName: "settings"; text: qsTr("Connection"); onClicked: Nav.go("settings") }
             }
         }
@@ -162,7 +163,7 @@ Item {
                     required property var modelData
                     width: ListView.view.width
                     contentItem: RowLayout {
-                        Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.text; text: (modelData.playlist ? modelData.playlist + " · " : "") + modelData.url }
+                        Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.text; text: (modelData.playlist ? modelData.playlist + " · " : "") + (modelData.note || modelData.url) }
                         Text { text: qsTr("every %1 h").arg(modelData.interval_hours); color: Theme.textMuted }
                         IconButton { iconName: "x"; tip: qsTr("Stop following"); onClicked: Fetch.unsubscribe(modelData.id) }
                     }
@@ -173,6 +174,7 @@ Item {
         }
     }
 
+    WeeklySheet { id: weekly; preset: page.preset }
     FileDialog {
         id: listDialog
         title: qsTr("Playlist list (.txt or .csv)")

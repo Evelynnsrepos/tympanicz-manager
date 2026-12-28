@@ -30,7 +30,7 @@ Arrows point down only. A lower module never includes a higher one.
 | account | `src/account/` | `Profile`: local Tympanicz account (permanent UUID, name), GDPR export and wipe. `LocalDocs`: allow-list of what syncs. `SyncClient`: link / sign in / two-way sync with the user's own `tympanicz-sync` server. See ACCOUNTS.md | step 5 |
 | server | `server/` | `tympanicz-sync`, separate CMake project + Docker image (Qt HttpServer, SQLite). Never linked into the app | step 5 |
 | abs | `src/abs/` | Audiobookshelf REST + socket client: login, token storage, libraries, items, progress, file download URLs | step 2 |
-| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, saved by `DownloadManager`; liked songs and plays made offline wait in `navidrome.json` (`NavidromeSync.cpp`). `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
+| sources | `src/sources/` | Non-Audiobookshelf sources. `YouTubeSource`: search + audio streams via a user-chosen Invidious instance, ids `yt:<videoId>` (not synced, not downloadable). `NavidromeSource`: Subsonic API music server (albums, playlists, search, streams, scrobbles), ids `nd:<songId>`, saved by `DownloadManager`; liked songs and plays made offline wait in `navidrome.json` (`NavidromeSync.cpp`); artist pages and similar songs in `NavidromeDiscover.cpp`. `SongMatch`: picks the wanted song from search results (pure, unit-tested). `FetchClient`: client for the self-hosted tympanicz-fetch downloader (see below) | step 4 |
 | adding | `src/adding/` | Files the user drops on the window (or chooses). `FileSorter`: which files belong together, and audiobook, ebook or music (pure, unit-tested). `TagReader`: tags and length through Qt Multimedia. `FileAdder` (`AddFiles` in QML): the list in the "Add files" sheet, and the uploads: books in one request to Audiobookshelf's `/api/upload` (`AbsUpload` in `abs`), music file by file to tympanicz-fetch's `/upload`. In a Flatpak the files come through the FileTransfer portal | step 4 |
 | library | `src/library/` | Local SQLite cache of libraries, items, chapters, bookmarks, playlists, trims, play history. QML list models. `OfflineMusic` (`Offline` in QML): the albums and playlists kept on this device; it looks for new songs in them and downloads those. `MixPlaylists` (`Mixes` in QML): the user's own playlists that mix music server and YouTube songs. `PlaylistFile` + `MixImporter` (`MixImport`): playlists from a Spotify data download, each song looked up in the music server, then on YouTube | step 2 |
 | media | `src/media/` | Between the servers and the players and downloads. `MediaStore` (its API, `Media` in QML) and `MediaWorker` (its own thread), `RemoteFile` (one file being fetched in pieces, with retries), `ByteRanges` (which pieces are here; unit-tested), `StreamServer` (gives the pieces to the player on 127.0.0.1). See "Streaming and downloads" | step 4 |
@@ -42,7 +42,7 @@ Arrows point down only. A lower module never includes a higher one.
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
 | making | `src/making/` | Audiobooks made on another device ([REMOTE-MAKING.md](REMOTE-MAKING.md)): `MakeWorker` makes them here for the user's other devices, `MakeRequests` asks a computer (documents over the sync server, `JobDocs`) or the server (`BookTags` on Audiobookshelf), warns when the server steps in and can stop it; `BookSender` uploads a local file first |
-| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
+| app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `Autoplay` (similar songs when the music queue ends); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 | app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only) | step 4 |
 | Android | `packaging/android/src/` | Java: `MediaService` and its parts. See "Playing outside the window on Android" | step 4 |
 
@@ -148,6 +148,23 @@ user asked for, `episode-downloads` is read every 3 seconds; what has left that 
 Played is `isFinished` in the same progress record books use. `AppContext::setFinished` writes it through
 `ProgressSync`, so it works offline; `ProgressSync::place` gives the newest state. An item loaded in the player is
 unloaded first, or the next place it saves would undo the mark.
+
+## Discovering music
+
+**Artist page.** `NavidromeSource::openArtist` fills `artist`: albums (`getArtist`), similar artists that are in the
+library and a few lines about them (`getArtistInfo2`), top songs (`getTopSongs`) and all their songs, most played first
+(`search3`, kept when the artist's id is in the credits). `openArtistOf` goes by the song's artist id, a link by name.
+
+**Autoplay.** While the last song of the music queue plays, `Autoplay` asks `NavidromeSource::similarTo` for 20 more:
+`getSimilarSongs`, then random songs of the same genre, then any, at most five by the same artist. They are in the
+queue as `auto`, so what the user adds goes before them, and repeat or switching it off (`player/autoplay`) takes them
+out. YouTube songs give no hint; the last music server song in the queue counts.
+
+**Weekly new music.** Off until the user enters a ListenBrainz name in the app. That makes an ordinary subscription in
+tympanicz-fetch, to `https://listenbrainz.org/user/<name>`. Once a day it looks for a new "Weekly Exploration"
+playlist and queues its songs as a job; songs without a sure match are left out instead of waiting for review. The Navidrome
+playlist is replaced every week, but only the one the service made itself (its comment says so). Downloaded files stay.
+The listening history goes from Navidrome to ListenBrainz, which the user sets up there; neither the app nor fetch sends it.
 
 ## Continue on another device
 
@@ -291,7 +308,7 @@ Not part of the app build; Python, tested by `.github/workflows/music-server.yml
 
 | Part | Folder | Owns |
 |---|---|---|
-| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome), `uploads` (the user's own music files, filed by their tags), `first_run` (logins and libraries on a new server) |
+| tympanicz-fetch | `server/fetch/tympanicz_fetch/` | yt-dlp download service: `api` (HTTP), `store` (SQLite jobs/items/tracks/subscriptions), `worker` (queue, playlist sync, subscriptions), `ytdlp_runner` (presets, tags, covers), `matcher` + `titles` (search matching), `importers` (lists, Spotify), `subsonic` (Navidrome), `weekly` (ListenBrainz's weekly playlist, only when subscribed to), `uploads` (the user's own music files, filed by their tags), `first_run` (logins and libraries on a new server) |
 | Whole server | `server/install.sh`, `server/tympanicz.conf`, `server/docker-compose.yml` | Sets up and updates Audiobookshelf, Navidrome, tympanicz-fetch, Read4U, Invidious, tympanicz-sync and, if wanted, Tailscale (`server/tailscale/serve.json`) on one machine. `tympanicz.conf` is what people edit; the script turns it into `.env`. Only its first part (getting git and Docker) differs per distro; everything after that runs in containers, also the nightly YouTube update (`update-youtube.sh`) |
 | Read4U on the server | `server/read4u/` | Container that watches the PDF folder and puts audiobooks into the Audiobookshelf library: the beginning first, then each next chapter when the listener gets close (`make_books.py`; `shelf.py` asks Audiobookshelf). Speaks only through the `r4u` program (Read4U's docs/INTEGRATION.md) |
 | Spotify export | `tools/spotify-export/` | Standalone script: Spotify Web API or data-download zip -> `tympanicz-import/1` JSON |

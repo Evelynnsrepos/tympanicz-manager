@@ -1,5 +1,6 @@
 // NavidromeSource: music from a Navidrome (or any Subsonic API) server: sign in, albums, playlists,
 // search, stream URLs (optionally transcoded to AAC), offline download specs, liked songs and play counts.
+// Also artist pages and songs similar to one (NavidromeDiscover.cpp).
 // Items get ids "nd:<songId>". Only a salted token is stored, never the password.
 #pragma once
 
@@ -25,6 +26,8 @@ class NavidromeSource : public QObject
     Q_PROPERTY(QString songsTitle READ songsTitle NOTIFY songsChanged)
     Q_PROPERTY(QString songsKind READ songsKind NOTIFY songsChanged)        // album, playlist, liked; empty for a search
     Q_PROPERTY(QString songsId READ songsId NOTIFY songsChanged)
+    // The open artist page: {id, name, cover, about, albums, topSongs, songs, similar: [{id, title, cover}], loading}
+    Q_PROPERTY(QVariantMap artist READ artist NOTIFY artistChanged)
     Q_PROPERTY(int likedCount READ likedCount NOTIFY likedChanged)           // use it in bindings that call isLiked()
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -47,6 +50,7 @@ public:
     QString songsTitle() const { return m_songsTitle; }
     QString songsKind() const { return m_songsKind; }
     QString songsId() const { return m_songsId; }
+    QVariantMap artist() const { return m_artist; }
     bool busy() const { return m_busy > 0; }
     QString error() const { return m_error; }
 
@@ -82,7 +86,14 @@ public:
     // Tells the server a song was played to the end (play counts, "most played").
     void scrobble(const QString &itemId);
 
+    // Artist pages and similar songs (NavidromeDiscover.cpp).
+    Q_INVOKABLE void openArtist(const QString &name, const QString &id = {});   // without an id the name is looked up
+    Q_INVOKABLE void openArtistOf(const QString &itemId, const QString &name);
+    // Up to `count` songs of this library that go with a song, none of them in `skip` (item ids).
+    void similarTo(const QString &itemId, const QStringList &skip, int count, std::function<void(const QVariantList &)> done);
+
 signals:
+    void artistChanged();
     void accountChanged();
     void transcodeChanged();
     void albumsChanged();
@@ -93,6 +104,12 @@ signals:
     void errorChanged();
 
 private:
+    struct SongCall { QString method, key; QList<QPair<QString, QString>> params; };
+    void collectSongs(QList<SongCall> calls, const QStringList &skip, const QString &artist, int count, QVariantList found,
+                      std::function<void(const QVariantList &)> done);
+    void loadArtist(const QString &id, int run);
+    void setArtist(const QVariantMap &values);
+    QVariantMap albumEntry(const QVariantMap &album) const;   // Subsonic album -> what `albums` holds
     void loadAlbumPage(const QString &sort, int offset, int run);
     QUrl apiUrl(const QString &method, const QList<QPair<QString, QString>> &params = {}) const;
     void call(const QString &method, const QList<QPair<QString, QString>> &params,
@@ -116,6 +133,8 @@ private:
     QVariantList m_waiting;   // [{method, params}] the server doesn't know yet
     QTimer m_retry;
     bool m_sending = false;
+    QVariantMap m_artist;
+    int m_artistRun = 0;  // the newest openArtist, likewise
     int m_albumRun = 0;   // the newest loadAlbums; answers for older ones are dropped
     int m_busy = 0;
 };

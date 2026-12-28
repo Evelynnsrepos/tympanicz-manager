@@ -46,12 +46,34 @@ void PlaybackQueue::setList(const QVariantList &list, int start)
 
 void PlaybackQueue::add(const QVariantMap &entry)
 {
+    qsizetype at = m_order.size();   // what the user picks plays before what autoplay added
+    while (at > firstUpcoming() && m_items[m_order[at - 1]].toMap().value("auto").toBool())
+        --at;
     m_items.append(entry);
-    m_order.append(int(m_items.size()) - 1);
+    m_order.insert(at, int(m_items.size()) - 1);
     if (m_pos < 0)
         m_pos = 0;
     save();
     emit changed();
+}
+
+void PlaybackQueue::addAuto(const QVariantList &entries)
+{
+    for (const QVariant &v : entries) {
+        QVariantMap e = v.toMap();
+        e.insert("auto", true);
+        m_items.append(e);
+        m_order.append(int(m_items.size()) - 1);
+    }
+    save();
+    emit changed();
+}
+
+void PlaybackQueue::dropAuto()
+{
+    for (int p = int(m_order.size()) - 1; p >= firstUpcoming(); --p)
+        if (m_items[m_order[p]].toMap().value("auto").toBool())
+            removeAt(p);
 }
 
 void PlaybackQueue::playNext(const QVariantMap &entry)
@@ -219,6 +241,8 @@ void PlaybackQueue::setRepeat(const QString &mode)
     if (mode != "off" && mode != "all" && mode != "one")
         return;
     m_repeat = mode;
+    if (mode != "off")
+        dropAuto();   // only what the user chose repeats
     save();
     emit changed();
 }
@@ -231,7 +255,7 @@ void PlaybackQueue::cycleRepeat()
 QVariantMap PlaybackQueue::plain(const QVariantMap &entry)
 {
     QVariantMap out;
-    for (const char *k : {"itemId", "episodeId", "title", "author", "album", "duration"})
+    for (const char *k : {"itemId", "episodeId", "title", "author", "album", "duration", "auto"})
         if (entry.contains(k))
             out.insert(k, entry.value(k));
     return out;

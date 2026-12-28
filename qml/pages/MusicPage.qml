@@ -11,13 +11,16 @@ PageScaffold {
     property string tab: "mine"  // mine, mixes, youtube, get
     property int mode: 0         // 0 albums, 1 playlists, 2 on this device
     property bool showingSongs: false
+    property bool showingArtist: false   // an album opened from the artist page goes back to it
     property var saved: null     // {kind, id, title}: the open list of this device (OfflineMusic), else the server's songs
     readonly property var songs: saved ? (Downloads.count, Offline.songs(saved.kind, saved.id)) : Navidrome.songs
     readonly property string songsTitle: saved ? saved.title : Navidrome.songsTitle
     readonly property var savedLists: (Offline.songCount > 0 ? [{ kind: "all", id: "", title: qsTr("All saved songs"), count: Offline.songCount, saved: Offline.songCount, cover: "" }] : [])
                                       .concat(Offline.lists)
     function openTab(t) { tab = t }
-    Connections { target: Nav; function onSongsRequested() { page.tab = "mine"; page.saved = null; page.showingSongs = true } }
+    function showGrid(m) { mode = m; showingSongs = false; showingArtist = false }
+    Connections { target: Nav; function onSongsRequested() { page.tab = "mine"; page.saved = null; page.showingArtist = false; page.showingSongs = true } }
+    Connections { target: Nav; function onArtistRequested() { page.tab = "mine"; page.saved = null; page.showingSongs = false; page.showingArtist = true; artistView.trail = [] } }
     Connections { target: Nav; function onMixRequested(id) { page.tab = "mixes"; mixesPage.openId = id } }
 
     title: qsTr("Music")
@@ -42,21 +45,21 @@ PageScaffold {
                 visible: Navidrome.signedIn || Offline.songCount > 0
                 Layout.fillWidth: true
                 spacing: Theme.spacing * 0.6
-                Chip { text: qsTr("Albums"); on: page.mode === 0 && !page.showingSongs; onClicked: { page.mode = 0; page.showingSongs = false } }
-                Chip { text: qsTr("Playlists"); on: page.mode === 1 && !page.showingSongs; onClicked: { page.mode = 1; page.showingSongs = false; Navidrome.loadPlaylists() } }
-                Chip { text: qsTr("Liked songs"); on: page.showingSongs && !page.saved && Navidrome.songsKind === "liked"; onClicked: { page.saved = null; Navidrome.openLiked(); page.showingSongs = true } }
-                Chip { text: qsTr("On this device"); on: page.mode === 2 && !page.showingSongs; onClicked: { page.mode = 2; page.showingSongs = false } }
+                Chip { text: qsTr("Albums"); on: page.mode === 0 && !page.showingSongs && !page.showingArtist; onClicked: page.showGrid(0) }
+                Chip { text: qsTr("Playlists"); on: page.mode === 1 && !page.showingSongs && !page.showingArtist; onClicked: { page.showGrid(1); Navidrome.loadPlaylists() } }
+                Chip { text: qsTr("Liked songs"); on: page.showingSongs && !page.saved && Navidrome.songsKind === "liked"; onClicked: { page.saved = null; page.showingArtist = false; Navidrome.openLiked(); page.showingSongs = true } }
+                Chip { text: qsTr("On this device"); on: page.mode === 2 && !page.showingSongs && !page.showingArtist; onClicked: page.showGrid(2) }
             }
             RowLayout {
-                visible: Navidrome.signedIn && !(page.mode === 2 && !page.showingSongs)
+                visible: Navidrome.signedIn && !(page.mode === 2 && !page.showingSongs && !page.showingArtist)
                 Layout.fillWidth: true
                 TComboBox {
                     id: sortBox
-                    visible: page.mode === 0 && !page.showingSongs
+                    visible: page.mode === 0 && !page.showingSongs && !page.showingArtist
                     model: [qsTr("Newest"), qsTr("A to Z"), qsTr("By artist"), qsTr("Most played"), qsTr("Recently played"), qsTr("Random")]
                     onActivated: Navidrome.loadAlbums(["newest", "alphabeticalByName", "alphabeticalByArtist", "frequent", "recent", "random"][currentIndex])
                 }
-                TField { id: ndSearch; Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { page.saved = null; Navidrome.search(text); page.showingSongs = true } }
+                TField { id: ndSearch; Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { page.saved = null; page.showingArtist = false; Navidrome.search(text); page.showingSongs = true } }
                 IconButton {
                     visible: !Ui.phone
                     iconName: "plus"
@@ -67,6 +70,7 @@ PageScaffold {
             }
             Text { visible: Navidrome.error.length > 0; text: Navidrome.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
             StateView {
+                visible: !artistView.visible
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 mode: (!Navidrome.signedIn && page.mode !== 2) || page.showingSongs || grid.count > 0 ? "" : Navidrome.busy && page.mode !== 2 ? "loading" : "empty"
@@ -78,7 +82,7 @@ PageScaffold {
             // Albums / playlists grid
             GridView {
                 id: grid
-                visible: !page.showingSongs && count > 0
+                visible: !page.showingSongs && !page.showingArtist && count > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -101,6 +105,16 @@ PageScaffold {
                         page.showingSongs = true
                     }
                 }
+            }
+
+            ArtistView {
+                id: artistView
+                visible: page.showingArtist && !page.showingSongs
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                compact: page.compact
+                onBack: page.showingArtist = false
+                onAlbumOpened: page.showingSongs = true
             }
 
             // Songs of the open album / playlist / search / saved list
@@ -131,36 +145,7 @@ PageScaffold {
                 spacing: 2
                 model: page.songs
                 ScrollBar.vertical: ScrollBar {}
-                delegate: ItemDelegate {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    // Downloads.count in the binding re-checks when a download finishes.
-                    property bool saved: Downloads.count >= 0 && Downloads.isDownloaded(modelData.itemId)
-                    width: ListView.view.width
-                    onClicked: App.playList(page.songs, index)
-                    onPressAndHold: Nav.menu(row.modelData)   // same menu as right-click (law A3)
-                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: Nav.menu(row.modelData) }
-                    contentItem: RowLayout {
-                        spacing: Theme.spacing
-                        Cover { Layout.preferredWidth: 44; Layout.preferredHeight: 44; source: row.modelData.cover; fallbackText: row.modelData.title }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-                            Text { Layout.fillWidth: true; text: row.modelData.title; color: Player.itemId === row.modelData.itemId ? Theme.accent : Theme.text; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: row.modelData.author + " · " + App.formatTime(row.modelData.duration); color: Theme.textMuted; elide: Text.ElideRight }
-                        }
-                        LikeButton { itemId: row.modelData.itemId }
-                        IconButton { visible: !page.compact; iconName: "list-end"; tip: qsTr("Play next"); onClicked: App.playNext(row.modelData) }
-                        IconButton { visible: !page.compact; iconName: "plus"; tip: qsTr("Add to queue"); onClicked: App.addToQueue(row.modelData) }
-                        IconButton {
-                            iconName: row.saved ? "check" : "download"
-                            tip: row.saved ? qsTr("Downloaded (tap to remove)") : qsTr("Download for offline")
-                            onClicked: row.saved ? Downloads.remove(row.modelData.itemId) : App.downloadSongs([row.modelData])
-                        }
-                    }
-                    background: Rectangle { radius: Theme.radiusSmall; color: row.hovered ? Theme.surfaceAlt : "transparent" }
-                }
+                delegate: SongRow { songs: page.songs; compact: page.compact }
             }
 
         }

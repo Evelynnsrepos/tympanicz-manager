@@ -4,6 +4,7 @@
 // going on with what another device played, and the controls outside the app (Android).
 #include "AppContext.h"
 
+#include "Autoplay.h"
 #include "MediaRemote.h"
 #include "MediaTree.h"
 #ifdef Q_OS_ANDROID
@@ -44,12 +45,15 @@ void AppContext::wireMedia()
         connect(e, &PlayerEngine::progress, this, [this, e](const QVariantMap &info, double t, double listened, bool finished) {
             if (listened <= 0 || finished)
                 return;
-            if (e == m_music)
+            if (e == m_music) {
+                m_autoplay->keepGoing();
                 prepareNextSong();
-            else if (e->playing())
+            } else if (e->playing())
                 m_downloads->listening(info.value("itemId").toString(), info.value("episodeId").toString(), t, info.value("duration").toDouble());
         });
     connect(m_music, &PlayerEngine::nextWanted, this, &AppContext::offerNextSong);
+    // As soon as the last song starts, so there is something for Next too; progress above tries again.
+    connect(m_music, &PlayerEngine::itemChanged, m_autoplay, &Autoplay::keepGoing, Qt::QueuedConnection);
     // The server went away between picking the book and starting it: play what is here of it.
     connect(m_abs, &AbsClient::playbackFailed, this, [this] {
         const QString itemId = m_asked.first, episodeId = m_asked.second;

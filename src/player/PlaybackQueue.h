@@ -9,7 +9,7 @@
 class PlaybackQueue : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QVariantList entries READ entries NOTIFY changed)   // [{itemId, episodeId, title, author}] in play order
+    Q_PROPERTY(QVariantList entries READ entries NOTIFY changed)   // [{itemId, episodeId, title, author, auto?}] in play order
     Q_PROPERTY(int index READ index NOTIFY changed)                // position of the current entry, -1 if none
     Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY changed)
     Q_PROPERTY(QString repeat READ repeat WRITE setRepeat NOTIFY changed)
@@ -27,7 +27,9 @@ public:
 
     // Replace the queue and start at `start` (index into list).
     Q_INVOKABLE void setList(const QVariantList &list, int start = 0);
-    Q_INVOKABLE void add(const QVariantMap &entry);        // to the end
+    Q_INVOKABLE void add(const QVariantMap &entry);        // to the end, before songs autoplay added
+    void addAuto(const QVariantList &entries);             // songs nobody chose (Autoplay); marked "auto"
+    void dropAuto();                                       // takes those that did not play yet out again
     Q_INVOKABLE void playNext(const QVariantMap &entry);   // right after the current one
     Q_INVOKABLE void removeAt(int position);
     Q_INVOKABLE void move(int from, int to);
@@ -55,6 +57,7 @@ signals:
 
 private:
     static QVariantMap plain(const QVariantMap &entry);   // what may be saved of an entry
+    int firstUpcoming() const { return m_removed ? m_pos : m_pos + 1; }
     void reshuffle();
     void save() const;
 

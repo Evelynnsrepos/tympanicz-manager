@@ -33,6 +33,7 @@ class ShelfUploader;
 class Profile;
 class SyncClient;
 class Handoff;
+class Autoplay;
 class ItemActions;
 class FileAdder;
 class MixPlaylists;
@@ -157,6 +158,7 @@ private:
     Handoff *m_handoff;
     FileAdder *m_adder;
     ItemActions *m_actions;
+    Autoplay *m_autoplay;
     MixPlaylists *m_mixes;
     OfflineMusic *m_offline;
     MixImporter *m_mixImport;

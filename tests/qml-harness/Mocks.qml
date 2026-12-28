@@ -108,7 +108,13 @@ QtObject {
         property string serverUrl: ""; property bool signedIn: true; property string songsTitle: "Results for \"an unreasonably long search\""; property string songsKind: "album"; property string songsId: "1"; property int likedCount: 1; property bool transcode: false; property string username: ""
         function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function openLiked() {} function setLiked() {}
         function isLiked(id) { return id === "nd:1" }
+        function openArtist() {} function openArtistOf() {}
+        property var artist: ({ id: "1", name: "Maximiliane Josephine von Hohenzollern-Sigmaringen & The Orchestra", cover: "", loading: false, songs: songs, topSongs: songs,
+            about: "A very long life story that goes on and on. ".repeat(12),
+            albums: [1, 2, 3, 4].map(i => ({ id: "" + i, title: "An Album With An Extraordinarily Long Name Vol. " + i, author: "", year: 2000 + i, songCount: 9, cover: "" })),
+            similar: [1, 2].map(i => ({ id: "s" + i, title: "Another Artist With An Extraordinarily Long Name " + i, cover: "" })) })
         property var songs: [1, 2, 3].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305 })) }
+    property QtObject m_Autoplay: QtObject { property bool on: true }
     property QtObject m_Media: QtObject { property int bufferMinutes: 15 }
     property QtObject m_Offline: QtObject { property int songCount: 412
         property var lists: [{ kind: "playlist", id: "1", title: "An Extremely Long Playlist Name That Keeps Going And Going", count: 412, saved: 87, cover: "" }, { kind: "liked", id: "", title: "Liked songs", count: 3, saved: 3, cover: "" }]
@@ -116,7 +122,9 @@ QtObject {
     property QtObject m_Handoff: QtObject { function take() {} function dismiss() {}
         property var offers: [{ channel: "speech", itemId: "b1", episodeId: "", title: m.books[0].title, author: "", cover: "", position: 4321, at: 1, device: "evelynns-extraordinarily-long-laptop-name" }, { channel: "music", itemId: "nd:1", episodeId: "", title: "Low Visibility", author: "", cover: "", position: 40, at: 1, device: "" }] }
     property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
-        property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property var subscriptions: []
+        property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property bool weekly: true
+        property var subscriptions: [{ id: 1, url: "https://listenbrainz.org/user/eve", playlist: "Weekly new music", note: "Weekly Exploration for eve, week of 2026-12-21 Mon", interval_hours: 24 }]
+        function followWeekly() {}
         function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}
         function retry() {} function skip() {} function subscribe() {} function unsubscribe() {} }
     property QtObject m_ReadAloud: QtObject { property bool available: false; property bool paused: false; property string sentence: ""; property bool speaking: false

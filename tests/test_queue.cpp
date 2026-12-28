@@ -57,6 +57,31 @@ private slots:
         QCOMPARE(id(q.current()), QString("b"));
         QCOMPARE(q.index(), 1);
     }
+    void songsNobodyChoseComeLast()
+    {
+        const auto ids = [](const PlaybackQueue &q) {
+            QStringList out;
+            for (const QVariant &v : q.entries())
+                out << id(v.toMap());
+            return out.join("");
+        };
+        PlaybackQueue q;
+        q.setList(three(), 2);
+        q.addAuto({QVariantMap{{"itemId", "x"}}, QVariantMap{{"itemId", "y"}}});
+        QVERIFY(q.hasNext());
+        q.add({{"itemId", "d"}});
+        QCOMPARE(ids(q), QString("abcdxy"));
+        PlaybackQueue again;   // after a restart they are still known
+        again.add({{"itemId", "e"}});
+        QCOMPARE(ids(again), QString("abcdexy"));
+        q.jumpTo(4);   // x plays: it stays, y goes
+        q.dropAuto();
+        QCOMPARE(ids(q), QString("abcdx"));
+        QCOMPARE(q.index(), 4);
+        q.addAuto({QVariantMap{{"itemId", "z"}}});
+        q.setRepeat("all");
+        QCOMPARE(ids(q), QString("abcdx"));
+    }
     void playNextAndRemove()
     {
         PlaybackQueue q;
