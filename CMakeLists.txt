@@ -338,6 +338,7 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_handoff PRIVATE src)
     target_link_libraries(test_handoff PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_handoff COMMAND test_handoff)
+    set_tests_properties(test_handoff PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
