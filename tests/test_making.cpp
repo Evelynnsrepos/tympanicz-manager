@@ -150,6 +150,7 @@ private slots:
         a.ask.request("e", "Tale", "epub");
         QTRY_COMPARE(a.warned.size(), 1);
         QVERIFY(a.warned[0][1].toString().contains("doesn't answer"));
+        QTRY_VERIFY(m_tags.contains("make-audiobook"));             // else it arrives during the next test
     }
 
     void waitsWhenTheServerMayNot()
