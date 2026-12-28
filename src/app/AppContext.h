@@ -36,6 +36,8 @@ class MixPlaylists;
 class OfflineMusic;
 class MixImporter;
 class Podcasts;
+class MediaRemote;
+class MediaTree;
 
 class AppContext : public QObject
 {
@@ -113,6 +115,7 @@ private:
     QString songVariant(const QString &itemId) const;
     void prepareNextSong();
     void wireHandoff();
+    void wireRemote();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
     void loadAndTrack(const QVariantMap &infoIn);   // load into its channel and keep that queue in sync
     PlaybackQueue *queueFor(const QString &itemId) const;
@@ -148,6 +151,8 @@ private:
     OfflineMusic *m_offline;
     MixImporter *m_mixImport;
     Podcasts *m_podcasts;
+    MediaRemote *m_remote;    // Android: notification, lock screen, headset
+    MediaTree *m_tree;        // Android Auto
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for

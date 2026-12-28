@@ -1,8 +1,14 @@
 // AppContext, part 2: where audio comes from. Puts MediaStore's buffer between the servers and the players,
 // gets the next song ready, keeps downloads ahead of the listener, looks songs up for the downloads, and
 // falls back to what is on this device when a server is away. Also what is made or added on this device,
-// and going on with what another device played.
+// going on with what another device played, and the controls outside the app (Android).
 #include "AppContext.h"
+
+#include "MediaRemote.h"
+#include "MediaTree.h"
+#ifdef Q_OS_ANDROID
+#include "AndroidMedia.h"
+#endif
 
 #include "abs/AbsClient.h"
 #include "account/SyncClient.h"
@@ -199,6 +205,20 @@ void AppContext::wireHandoff()
         if (state == Qt::ApplicationActive)
             m_accountSync->syncSoon();
     });
+}
+
+void AppContext::wireRemote()
+{
+    m_remote = new MediaRemote(m_mixer, this);
+    m_tree = new MediaTree({m_abs, m_library, m_navidrome, m_mixes, m_offline, m_downloads, m_handoff}, this);
+    connect(m_remote, &MediaRemote::nextInQueue, this, &AppContext::nextInQueue);
+    connect(m_remote, &MediaRemote::previousInQueue, this, &AppContext::previousInQueue);
+    connect(m_remote, &MediaRemote::playLast, m_tree, &MediaTree::playLast);
+    connect(m_tree, &MediaTree::playItem, this, &AppContext::playItem);
+    connect(m_tree, &MediaTree::playList, this, [this](const QVariantList &entries, int start) { playList(entries, start); });
+#ifdef Q_OS_ANDROID
+    registerAndroidMedia(m_remote, m_tree);
+#endif
 }
 
 bool AppContext::syncVolume() const { return QSettings().value("app/syncVolume", true).toBool(); }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch between the book and the music (two arrows). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,7h11V3l6,5.500l-6,5.500v-4H4z M20,20H9v2l-6,-4l6,-4v3h11z" />
+</vector>

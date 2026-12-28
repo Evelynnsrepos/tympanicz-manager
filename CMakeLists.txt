@@ -13,6 +13,7 @@ qt_add_executable(tympanicz
     src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
+    src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
     src/app/ItemActions.h src/app/ItemActions.cpp src/app/ActionRules.h src/app/DeepLink.h
     src/core/SecretStore.h src/core/SecretStore.cpp src/core/HomeNetwork.h
     src/core/ZipFile.h src/core/ZipFile.cpp
@@ -207,6 +208,12 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     target_link_libraries(tympanicz PRIVATE Qt6::DBus)
     target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
 endif()
+if(ANDROID)
+    # Media session, notification and Android Auto; the Java side is in packaging/android/src.
+    target_sources(tympanicz PRIVATE src/app/AndroidMedia.h src/app/AndroidMedia.cpp)
+    find_package(Qt6 REQUIRED COMPONENTS CorePrivate)   # main.cpp: starting without a window
+    target_link_libraries(tympanicz PRIVATE Qt6::CorePrivate)
+endif()
 # App icon: Windows .rc, macOS .icns, iOS asset catalog (Android picks up packaging/android/res).
 if(WIN32)
     target_sources(tympanicz PRIVATE packaging/windows/tympanicz.rc)
@@ -339,6 +346,16 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_handoff PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_handoff COMMAND test_handoff)
     set_tests_properties(test_handoff PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_remote tests/test_remote.cpp tests/FakeServer.h tests/FakeSecrets.h src/app/MediaRemote.cpp src/app/MediaTree.cpp
+        src/sync/Handoff.cpp src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp src/player/PlayerEngine.cpp
+        src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp
+        src/library/LibraryModel.cpp src/library/Suggestions.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+    target_include_directories(test_remote PRIVATE src)
+    target_link_libraries(test_remote PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
+    add_test(NAME test_remote COMMAND test_remote)
+    set_tests_properties(test_remote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})

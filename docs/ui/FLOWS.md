@@ -385,7 +385,8 @@ test before the UI rework PRs land. Planned ones only reserve the slot.
 | Theme editor, save/import/export | Settings › Appearance › Edit theme | F17 | ✓ | ✓ |
 | Accent from cover | Theme editor › Colors | F17 | ✓ | ✓ |
 | Light, dark, AMOLED | Quick look | F17 | ✓ | ✓ |
-| ○ Lock screen / notification, Android Auto, widgets | System surfaces | – | – | ○ |
+| Lock screen / notification, Android Auto | System surfaces | CHANNELS.md §6 | – | ✓ |
+| ○ Widgets | System surfaces | – | – | ○ |
 | EPUB reader | Reader station | F10 | ✓ | ✓ |
 | PDF and others in system viewer | Reader door | F10 | ✓ | ✓ |
 | Read aloud | Reader › Listen | F10 | ✓ | ✓ |

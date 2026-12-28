@@ -51,9 +51,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Phone layout (bottom navigation, mini player, full-screen player); also used for narrow desktop windows
 - [x] Android APK built on every push (nightly release)
 - [x] Android: keeps playing and advancing the queue in the background; plain-HTTP (LAN) servers work
-- [ ] Android: foreground media service with lock-screen notification controls, Play Store signing
-- [ ] Lock screen / notification player
-- [ ] Android Auto
+- [x] Android: plays on with the screen off (media service), lock screen / notification player, headset buttons, pauses for phone calls
+- [x] Android Auto: Continue, Books, Music and Downloads, voice search, progress synced ([INSTALL.md](INSTALL.md#android-auto))
+- [ ] Play Store signing
 - [ ] Home screen widgets
 
 ## Step 4: Replace Spotify and Audible

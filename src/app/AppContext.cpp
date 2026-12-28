@@ -238,6 +238,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
 #ifdef TYMPANICZ_MEDIAKEYS
     registerMediaKeys(this, m_mixer);
 #endif
+    wireRemote();
     m_abs->restoreSession();   // if the server is unreachable, onlineChanged switches to offline items
     m_downloads->resume();
 }

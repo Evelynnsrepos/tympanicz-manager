@@ -20,7 +20,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 
 ## Hard rules
 
-1. **File size.** No source file (C++, QML, JS, CMake) may exceed **600 lines**.
+1. **File size.** No source file (C++, QML, JS, Java, CMake) may exceed **600 lines**.
    Up to 660 is tolerated briefly; past that, split the file before adding more.
    Docs and generated files are exempt.
 2. **File header.** Every source file begins with a short comment (1 to 4 lines)
@@ -106,6 +106,9 @@ flatpak run io.github.evelynnsrepos.tympanicz
 
 Sync server (optional, needs Qt HttpServer 6.8+): `cmake -S server -B build-server -DTYMPANICZ_SYNC_TESTS=ON`.
 New syncable settings go into the allow-list in `src/account/LocalDocs.cpp`.
+
+Android: background playback and Android Auto can only be tested on Android. Start the Android workflow by hand with
+"emulator" ticked, or run `tests/android/run.sh APK` with an emulator or spare phone connected (it replaces the app's data).
 
 ## Releasing
 

@@ -194,7 +194,8 @@ READER (station, ebooks)
 SYSTEM SURFACES (outside the window)
 ├─ Tray menu (desktop): play/pause, next, show, quit                 ●
 ├─ MPRIS / media keys / macOS Now Playing / Windows hotkeys            ●
-├─ ○ Android notification + lock screen, ○ Android Auto, ○ CarPlay
+├─ Android notification + lock screen, Android Auto                    ●
+├─ ○ CarPlay
 └─ ○ Home screen widgets
 
 FIRST RUN (before any destination)

@@ -206,6 +206,25 @@ To take the permission back:
 flatpak override --user --no-talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz
 ```
 
+## Android Auto
+
+Tympanicz shows up in the car with four tabs: Continue, Books, Music and Downloads. You can also ask for a book or
+song by voice. Progress syncs the same way as on the phone.
+
+Android Auto only shows apps from the Play Store until you allow others. Tympanicz isn't in the Play Store, so you
+have to do this once on your phone. The names below can differ a little between phones and versions.
+
+1. Install Tympanicz, open it once and sign in to your servers.
+2. Open your phone's **Settings**, search for **Android Auto** and open it.
+3. Scroll to the bottom and tap **Version**. Then tap **Version and permission info** about ten times, until your phone
+   asks **Allow development settings?** Agree.
+4. Open the menu with the three dots at the top right and choose **Developer settings**.
+5. Turn on **Unknown sources**. This lets Android Auto show apps that didn't come from a store.
+6. Connect the phone to the car. If it was already connected, disconnect it first.
+
+If the phone app isn't open, the first menu takes a few seconds. When you open Tympanicz on the phone while the car is
+playing, playback stops once. Press play and it goes on from the same place.
+
 ## Homebrew
 
 1. Tell Homebrew where to find Tympanicz:

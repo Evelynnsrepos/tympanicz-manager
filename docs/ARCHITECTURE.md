@@ -42,6 +42,8 @@ Arrows point down only. A lower module never includes a higher one.
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
+| app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only) | step 4 |
+| Android | `packaging/android/src/` | Java: `MediaService` and its parts. See "Playing outside the window on Android" | step 4 |
 
 QML:
 
@@ -143,6 +145,40 @@ device offers it ("Continue from …") and `Handoff::take` puts the queue in pla
 the same item moves along by itself. What plays is never replaced. The same files give "Continue where you left
 off" after a restart. No covers in them, since those links carry the music login. At most 300 entries are synced.
 Volumes per channel, the mode and ducking sync too; `app/syncVolume` turns the volume off for one device.
+
+## Playing outside the window on Android
+
+Android 17 silences apps that play in the background without a foreground service, and says nothing about it.
+`MediaService` (Java, type `mediaPlayback`) is that service. It is there while something plays and up to ten
+minutes after a pause. C++ owns what plays; Java only owns what Android wants to own:
+
+```
+ lock screen, notification, headset, watch, car
+        │ MediaSession
+ Session  Focus  PlayerNotification  Covers        packaging/android/src (Android's main thread)
+        └─ MediaService ─ MediaBridge
+                              │ JNI, text and JSON
+                         AndroidMedia              src/app (Qt's thread)
+                    MediaRemote   MediaTree        portable, tested in tests/test_remote.cpp
+```
+
+- **`MediaRemote`** turns the channel in front into one small state map and carries out commands
+  (rules: docs/ui/CHANNELS.md §6). It reports changes, not every second.
+- **`Focus`** asks Android for the speaker, because Qt doesn't: a phone call pauses and resumes both channels, another
+  player or pulled-out headphones pause them. It also keeps the processor and Wi-Fi awake while playing.
+- **`MediaTree`** is the menu tree of Android Auto: Continue, Books, Music, Downloads. A picked song brings its
+  list as the queue. Playing goes through `AppContext` as always, so progress syncs as always.
+- **`Covers`** hands covers to the car as `content://` addresses. Server addresses can carry the login, so
+  they never go into the session or a menu.
+- **Without a window**: when the car asks for something and the app isn't open, `MediaService` binds `EngineService`,
+  a `QtService` that runs the same `main()` with `--no-window` (no QML). Qt can't add a window to that later: opening the
+  app restarts it, so playback stops once and the place is kept (`MainActivity`).
+- `MediaService` is exported because Android Auto needs it. It shows its menus only to the system and preinstalled apps.
+- Calls from C++ go straight to Java. `QNativeInterface::QAndroidApplication::runOnAndroidMainThread` would hold them back
+  while the app is in the background.
+- No AndroidX: the framework's own `MediaSession` and `MediaBrowserService` do all of this from Android 9 on.
+
+Test on an emulator or spare phone with `tests/android/run.sh APK`, or start the Android workflow by hand with "emulator" ticked.
 
 ## Made audiobooks
 
@@ -250,7 +286,7 @@ Not part of the app build; Python, tested by `.github/workflows/music-server.yml
 - Flatpak manifest: `packaging/flatpak/`. Runtime: `org.kde.Platform`.
 - CI: `.github/workflows/build.yml` (compile on Linux/Windows/macOS) and
   `.github/workflows/flatpak.yml` (build Flatpak, publish repo to GitHub Pages).
-- `.github/workflows/android.yml` builds an arm64 APK and attaches it to the rolling `nightly` release.
+- `.github/workflows/android.yml` builds an arm64 APK and, on pushes to `main`, attaches it to the rolling `nightly` release.
 - iOS packaging lands in step 4.
 
 ## Audio cleanup

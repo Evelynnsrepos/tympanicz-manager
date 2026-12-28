@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the media notification, the session's buttons and the tabs in Android Auto. -->
+<resources>
+    <string name="channel_playback">Playback</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="skip_back">Skip back</string>
+    <string name="skip_forward">Skip forward</string>
+    <string name="switch_to_music">Switch to music</string>
+    <string name="switch_to_speech">Switch to book</string>
+    <string name="tab_continue">Continue</string>
+    <string name="tab_books">Books</string>
+    <string name="tab_music">Music</string>
+    <string name="tab_downloads">Downloads</string>
+</resources>

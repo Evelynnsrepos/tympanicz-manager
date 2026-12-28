@@ -22,6 +22,7 @@ There is no tracking, no analytics, no ads and no crash reporting.
 | Settings, themes, background images, trims, playback speed, mixed playlists | app settings and app data folder | your preferences |
 | Listening progress, listening times, bookmarks, likes and song plays waiting to be uploaded | app data folder and settings | so nothing you do offline is lost |
 | Audio streamed lately from your own servers (up to 1 GB) | cache folder | steady playback on a bad connection |
+| Covers shown on the lock screen and in the car (Android) | cache folder | so other parts of Android can show them |
 | Downloaded books, music and ebooks | app data folder | offline playback |
 
 Signing out removes that login's token from the keychain. Uninstalling the app (and, on desktop,

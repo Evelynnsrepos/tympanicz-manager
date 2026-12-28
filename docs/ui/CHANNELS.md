@@ -4,10 +4,10 @@ Part of the [UI plan](../UI-PLAN.md). This covers how the app behaves when someo
 forth between an audiobook and music, or listens to both at once, on phones first and then on
 desktop. It replaces the short flow F6 in [FLOWS.md](FLOWS.md), which now points here.
 
-Status: built on `unstable` (UI plan step 9), except: notification/lock-screen actions and the
-Android media service (§6), phone volume buttons in the Mixer (§3), the Mixer as a popover and in
-the Wide column (§4, comes with steps 5–7), "Always do this" in the toast, and the system-event
-handling in §6. Section 1 describes the code before this work.
+Status: built on `unstable` (UI plan step 9), except: the notification's "Mixer" action and the fade in after
+an interruption (§6; the Android media service itself is built), phone volume buttons in the Mixer (§3), the Mixer as a popover and in
+the Wide column (§4, comes with steps 5–7), "Always do this" in the toast, and the desktop and iOS system
+events in §6. Section 1 describes the code before this work.
 
 ---
 
@@ -252,9 +252,9 @@ How the platform's audio events hit each channel. "Both" means each channel that
 Platform notes for the build step:
 - **Android**: one `MediaSession` for the app, always showing the focused channel, with the
   two custom actions above. Audio focus is requested once for the app, not per channel. Qt
-  Multimedia's own audio-focus handling must be checked on a device. If it pauses only the
-  engine whose output lost focus, `ChannelMixer` has to listen and pause the other one too.
-  This depends on the foreground media service, which is still open in FEATURES.md.
+  Multimedia has no audio-focus handling (checked in 6.10), so the app does it (`Focus.java`) and
+  `MediaRemote` pauses and resumes both channels. Android lowers the volume for short sounds itself.
+  Read-aloud speaks through Android's speech service and has no media service yet: it can stop with the screen off.
 - **iOS**: one `AVAudioSession` (playback category) and `MPNowPlayingInfoCenter` for the
   focused channel. Remote commands go to the focused channel.
 - **Desktop**: there is no audio focus. Unplugging headphones is only detected where Qt reports

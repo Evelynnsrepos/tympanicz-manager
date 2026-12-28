@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- Android manifest: Qt's default template plus background running (audio keeps playing and the
-     queue keeps advancing with the screen off), cleartext HTTP for LAN Audiobookshelf servers, the launcher
+<!-- Android manifest: Qt's default template plus background running (the queue keeps advancing with the screen
+     off), the media service (playback in the background, lock screen, Android Auto; see src/), cleartext HTTP for LAN Audiobookshelf servers, the launcher
      icon (res/mipmap-*) and no cloud backup (saved logins live in the app's private settings). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.evelynnsrepos.tympanicz"
@@ -11,6 +11,8 @@
     <!-- %%INSERT_FEATURES -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <supports-screens android:anyDensity="true" android:largeScreens="true"
         android:normalScreens="true" android:smallScreens="true" />
     <application
@@ -23,7 +25,7 @@
         android:allowBackup="false"
         android:fullBackupOnly="false">
         <activity
-            android:name="org.qtproject.qt.android.bindings.QtActivity"
+            android:name="io.github.evelynnsrepos.tympanicz.media.MainActivity"
             android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
             android:launchMode="singleTop"
             android:screenOrientation="unspecified"
@@ -37,5 +39,27 @@
             <meta-data android:name="android.app.arguments" android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
             <meta-data android:name="android.app.background_running" android:value="true" />
         </activity>
+        <!-- Exported for Android Auto; the service itself only lets the system and its apps in. -->
+        <service
+            android:name="io.github.evelynnsrepos.tympanicz.media.MediaService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <!-- The app without a window, for the car. -->
+        <service
+            android:name="io.github.evelynnsrepos.tympanicz.media.EngineService"
+            android:exported="false">
+            <meta-data android:name="android.app.lib_name" android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data android:name="android.app.arguments" android:value="--no-window" />
+            <meta-data android:name="android.app.background_running" android:value="true" />
+        </service>
+        <provider
+            android:name="io.github.evelynnsrepos.tympanicz.media.Covers"
+            android:authorities="${applicationId}.covers"
+            android:exported="true" />
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
     </application>
 </manifest>

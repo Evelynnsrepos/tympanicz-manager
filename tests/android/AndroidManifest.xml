@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test program of run.sh: runs inside the installed app, so the app lets it look at its menus. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.evelynnsrepos.tympanicz.probe">
+    <instrumentation android:name=".Probe" android:targetPackage="io.github.evelynnsrepos.tympanicz" />
+</manifest>
