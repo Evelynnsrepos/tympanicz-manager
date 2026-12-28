@@ -20,6 +20,7 @@ still_fine() {
     playing || fail "$1: the playback stopped"
     echo "ok: $1"
 }
+turned() { shot life-sideways; sideways "$shots/life-sideways.png"; }
 sideways() { python3 -c 'import struct, sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:]); sys.exit(w <= h)' "$1"; }
 
 echo "== Turning the phone and changing its settings while playing"
@@ -36,8 +37,8 @@ play
 wait_for 30 playing || fail "play"
 pid=$(adb shell pidof "$app")
 adb shell settings put system user_rotation 1
+wait_for 20 turned || fail "the app did not turn with the phone"
 still_fine sideways
-sideways "$shots/life-sideways.png" || fail "the app did not turn with the phone"
 adb shell settings put system user_rotation 3
 still_fine sideways-the-other-way
 adb shell settings put system user_rotation 0
