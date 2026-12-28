@@ -152,7 +152,7 @@ QtObject {
         property real speed: 1; property string voice: ""; property var voices: []; function pause() {} function resume() {} function start() {} function stop() {} }
     property QtObject m_AudiobookMaker: QtObject { property bool busy: false; property string engine: "read4u"; property string piperModel: ""; property string piperPath: ""
         property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
-        property string current: ""; property int making: -1; property var queue: ({}); signal said(string text); signal chaptersReady(string itemId)
+        property string current: ""; property int making: -1; property bool keeps: true; property bool waits: true; property string bookVoice: ""; function dropRemake() {} property var queue: ({}); signal said(string text); signal chaptersReady(string itemId)
         function chapters() { return Array.from({ length: 48 }, (_, i) => ({ title: i % 3 ? "The Keeper's Seventh Daughter Climbs the Unreasonably Tall Lighthouse Once More" : "Fog", state: ["made", "made", "made", "", "", "made", "made", "making", "waiting"][i] || "", seconds: 1100 + i * 37 })) }
         function makeChapter() {} function makeFrom() {} function dontMake() {} function pause() {} function goOn() {} function usesRead4U() { return true } function setVoice() {}
         function makeMore() {} function setCover() { return true } function pasteCover() { return true } }
@@ -163,7 +163,8 @@ QtObject {
             { id: "j1", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", text: "Your server makes chapter 2 of 48.", warning: "evelynns-extraordinarily-long-desktop-name is off, so your server makes this audiobook.", state: "making", progress: 0.1, book: "", canStop: true, canUseServer: false, canWait: true, canMakeAll: false, paused: false, voice: "quick", voices: ["quick", "my-own-cloned-voice-with-quite-a-long-name"] },
             { id: "j2", title: "Short Tales", text: "3 of 9 chapters are ready. The next ones follow while you listen.", warning: "", state: "ready", progress: 0.3, book: "b2", canStop: true, canUseServer: true, canWait: false, canMakeAll: true, paused: true, voice: "", voices: [] }]
         signal said(string text); signal warned(string job, string text);
-        function request() {} function requestFile() {} function stop() {} function useServer() {} function waitForComputer() {} function makeAll() {} function pause() {} function resume() {} function setJobVoice() {}
+        function request() {} function requestFile() {} function stop() {} function useServer() {} function waitForComputer() {} function makeAll() {} function pause() {} function resume() {} function setJobVoice() {} function changePreset() {}
+        property var bookVoices: m.m_Read4U.bookVoices
         property var voices: ["quick", "my-own-cloned-voice-with-quite-a-long-name"]; property string voice: "" }
     property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
         property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Kids" }]
@@ -179,9 +180,12 @@ QtObject {
             append({ kind: "ebook", title: "A Field Guide to Fog", author: "", files: 1, extras: 0, size: 4.1e6, sendState: "", progress: 0, error: "" })
             append({ kind: "music", title: "An Unreasonably Long Album Title (Extended Anniversary Edition)", author: "Some Artist With A Long Name", files: 14, extras: 1, size: 9.1e7, sendState: "", progress: 0, error: "" }) } }
     property QtObject m_Read4U: QtObject { property string path: "/home/someone-with-a-long-name/.local/share/read4u/bin/r4u"; property bool own: true; property bool ready: true; property bool busy: false
-        property string status: "Read4U could not start: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property string voice: voices[0]; property string device: "cpu"
+        property string status: "Read4U could not start: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property string voice: voices[0]; property string device: "gpu"
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]
-        property var myVoices: ["quick", "my-own-cloned-voice-with-quite-a-long-name"]
+        property int gpuLimit: 70; property bool booksPaused: true; property string germanVoice: "voxcpm:a calm, warm woman"; property var germanVoices: [germanVoice, "pocket:juergen"]
+        property var bookVoices: ({ voices: choices, presets: [{ name: "fast", quality: "fast", en: "kokoro", de: "pocket:juergen", own: false }, { name: "a preset with quite a long name as well", quality: "best", en: "kokoro", de: "", own: true }], en: voices, de: germanVoices })
+        function describe(v) { return v.replace("preset:", "") } function setGpuLimit() {} function savePreset() { return true } function removePreset() { return true } function resumeBooks() {}
+        property var choices: ["preset:fast", "preset:a preset with quite a long name as well", "quick", "my-own-cloned-voice-with-quite-a-long-name"]
         function refresh() {} function setVoice() {} function setDevice() {} function openSetup() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
     property QtObject m_Wrapped: QtObject { property int year: 2026; property var years: [2026, 2025]; property bool loading: false; property bool incomplete: false; property int fresh: 2026

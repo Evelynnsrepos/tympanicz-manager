@@ -59,7 +59,7 @@ class Requests(unittest.TestCase):
         (self.library / "Ann" / "Tale" / "x.epub").write_text("x")
         (root / "pdfs").mkdir()
         self.shelf, self.spoken, self.at_chapter = FakeShelf(self.library), [], lambda title: None
-        self.voices, self.cut = [], ()
+        self.voices, self.presets, self.cut = [], [], ()
         self.maker = make_books.Maker(root / "pdfs", self.library, root / "data", self.shelf)
         for module in (make_books, asked):
             patch = mock.patch.object(module, "run", self.run_fake)
@@ -73,8 +73,9 @@ class Requests(unittest.TestCase):
             Path(args[-1]).write_bytes(input)
             return b""
         if args[1] == "info":
-            return json.dumps({"engines": ["pocket"], "voices": [{"label": n, "engine": e} for n, e in (("fast", "kokoro"), ("slow", "voxcpm"), ("mine", "pocket"))]}).encode()
-        self.voices.append(args[args.index("--voice") + 1] if "--voice" in args else "")
+            return json.dumps({"engines": ["pocket"], "voices": [{"label": n, "engine": e} for n, e in (("fast", "kokoro"), ("slow", "voxcpm"), ("mine", "pocket"))],
+                               "book_presets": self.presets}).encode()
+        self.voices.append(next((args[args.index(o) + 1] for o in ("--voice", "--preset") if o in args), ""))
         self.at_chapter(args[-1])
         if stopped():
             raise programs.Stopped(*self.cut)
@@ -130,6 +131,17 @@ class Requests(unittest.TestCase):
         self.look(4)
         self.assertEqual(self.spoken, ["Preface", "One", "Two", "Three"])
         self.assertTrue(self.state()[0].startswith("done:4:4:"))
+
+    def test_presets(self):
+        self.presets = [{"name": "night", "voices": {"en": "fast", "de": "slow"}}, {"name": "best", "voices": {"en": "voxcpm:x", "de": "pocket:y"}},
+                        {"name": "heavy", "voices": {"en": "slow"}}]
+        self.shelf.ebook_tags += [WANTED, VOICE + "preset:night"]
+        self.look(2)
+        self.assertEqual(self.voices, ["night", "night"])
+        self.assertIn(VOICES + "preset:night|fast|mine", self.shelf.ebook_tags)   # the others can't speak English here
+        self.shelf.ebook_tags = [WANTED, WANTED + ":all", VOICE + "preset:best"]
+        self.look()
+        self.assertEqual(self.voices[2:], [""])
 
     def test_pause_and_go_on(self):
         self.shelf.ebook_tags.append(WANTED)

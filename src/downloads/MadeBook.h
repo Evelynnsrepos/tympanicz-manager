@@ -4,7 +4,8 @@
 //
 // Extra keys in meta.json: chapterCount (chapters in the text), nextChapter (the last one made + 1), skipped (those
 // before nextChapter that are not made), wanted (asked for, not made yet), voice
-// (one of Read4U's, for those not made yet; empty = its audiobook voice), firstPart (made before the book is ready),
+// (one of Read4U's or "preset:<name>", for those not made yet; empty = its audiobook voice), remake (> 0: a new version is
+// begun in .making-<id> and replaces this one with that many chapters), firstPart (made before the book is ready),
 // share (0..1 of the text that is made, without the skipped ones), nextChars (length of nextChapter) and shelf
 // (ShelfUploader).
 #pragma once

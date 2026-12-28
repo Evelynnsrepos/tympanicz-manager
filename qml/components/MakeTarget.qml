@@ -31,6 +31,13 @@ ColumnLayout {
         voice: MakeElsewhere.voice
         onPicked: voice => MakeElsewhere.voice = voice
     }
+    PresetEditor {
+        Layout.fillWidth: true
+        visible: root.maker !== null && about.presets !== undefined
+        about: MakeElsewhere.bookVoices
+        onSaved: preset => MakeElsewhere.changePreset(preset)
+        onRemoved: name => MakeElsewhere.changePreset({ name: name, remove: true })
+    }
     TCheckBox {
         visible: root.maker !== null
         text: qsTr("Use my server when it is off")

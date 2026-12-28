@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import spoken
-from asked import Asked
+from asked import PRESET, Asked
 from parts import Part
 from programs import Stopped, run
 from shelf import Shelf
@@ -81,7 +81,8 @@ class Maker:
         said, voice = [], self.asked.voice(book)
         before = Part(folder, n, voice, chapter)
         text = "\n".join(chapter["sentences"][before.next:]) + "\n"
-        args = ["--lang", book["lang"], *(["--voice", voice] if voice else []), *([] if before.next else ["--title", chapter["title"]])]
+        chosen = ["--preset", voice.removeprefix(PRESET)] if voice.startswith(PRESET) else ["--voice", voice] if voice else []
+        args = ["--lang", book["lang"], *chosen, *([] if before.next else ["--title", chapter["title"]])]
         try:
             wav = run(["r4u", "synth", "--raw", "--wav", "--timing", *args], input=text.encode(),
                       stopped=(lambda: self.asked.stopped(book)) if "asked" in book else None, said=said)

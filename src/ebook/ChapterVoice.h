@@ -28,7 +28,7 @@ public:
         QString engine;                  // "system", "piper" or "read4u"
         QString piperPath, piperModel;
         QString lang, title;             // for Read4U
-        QString voice;                   // one of its voices, empty = its audiobook voice
+        QString voice;                   // "preset:<name>" or one of its voices, empty = its audiobook voice
         QString part;                    // where stop(true) keeps what is spoken; gone on with if it is there
         QStringList sentences;
         QMediaMetaData tags;
@@ -43,6 +43,7 @@ public:
     bool speaking() const { return m_busy && m_fed < 0; }   // not saving yet
 
 signals:
+    void spoke();                        // Read4U or Piper finished a bit more
     void saving();                       // everything is spoken, encoding starts
     void done(double seconds);           // 0 = there was nothing to say, and no file
     void failed(const QString &why);

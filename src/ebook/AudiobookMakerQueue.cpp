@@ -187,7 +187,11 @@ void AudiobookMaker::setVoice(const QString &itemId, const QString &voice)
 
 void AudiobookMaker::goOn(const QString &itemId)
 {
-    want(itemId, MadeBook::numbers(MadeBook(m_downloads->rootPath() + '/' + itemId).meta().value("wanted")), false);
+    const QVariantMap meta = MadeBook(m_downloads->rootPath() + '/' + itemId).meta();
+    if (meta.value("remake").toInt() > 0)
+        goOnRemake(itemId);
+    else
+        want(itemId, MadeBook::numbers(meta.value("wanted")), false);
 }
 
 void AudiobookMaker::want(const QString &id, const QList<int> &chapters, bool listener)

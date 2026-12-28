@@ -74,6 +74,9 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request
 - [x] Choose which chapters of an audiobook are made, in any order; pause at any time, also in the middle of a chapter, and resume later, also after a restart
 - [x] Pause and resume from the phone while your PC or server makes an audiobook, and pick another of your Read4U voices (such as a fast one) for the rest
+- [x] Read4U presets for audiobooks (best, fast, your own): choose one per book, make them on the PC or from the phone
+- [x] Limit how busy audiobooks keep the graphics card, also while one is being made
+- [x] Stop an audiobook that is being made again in another voice and go on later; the old version stays until then
 - [x] Read-along text for made audiobooks: the sentence being read is lit, tap one to go there; also on your other devices and offline (docs/READ-ALONG.md)
 - [ ] Read-along text for other audiobooks (needs speech recognition)
 - [x] Cover for made audiobooks: from the PDF or the library ebook, pasted from the clipboard, or an image file

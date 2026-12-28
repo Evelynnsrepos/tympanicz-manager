@@ -94,6 +94,13 @@ Popup {
                     color: Theme.text
                     onHelpChanged: if (help) scroll.contentY = 0
                 }
+                VoicePicker {
+                    visible: AudiobookMaker.engine === "read4u" && !target.elsewhere && voices.length > 0
+                    label: qsTr("Voice for this book")
+                    voices: Read4U.choices
+                    voice: AudiobookMaker.bookVoice
+                    onPicked: voice => AudiobookMaker.bookVoice = voice
+                }
                 Read4USettings { visible: AudiobookMaker.engine === "read4u" && !target.elsewhere; Layout.fillWidth: true }
                 GridLayout {
                     visible: AudiobookMaker.engine === "piper" && !target.elsewhere
@@ -121,7 +128,7 @@ Popup {
             Layout.alignment: Qt.AlignRight
             TButton {
                 readonly property bool cancels: AudiobookMaker.busy && !target.elsewhere
-                text: cancels ? AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel") : qsTr("Close")
+                text: cancels ? AudiobookMaker.keeps ? qsTr("Stop for now") : qsTr("Cancel") : qsTr("Close")
                 onClicked: cancels ? AudiobookMaker.cancel() : dlg.close()
             }
             TButton { visible: !target.elsewhere; text: qsTr("Choose chapters…"); enabled: !AudiobookMaker.busy; onClicked: dlg.start(true) }

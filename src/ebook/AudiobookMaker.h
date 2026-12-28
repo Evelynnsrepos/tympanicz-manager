@@ -14,6 +14,7 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QSet>
+#include <QTimer>
 
 #include <functional>
 
@@ -34,10 +35,14 @@ class AudiobookMaker : public QObject
     Q_PROPERTY(QString current READ current NOTIFY stateChanged)   // id of the book being made
     Q_PROPERTY(int making READ making NOTIFY stateChanged)         // the chapter being added to it, -1 = none yet
     Q_PROPERTY(QVariantMap queue READ queue NOTIFY stateChanged)   // book id -> chapters that are made without asking again
+    Q_PROPERTY(bool keeps READ keeps NOTIFY stateChanged)          // stopping now loses nothing that is finished
+    Q_PROPERTY(bool waits READ waits NOTIFY stateChanged)          // books are paused in Read4U: Read4U.resumeBooks()
     Q_PROPERTY(bool systemVoiceCanSave READ systemVoiceCanSave CONSTANT)
     // "system", "piper" or "read4u"; Piper needs the piper program and a voice model (.onnx + .onnx.json),
     // Read4U only its r4u program (Read4USetup: where it is, whose voices it uses).
     Q_PROPERTY(QString engine READ engine WRITE setEngine NOTIFY settingsChanged)
+    // For new books, one of Read4U.choices; empty = Read4U's audiobook voice.
+    Q_PROPERTY(QString bookVoice READ bookVoice WRITE setBookVoice NOTIFY settingsChanged)
     Q_PROPERTY(QString piperPath READ piperPath WRITE setPiperPath NOTIFY settingsChanged)
     Q_PROPERTY(QString piperModel READ piperModel WRITE setPiperModel NOTIFY settingsChanged)
 
@@ -58,7 +63,10 @@ public:
     // stop() by the user, and going on with what was still to come then, also after a restart.
     Q_INVOKABLE void pause(const QString &itemId);
     Q_INVOKABLE void goOn(const QString &itemId);
-    // The Read4U voice of a book, empty = Read4U's audiobook voice. Finished chapters keep theirs; the one being
+    // A book that is being made again keeps its old version until the new one is worth playing (`remake` in meta.json).
+    // This throws the new one away.
+    Q_INVOKABLE void dropRemake(const QString &itemId);
+    // The Read4U voice or preset of a book, empty = Read4U's audiobook voice. Finished chapters keep theirs; the one being
     // spoken begins again with the new voice.
     Q_INVOKABLE void setVoice(const QString &itemId, const QString &voice);
     Q_INVOKABLE bool usesRead4U(const QString &itemId) const;
@@ -91,6 +99,8 @@ public:
 
     bool busy() const { return m_busy; }
     double progress() const;
+    bool keeps() const { return m_busy && m_chapter >= 0; }
+    bool waits() const;
     int making() const { return m_busy && continuing() ? m_chapter : -1; }
     QVariantMap queue() const;
     QString status() const { return m_status; }
@@ -98,6 +108,8 @@ public:
     bool systemVoiceCanSave() const { return ChapterVoice::systemVoiceCanSave(); }
     QString engine() const { return m_engine; }
     void setEngine(const QString &e);
+    QString bookVoice() const;
+    void setBookVoice(const QString &voice);
     QString piperPath() const { return m_piperPath; }
     void setPiperPath(const QString &p);
     QString piperModel() const { return m_piperModel; }
@@ -124,6 +136,8 @@ private:
     void start();
     void want(const QString &id, const QList<int> &chapters, bool listener);
     void finishRemake();
+    void goOnRemake(const QString &id);
+    QString remakeOf(const QString &id) const;
     void nextJob();                      // the listener's book first, then the others
     void speakChapter();
     void chapterSpoken(double seconds);
@@ -131,6 +145,7 @@ private:
     void stopWork(bool keep = false);    // keep: the chapter goes on where it stopped (ChapterPart)
     QString partFile() const { return folderOf(m_id) + QString("/.part-%1").arg(m_chapter); }
     void setStatus(const QString &s);
+    void saySpeaking();
     bool continuing() const { return m_swapAt == 0 && m_chapter >= 0; }   // adding to a book that is in place
     QString folderOf(const QString &id) const;
     bool changed(const QString &id, bool ok, bool replaced = false);
@@ -153,12 +168,13 @@ private:
     QString m_file;                      // of the chapter being made
     int m_chapter = -1;                  // -1 = the text is not there yet
     int m_made = 0;                      // chapters since this book's turn began
-    int m_swapAt = 0;                    // > 0: made again, in the work folder until that many chapters are made
+    int m_swapAt = 0;                    // > 0: made again, in remakeOf() until that many chapters are made
     bool m_choose = false;
     int m_run = 0;                       // counts new books, so a late download of a cancelled one is ignored
     QMap<QString, QList<int>> m_wanted;  // book id -> chapters to make, in order; meta.json has them too
     QString m_listener;                  // whose chapter comes first
     QSet<QString> m_heldOff;             // cancelled or failed: not made on its own again until asked
     QElapsedTimer m_clock;
+    QTimer m_quiet;                      // runs out when Read4U says nothing for a while: is it paused?
     bool m_busy = false;
 };

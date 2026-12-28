@@ -96,7 +96,7 @@ In the app you can also have an ebook from your library made here: "Make audiobo
 The server also steps in when you asked your PC and that is off. The app warns you then and has a button that stops it.
 You can pause it, resume it and pick another voice for the rest, also from the phone.
 
-The voices to pick from are the ones set up in Read4U on this server. To have the ones from your computer here, copy
+The voices to pick from are Read4U's presets, such as Best quality and Fast, and the voices set up in Read4U on this server. To have the ones from your computer here, copy
 your `~/.config/read4u` folder to `read4u/.config/` in the data folder (`DATA_FOLDER` in `tympanicz.conf`). Voices
 that use Kokoro or Pocket work here; others don't show up.
 

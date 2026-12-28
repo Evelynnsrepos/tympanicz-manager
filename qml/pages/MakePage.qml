@@ -53,7 +53,8 @@ PageScaffold {
                 Layout.fillWidth: true
                 visible: AudiobookMaker.status.length > 0
                 VoiceStatus { Layout.fillWidth: true; text: AudiobookMaker.status; color: Theme.text }
-                TButton { visible: AudiobookMaker.busy; text: AudiobookMaker.making >= 0 ? qsTr("Stop") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
+                TButton { visible: AudiobookMaker.waits; primary: true; text: qsTr("Resume"); onClicked: Read4U.resumeBooks() }
+                TButton { visible: AudiobookMaker.busy; text: AudiobookMaker.keeps ? qsTr("Stop for now") : qsTr("Cancel"); onClicked: AudiobookMaker.cancel() }
             }
             RowLayout {
                 Layout.fillWidth: true

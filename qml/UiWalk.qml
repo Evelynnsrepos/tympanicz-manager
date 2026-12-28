@@ -84,6 +84,7 @@ Item {
         ["settings: connections", () => settings("connections")],
         ["settings: playback", () => settings("playback")],
         ["settings: read4u", () => settings("read4u")],
+        ["make a preset", () => { const p = find(win.contentItem, i => i instanceof PresetEditor && i.visible); if (p) p.open = true }],
         ["settings: appearance", () => settings("appearance")],
         ["settings: about", () => settings("about")],
         ["server steps in: warning", () => MakeElsewhere.warned(MakeElsewhere.jobs.length ? MakeElsewhere.jobs[0].id : "", qsTr("%1 is off, so your server makes this audiobook.").arg("a-computer-with-a-long-name"))],

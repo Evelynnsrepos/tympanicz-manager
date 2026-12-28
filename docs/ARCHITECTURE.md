@@ -303,9 +303,14 @@ which moves the listener's place, the trims and the bookmarks, and `PlayerEngine
 
 Pausing (`pause`) or quitting keeps the finished chapters and `wanted`, so `goOn` continues with the chapter that was
 interrupted, also after a restart. Pausing Read4U also keeps the whole sentences spoken so far (`ChapterPart`, the file
-`.part-<chapter>` next to the chapters), and only the rest is spoken later. `setVoice` picks one of the voices set up in
-Read4U for the chapters that aren't made yet (`voice` in `meta.json`). It never starts again by itself. A book made again with another voice is built in
-`.making` and is the exception: cancelling that throws the new version away and keeps the old one.
+`.part-<chapter>` next to the chapters), and only the rest is spoken later. `setVoice` picks one of the voices or
+presets (`preset:<name>`) of Read4U for the chapters that aren't made yet (`voice` in `meta.json`). It never starts again by
+itself. After a power cut, Read4U takes the finished sentences of the interrupted chapter from its own disk store.
+
+A book made again with another voice is built in `.making-<id>`. The old version plays on until the new one reaches the
+listener's place, then takes its folder. `remake` in the old one's `meta.json` says after how many chapters that is, and
+that there is something to go on with: stopping, a failure or a restart keep the new version, `goOn` continues it, and
+`dropRemake` throws it away. Starting the book from its file once more begins a fresh version.
 
 `ShelfUploader` gives each book its own folder in an Audiobookshelf library through `/api/upload` (never an
 existing folder), adds later chapters and covers, and tells the server the chapter list. Once the server has made

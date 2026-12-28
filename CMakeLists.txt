@@ -99,7 +99,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml
+        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml qml/components/PresetEditor.qml
         qml/components/ReadAlongView.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
@@ -394,6 +394,15 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_chapterpart PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_chapterpart COMMAND test_chapterpart)
     set_tests_properties(test_chapterpart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_maker tests/test_maker.cpp tests/FakeServer.h tests/FakeSecrets.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp
+        src/ebook/ChapterVoice.cpp src/ebook/ChapterPart.cpp src/ebook/Read4USetup.cpp src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp src/ebook/ReadAloud.cpp
+        src/ebook/TextBook.cpp src/ebook/ShelfUploader.cpp src/making/MakeWorker.cpp src/making/JobDocs.cpp src/account/LocalDocs.cpp
+        src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/core/ZipFile.cpp
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
+    target_include_directories(test_maker PRIVATE src)
+    target_link_libraries(test_maker PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test ZLIB::ZLIB tympanicz_archive)
+    add_test(NAME test_maker COMMAND test_maker)
+    set_tests_properties(test_maker PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_making tests/test_making.cpp src/making/JobDocs.cpp src/making/BookTags.cpp src/making/BookSender.cpp
         src/making/MakeRequests.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp
         src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp)

@@ -163,7 +163,11 @@ void ChapterVoice::synthesizeProcess()
     } else {
         if (!m_job.lang.isEmpty())
             args << "--lang" << m_job.lang;
-        if (!m_job.voice.isEmpty())
+        // shortcut: a preset that is changed while a chapter is paused gives that chapter two voices. Keep what the
+        // preset said in ChapterPart if that happens.
+        if (m_job.voice.startsWith("preset:"))
+            args << "--preset" << m_job.voice.mid(7);
+        else if (!m_job.voice.isEmpty())
             args << "--voice" << m_job.voice;
         // Read like a narrator: lead-in, the chapter title, a breath, the text, a tail (Read4U skips a
         // first line that repeats the title).
@@ -184,7 +188,10 @@ void ChapterVoice::synthesizeProcess()
         HostProgram::set(m_proc, m_job.piperPath, args);
     else
         m_r4u->prepare(m_proc, args);
-    connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] { m_pcm += m_proc->readAllStandardOutput(); });
+    connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] {
+        m_pcm += m_proc->readAllStandardOutput();
+        emit spoke();
+    });
     connect(m_proc, &QProcess::finished, this, [this, piper](int code, QProcess::ExitStatus st) {
         if (!m_busy)
             return;
