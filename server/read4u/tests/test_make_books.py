@@ -25,6 +25,9 @@ class FakeShelf:
         files = [{}] * len(list(self.folder.glob("*.mp3")))
         return {"media": {"audioFiles": files, "duration": 7200 * len(files)}, "userMediaProgress": self.place}
 
+    def tagged(self, tag):
+        return []
+
     def fix_chapters(self, item):
         self.calls.append(len(item["media"]["audioFiles"]))
 
@@ -51,7 +54,7 @@ class MakeBooks(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def run_fake(self, args, input=None):
+    def run_fake(self, args, input=None, stopped=None):
         if args[1] == "extract":
             return json.dumps(self.book).encode()
         if args[0] == "ffmpeg":

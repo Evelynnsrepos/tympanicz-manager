@@ -195,6 +195,7 @@ write_env() {
     put_new PUID "${SUDO_UID:-1000}"
     put_new PGID "${SUDO_GID:-1000}"
     [ -z "$(conf READ4U_WHOLE_BOOK)" ] || put READ4U_WHOLE_BOOK "$(conf READ4U_WHOLE_BOOK)"
+    graphics_card
     case $(conf TAILSCALE) in
         yes) put COMPOSE_PROFILES tailscale ;;
         no) put COMPOSE_PROFILES "" ;;
@@ -204,6 +205,30 @@ write_env() {
     # The exact version, so Docker builds Read4U again only when there is a new one.
     newest=$(git ls-remote "$READ4U" refs/heads/stable | cut -f 1)
     [ -z "$newest" ] || put READ4U_COMMIT "$newest"
+}
+
+nvidia_works() { docker info --format '{{range $name, $_ := .Runtimes}}{{$name}} {{end}}' | grep -qw nvidia && [ -e /dev/nvidiactl ]; }
+
+# Which card Read4U speaks on. PyTorch is another download for each kind.
+graphics_card() {
+    local card
+    card=$(conf READ4U_GRAPHICS_CARD)
+    case ${card:-auto} in
+        auto) if nvidia_works; then card=nvidia; else card=no; fi ;;
+        nvidia) nvidia_works || die "READ4U_GRAPHICS_CARD=nvidia needs NVIDIA's driver and Container Toolkit: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html" ;;
+        amd) [ -e /dev/kfd ] || die "READ4U_GRAPHICS_CARD=amd: this server has no AMD card that ROCm can use (no /dev/kfd)" ;;
+        no) ;;
+        *) die "READ4U_GRAPHICS_CARD in tympanicz.conf is auto, nvidia, amd or no" ;;
+    esac
+    case $card in
+        nvidia) put COMPOSE_FILE docker-compose.yml:gpu-nvidia.yml; put TORCH_INDEX https://pypi.org/simple ;;
+        amd)
+            put COMPOSE_FILE docker-compose.yml:gpu-amd.yml
+            put TORCH_INDEX https://download.pytorch.org/whl/rocm7.2
+            put KFD_GROUP "$(stat -c %g /dev/kfd)"
+            ;;
+        *) put COMPOSE_FILE docker-compose.yml; put TORCH_INDEX https://download.pytorch.org/whl/cpu ;;
+    esac
 }
 
 make_folders() {

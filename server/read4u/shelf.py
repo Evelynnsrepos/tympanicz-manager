@@ -1,7 +1,9 @@
 # The little that Read4U on the server needs from Audiobookshelf: where the listener is in a book, the chapter
-# list after a chapter was added, and taking back "finished" when there is more to hear.
+# list after a chapter was added, tags for asked.py, and taking back "finished" when there is more to hear.
+import base64
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
@@ -29,6 +31,15 @@ class Shelf:
             except urllib.error.HTTPError as e:
                 if e.code != 401 or fresh:
                     raise
+
+    def tagged(self, tag):
+        """The ids of all books with this tag."""
+        filter = urllib.parse.quote(base64.b64encode(tag.encode()).decode(), safe="")
+        return [item["id"] for library in self.call("GET", "/api/libraries")["libraries"] if library["mediaType"] == "book"
+                for item in self.call("GET", f"/api/libraries/{library['id']}/items?limit=0&minified=1&filter=tags.{filter}")["results"]]
+
+    def set_tags(self, id, tags):
+        self.call("PATCH", f"/api/items/{id}/media", {"tags": tags})
 
     def find(self, folder):
         """The id of the book in this folder of a library, or None while Audiobookshelf hasn't seen it."""

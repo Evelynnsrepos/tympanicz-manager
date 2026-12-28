@@ -91,7 +91,12 @@ Then follow Read4U's messages. Ctrl+C stops showing them; Read4U goes on:
 sudo docker compose logs -f read4u
 ```
 
-Making a book in the app still runs on your computer.
+In the app you can also have an ebook from your library made here: "Make audiobook…", then "Make it on: My server".
+The server also steps in when you asked your PC and that is off. The app warns you then and has a button that stops it.
+
+A graphics card makes this much faster. `READ4U_GRAPHICS_CARD` in `tympanicz.conf` says which one to use. `auto` takes an NVIDIA
+card if its driver and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+are installed. For an AMD card write `amd`. Run the script again after a change. Without a card the processor does it.
 
 ### Security
 
