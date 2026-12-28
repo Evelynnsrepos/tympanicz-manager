@@ -41,7 +41,7 @@ services:
 
   fetch:
     <<: *with-folders
-    networks: [library]
+    networks: [library, accounts]
     build: ./fetch
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8765:8765"]
     environment:
@@ -49,6 +49,8 @@ services:
       NAVIDROME_URL: ${NAVIDROME_URL:-http://navidrome:4533}
       NAVIDROME_USER: ${NAVIDROME_USER}
       NAVIDROME_PASSWORD: ${NAVIDROME_PASSWORD}
+      ABS_URL: http://audiobookshelf
+      ACCOUNTS_TOKEN: ${ACCOUNTS_TOKEN:-}   # lets the sync server ask for accounts for new people; empty = off
       YTDLP_COOKIES: /data/cookies.txt     # optional, for age-restricted videos
     volumes:
       - ${MUSIC_FOLDER:-/srv/tympanicz/music}:/music
@@ -75,8 +77,11 @@ services:
 
   sync:
     <<: *with-folders
-    networks: [sync]
+    networks: [sync, accounts]
     build: .
+    environment:   # it only reaches the downloader, which has the login for making accounts
+      ACCOUNTS_URL: http://fetch:8765/accounts
+      ACCOUNTS_TOKEN: ${ACCOUNTS_TOKEN:-}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:8787:8787"]
     volumes:
       - ${DATA_FOLDER:-.}/sync:/data
@@ -156,6 +161,7 @@ services:
 networks:
   library:
   sync:
+  accounts: {internal: true}
   video:
   video-db: {internal: true}
 

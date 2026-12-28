@@ -86,6 +86,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Play queue: play next, add to queue, reorder, play all / shuffle a library or series
 - [x] Continue on another device: the queue, the place and the volume follow through your own sync server
 - [x] Set up your phone from the computer or the other way round with one QR code: all server logins, settings, themes and playlists
+- [x] One login: the sync server keeps your logins for Audiobookshelf, Navidrome and Get music, encrypted, and signs a new device in to all of them
+- [x] Accounts on Audiobookshelf and Navidrome made by themselves for whoever gets an invite code
 - [x] Paste buttons next to the server, login and token fields
 - [x] Your phone as a remote for the computer: play, pause, seek, volume, queue, and moving what plays from one to the other, through your own sync server
 - [x] Continue where you left off after a restart, with the whole queue

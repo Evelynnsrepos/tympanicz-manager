@@ -4,6 +4,7 @@ import logging
 import os
 import sys
 
+from .accounts import Accounts
 from .api import make_server
 from .store import Store
 from .subsonic import Subsonic
@@ -31,7 +32,11 @@ def main():
     worker.start()
     port = int(env("FETCH_PORT", "8765"))
     logging.info("tympanicz-fetch on port %s, music in %s", port, music_dir)
-    make_server("0.0.0.0", port, token, store, worker, music_dir).serve_forever()
+    accounts = None
+    if len(env("ACCOUNTS_TOKEN", "")) >= 16:
+        accounts = env("ACCOUNTS_TOKEN"), Accounts(
+            env("ABS_URL", ""), env("NAVIDROME_URL", ""), env("NAVIDROME_USER", ""), env("NAVIDROME_PASSWORD", ""), token).logins
+    make_server("0.0.0.0", port, token, store, worker, music_dir, accounts).serve_forever()
 
 
 if __name__ == "__main__":

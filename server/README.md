@@ -51,9 +51,10 @@ books and music. **Keep it at home if you can:** YouTube often blocks the addres
    sudo bash install.sh
    ```
 
-   At the end it prints the address of each service, the token and the invite code. Enter them in Tympanicz
-   under Settings > Connections and Settings > Account & data.
-   The sync server's next steps are in [its guide](../docs/SYNC-SERVER.md#2-link-your-first-device).
+   At the end it prints the address of each service and an invite code. In Tympanicz, enter the address of the sync server, that code and
+   your username and password from step 3 under Settings > Account & data. That signs you in to Audiobookshelf, Navidrome and
+   Get music too, and later devices only need the sync server. Each step is in
+   [its guide](../docs/SYNC-SERVER.md#2-link-your-first-device).
 
 Run the same script again to update everything, or after a change in `tympanicz.conf`. It keeps your data. The parts that talk to
 YouTube also update themselves every night at 04:30, because YouTube changes often.

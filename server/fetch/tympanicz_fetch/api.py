@@ -22,7 +22,8 @@ class ApiError(Exception):
         self.status = status
 
 
-def make_server(host, port, token, store, worker, music_dir):
+def make_server(host, port, token, store, worker, music_dir, accounts=None):
+    """accounts: (token, function) for POST /accounts, which only the sync server may call."""
     routes = []
 
     def route(method, pattern):
@@ -162,7 +163,8 @@ def make_server(host, port, token, store, worker, music_dir):
             if path == "/health":
                 return self._send(200, {"ok": True})
             auth = self.headers.get("Authorization", "")
-            if not hmac.compare_digest(auth.encode(), f"Bearer {token}".encode()):
+            for_accounts = accounts and path == "/accounts"
+            if not hmac.compare_digest(auth.encode(), f"Bearer {accounts[0] if for_accounts else token}".encode()):
                 return self._send(401, {"error": "bad or missing token"})
             try:
                 length = int(self.headers.get("Content-Length") or 0)
@@ -176,6 +178,8 @@ def make_server(host, port, token, store, worker, music_dir):
                 body = json.loads(self.rfile.read(length) or b"{}") if length else {}
                 if not isinstance(body, dict):
                     raise ApiError(400, "body must be a JSON object")
+                if for_accounts and method == "POST":
+                    return self._send(200, accounts[1](str(body["username"]), str(body["password"])))
                 for m_, rx, fn in routes:
                     match = rx.match(path)
                     if m_ == method and match:

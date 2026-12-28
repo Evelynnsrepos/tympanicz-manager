@@ -11,6 +11,7 @@
 #include "sources/NavidromeSource.h"
 #include "sources/YouTubeSource.h"
 #include "theme/ThemeEngine.h"
+#include "transfer/LoginVault.h"
 #include "transfer/SetupBundle.h"
 #include "transfer/SetupTransfer.h"
 
@@ -20,6 +21,8 @@ void AppContext::wireSetup()
 {
     // A theme picked or edited on another device shows up here without a restart.
     connect(m_accountSync, &SyncClient::applied, this, &AppContext::settingsArrived);
+    m_logins = new LoginVault(m_abs, m_navidrome, m_fetch, m_accountSync, this);
+    connect(m_logins, &LoginVault::signedIn, this, [this] { setSetupDone(true); });
     auto *bundle = new SetupBundle(m_abs, m_navidrome, m_fetch, m_accountSync, this);
     connect(bundle, &SetupBundle::applied, this, [this](const QStringList &keys) {
         settingsArrived(keys);

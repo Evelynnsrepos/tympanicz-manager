@@ -12,7 +12,7 @@ qt_add_executable(tympanicz
     src/app/main.cpp
     src/app/AppContext.h src/app/AppContext.cpp src/app/AppMedia.cpp src/app/AppSetup.cpp
     src/transfer/Curve25519.h src/transfer/Curve25519.cpp src/transfer/QrCode.h src/transfer/QrCode.cpp src/transfer/SecretChannel.h src/transfer/SecretChannel.cpp
-    src/transfer/DeviceLink.h src/transfer/DeviceLink.cpp src/transfer/SetupBundle.h src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.h src/transfer/SetupTransfer.cpp
+    src/transfer/DeviceLink.h src/transfer/DeviceLink.cpp src/transfer/LoginVault.h src/transfer/LoginVault.cpp src/transfer/SetupBundle.h src/transfer/SetupBundle.cpp src/transfer/SetupTransfer.h src/transfer/SetupTransfer.cpp
     src/library/OfflineMusic.h src/library/OfflineMusic.cpp src/sync/Handoff.h src/sync/Handoff.cpp
     src/app/Tray.h src/app/Tray.cpp
     src/app/MediaRemote.h src/app/MediaRemote.cpp src/app/MediaTree.h src/app/MediaTree.cpp
@@ -471,6 +471,14 @@ if(TYMPANICZ_TESTS)
     endif()
     add_test(NAME test_transfer COMMAND test_transfer)
     set_tests_properties(test_transfer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_logins tests/test_logins.cpp tests/FakeServer.h tests/FakeSecrets.h
+        src/transfer/Curve25519.cpp src/transfer/SecretChannel.cpp src/transfer/LoginVault.cpp
+        src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sources/FetchClient.cpp src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp)
+    target_include_directories(test_logins PRIVATE src)
+    target_link_libraries(test_logins PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_logins COMMAND test_logins)
+    set_tests_properties(test_logins PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Autoplay with the real queue and a fake music server
     qt_add_executable(test_autoplay tests/test_autoplay.cpp src/app/Autoplay.h src/app/Autoplay.cpp src/player/PlaybackQueue.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp tests/FakeServer.h tests/FakeSecrets.h)

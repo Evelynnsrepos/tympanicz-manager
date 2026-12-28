@@ -190,6 +190,7 @@ write_env() {
     if [ "$home" != no ] && is_private "$(my_address)"; then bind=0.0.0.0; fi
     if [ -n "$home" ]; then put BIND_ADDRESS "$bind"; else put_new BIND_ADDRESS "$bind"; fi
     put_new FETCH_TOKEN "$(random 24)"
+    if [ "$(conf MAKE_ACCOUNTS)" = no ]; then put ACCOUNTS_TOKEN ""; else put_new ACCOUNTS_TOKEN "$(random 24)"; fi
     put_new INVIDIOUS_COMPANION_KEY "$(random 8)"
     put_new INVIDIOUS_HMAC_KEY "$(random 8)"
     put_new PUID "${SUDO_UID:-1000}"

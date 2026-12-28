@@ -28,7 +28,7 @@ keeps its id and data.
 
 | Call | Does |
 |---|---|
-| `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. |
+| `POST /api/v1/link` `{profileId, username, password, profile}` | Creates the account with the device's `profileId` and uploads the profile. Needs an invite code from the admin, so strangers can't sign up. May answer with `logins` too, see "Logins on the sync server". |
 | `POST /api/v1/login` | Username + password -> session token (kept in the keychain; the server stores only its SHA-256). |
 | `POST /api/v1/session` | With a valid token: a session of its own for another device of the account (setting it up with a QR code). |
 | `POST /api/v1/logout` | Ends this device's session. |
@@ -55,12 +55,32 @@ Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDige
 crossfade lengths, gapless and even loudness, read-aloud speed, Invidious address, profile name, selected theme and user
 theme files, mixed playlists, what each channel plays with its place and queue, volumes (can be turned
 off per device), channel mode and ducking, and requests for
-audiobooks between your devices (`maker`, `job`, `jobstate`, `makerpreset`, see [REMOTE-MAKING.md](REMOTE-MAKING.md)). Never: logins, downloads, tray, file paths. Some synced settings take
+audiobooks between your devices (`maker`, `job`, `jobstate`, `makerpreset`, see [REMOTE-MAKING.md](REMOTE-MAKING.md)). Logins only encrypted (`login`, see below). Never: downloads, tray, file paths. Some synced settings take
 effect after a restart; themes apply at once.
 
 Sync round (every minute, a few seconds after a pause or a new song, and on "Sync now"): pull docs since the last stamp, apply those newer
 than what this device last synced unless it was edited here too (local edit wins), then push local
 edits. First sign-in on a new device: server data wins, local-only items are uploaded.
+
+## Logins on the sync server
+
+So that a new device only signs in to the sync server (`LoginVault`, `Logins` in QML, `src/transfer/`).
+
+- **Documents** `login/abs.json`, `login/music.json`, `login/fetch.json`, one login each: the one last signed in to by hand. They sync
+  like any other document; the server and older apps see only `{box}`.
+- **Encryption:** the key is PBKDF2-SHA256 (600k rounds) of the sync password with the account id, made on the device and kept in its keychain.
+  Each box has a random nonce and is bound to its service. The server does see the password at sign-in, so this protects a stolen
+  database or backup, not against an administrator who changes the server. A device linked earlier asks for the password once
+  (`SyncClient::openVault`); the QR setup hands the key over.
+- **Audiobookshelf** needs a session per device, so its password is kept and every device signs in by itself. For a login from
+  before this, an administrator's app makes one API key called "Tympanicz: all my devices" instead.
+- **Taking them:** after each sync round, for services this device isn't signed in to, unless the user signed out here
+  (`logins/signedOut`). Each login is tried once per start, so a changed password isn't sent every minute.
+- **Addresses:** a login next to the sync server moves along with the address this device uses for it (home network, Tailscale).
+- **Accounts for new people:** `/link` asks tympanicz-fetch (`POST /accounts`, own token `ACCOUNTS_TOKEN`), which has the administrator login, to
+  make a normal user on Audiobookshelf and Navidrome with the same name and password. The sync server itself has no
+  administrator login and can't reach the two. A name that exists is only used if the password fits. The answer goes into the
+  reply of `/link` as `logins` and `taken`, and is stored nowhere. Off without `ACCOUNTS_TOKEN`.
 
 ## Build order (done)
 

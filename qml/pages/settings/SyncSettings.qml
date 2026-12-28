@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Note {
-            text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions, played songs and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
+            text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions, played songs and audiobook requests between devices through a server you run yourself. Your logins for Audiobookshelf, the music server and Get music are kept there too, encrypted with your password, so on a new device you only sign in here. Downloads are not uploaded.")
         }
         TField { id: serverField; pasteButton: true; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
         TField { id: userField; pasteButton: true; placeholderText: qsTr("Username"); Layout.fillWidth: true }
@@ -52,6 +52,15 @@ ColumnLayout {
             text: qsTr("Synced as %1 on %2").arg(AccountSync.username).arg(AccountSync.server)
             color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true
         }
+        Note { visible: Logins.saved.length > 0; text: qsTr("New devices that sign in here also get: %1").arg(Logins.saved.join(", ")) }
+        Note { visible: !AccountSync.vaultOpen; text: qsTr("Type your sync password once, and new devices that sign in here are signed in to Audiobookshelf, your music server and Get music too.") }
+        RowLayout {
+            visible: !AccountSync.vaultOpen
+            Layout.fillWidth: true
+            spacing: Theme.spacing
+            TField { id: vaultPass; pasteButton: true; placeholderText: qsTr("Sync password"); echoMode: TextInput.Password; Layout.fillWidth: true; onAccepted: vaultGo.clicked() }
+            TButton { id: vaultGo; text: qsTr("Save my logins"); enabled: vaultPass.text.length > 0; onClicked: { AccountSync.openVault(vaultPass.text); vaultPass.text = "" } }
+        }
         Note { visible: AccountSync.lastSync.length > 0; text: qsTr("Last sync: %1").arg(AccountSync.lastSync) }
         TCheckBox { text: qsTr("Use the same volume as my other devices"); checked: App.syncVolume; onToggled: App.syncVolume = checked }
         TCheckBox { text: qsTr("My other devices may control this one"); checked: OtherDevices.allowed; onToggled: OtherDevices.allowed = checked }
@@ -65,6 +74,7 @@ ColumnLayout {
         }
     }
 
+    Note { visible: Logins.note.length > 0; text: Logins.note }
     Note { visible: AccountSync.status.length > 0; text: AccountSync.status }
 
     Dialog {
@@ -79,7 +89,7 @@ ColumnLayout {
             width: 380
             wrapMode: Text.Wrap
             color: Theme.text
-            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, mixed playlists, trims, playback speeds, audio cleanup choices, skip, crossfade, gapless and loudness settings, volume, what you play now with its queue and this device's name, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
+            text: qsTr("This uploads to %1: your username, your profile name and id, your themes, mixed playlists, trims, playback speeds, audio cleanup choices, skip, crossfade, gapless and loudness settings, volume, your logins for Audiobookshelf, the music server and Get music (encrypted, only your password opens them), what you play now with its queue and this device's name, reading positions and Invidious address. The server owner can see this data. You can export or delete it at any time.").arg(serverField.text)
         }
         onAccepted: AccountSync.linkProfile(serverField.text, inviteField.text, userField.text, passField.text)
     }

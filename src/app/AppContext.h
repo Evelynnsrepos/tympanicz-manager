@@ -45,6 +45,7 @@ class MediaRemote;
 class MediaTree;
 class OtherDevices;
 class Wrapped;
+class LoginVault;
 class SetupTransfer;
 
 class AppContext : public QObject
@@ -179,6 +180,7 @@ private:
     OtherDevices *m_others;   // control the user's other devices, or be controlled
     Wrapped *m_wrapped;       // the yearly wrapped
     SetupTransfer *m_transfer;   // set up one device from another
+    LoginVault *m_logins;        // the logins kept on the sync server
     QQmlContext *m_ctx = nullptr;
     QString m_autoNext;   // "itemId|episodeId" a channel's queue is advancing to on its own
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for

@@ -125,7 +125,7 @@ void SecretChannel::agree(const QByteArray &theirs, const QByteArray &transcript
     m_number = QString::number(qFromBigEndian<quint32>(mac(shared, "number").constData()) % 10000).rightJustified(4, '0');
 }
 
-QByteArray SecretChannel::scramble(const QByteArray &key, quint64 count, const QByteArray &data) const
+QByteArray SecretChannel::scramble(const QByteArray &key, quint64 count, const QByteArray &data)
 {
     QByteArray out = data;
     char *at = out.data();

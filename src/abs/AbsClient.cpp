@@ -13,6 +13,9 @@
 #include <utility>
 
 namespace {
+// The name of a key that several devices use (LoginVault), so none of them may take it back.
+const QString kForAll = QString(": ") + AbsClient::kAllDevices;
+
 // Keychain entry for one server login.
 QString secretKey(const QString &server, const QString &username)
 {
@@ -202,6 +205,7 @@ void AbsClient::login(const QString &server, const QString &username, const QStr
         emit sessionChanged();
         setOnline(true);
         fetchLibraries();
+        emit signedInWith(m_server, m_username, password);
     });
 }
 
@@ -281,12 +285,18 @@ void AbsClient::authorize()
         fetchLibraries();
     }, [=](int status, const QString &) {
         if (status == 401)
-            logout();
+            dropLogin();
         // Offline: keep the token and run from local data until the server is back.
     });
 }
 
 void AbsClient::logout()
+{
+    emit signedOut();
+    dropLogin();
+}
+
+void AbsClient::dropLogin()
 {
     if (!m_token.isEmpty() && m_online) {
         QNetworkRequest req(QUrl(m_server + "/logout"));
@@ -300,7 +310,7 @@ void AbsClient::logout()
     }
     // A login that came from another device is a key of its own there: take it back.
     const QJsonObject key = contents(m_token);
-    if (key.value("type") == "api" && m_online)
+    if (key.value("type") == "api" && m_online && !key.value("name").toString().endsWith(kForAll))
         request("DELETE", "/api/api-keys/" + key.value("keyId").toString(), {}, {}, [](int, const QString &) {});
     // Forget this account; fall back to another saved one if there is any.
     QSettings s;

@@ -11,6 +11,7 @@
 
 class Profile;
 class QNetworkReply;
+class QThread;
 
 class SyncClient : public QObject
 {
@@ -18,16 +19,22 @@ class SyncClient : public QObject
     Q_PROPERTY(bool linked READ linked NOTIFY linkedChanged)
     Q_PROPERTY(QString server READ server NOTIFY linkedChanged)
     Q_PROPERTY(QString username READ username NOTIFY linkedChanged)
+    Q_PROPERTY(bool vaultOpen READ vaultOpen NOTIFY vaultChanged)   // this device can read the saved logins (LoginVault)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(QString lastSync READ lastSync NOTIFY statusChanged)
 
 public:
     explicit SyncClient(Profile *profile, QObject *parent = nullptr);
+    ~SyncClient() override;
 
     bool linked() const { return !m_token.isEmpty(); }
     QString server() const { return m_server; }
     QString username() const { return m_username; }
+    // The key of the saved logins, made from the sync password on the device. The server never stores it.
+    QByteArray vaultKey() const { return m_vaultKey; }
+    bool vaultOpen() const { return linked() && !m_vaultKey.isEmpty(); }
+    Q_INVOKABLE void openVault(const QString &password);        // on a device that was linked before there was a vault
     bool busy() const { return m_busy; }
     QString status() const { return m_status; }
     QString lastSync() const { return m_lastSync; }
@@ -37,7 +44,7 @@ public:
                                  const QString &password);
     // Other devices: sign in; server data wins on the first sync.
     Q_INVOKABLE void signIn(const QString &server, const QString &username, const QString &password);
-    // A sign-in of its own for another device: {server, username, token, accountId}. Without a token from a server that is
+    // A sign-in of its own for another device: {server, username, token, accountId, vault}. Without a token from a server that is
     // too old or away, empty when not linked. The other device takes it with useLogin.
     void newDeviceLogin(std::function<void(const QJsonObject &)> done);
     void useLogin(const QJsonObject &login);
@@ -61,12 +68,18 @@ public:
 signals:
     void synced();                           // a round has worked
     void linkedChanged();
+    void vaultChanged();
+    void passwordGiven();                    // the user signed in here by hand
+    // The server made or found accounts for a new user: {abs, music, fetch}, and the services where the name is taken.
+    void loginsGiven(const QJsonObject &logins, const QStringList &taken);
     void busyChanged();
     void statusChanged();
     void applied(const QStringList &keys);   // documents written from the server
 
 private:
     void call(const QByteArray &verb, const QString &path, const QJsonObject &body, Done done);
+    void makeVaultKey(const QString &password);
+    void setVaultKey(const QByteArray &key);
     void adopt(const QString &server, const QJsonObject &reply, bool firstSyncFromServer);
     void pullThenPush();
     void push(QSet<QString> changed);
@@ -79,6 +92,8 @@ private:
     QNetworkAccessManager m_net;
     QTimer m_timer, m_soon;
     QString m_server, m_username, m_token, m_status, m_lastSync;
+    QByteArray m_vaultKey;
+    QThread *m_deriving = nullptr;
     QStringList m_hurried;                 // who asked for setFast
     qint64 m_lastSyncAt = 0;
     bool m_busy = false;

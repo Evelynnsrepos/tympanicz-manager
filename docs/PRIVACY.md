@@ -68,7 +68,9 @@ choices, skip, crossfade, gapless and loudness settings, volumes, reading positi
 name of the device, the Invidious address, and, if you have audiobooks made on your computer, its name, when it was
 last on, the names of its Read4U voices and presets, and the titles and progress of the requested books until they are finished or removed. So that your devices
 can control each other, the server also holds what each one plays right now, its place, queue, volume and device name, in memory only and
-for at most half a minute after that device leaves; you can turn this off per device. The server
+for at most half a minute after that device leaves; you can turn this off per device. Your logins for Audiobookshelf, Navidrome and Get music are
+uploaded too, encrypted with a key that your device makes from your sync password. If the server is set up to, it also makes accounts with the same
+name and password for you on its Audiobookshelf and Navidrome. The server
 stores a salted hash of your password, never the password. Whoever runs that server is the
 controller for that data. In Settings you can export the server data, or delete the account on
 the server, at any time.

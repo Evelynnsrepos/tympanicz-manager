@@ -39,6 +39,7 @@ int main(int argc, char *argv[])
 
     QHttpServer server;
     Api api(store);
+    api.setAccountsService(QUrl(qEnvironmentVariable("ACCOUNTS_URL")), qEnvironmentVariable("ACCOUNTS_TOKEN"));
     api.install(server);
     auto *tcp = new QTcpServer(&server);
     if (!tcp->listen(QHostAddress(cli.value(hostOpt)), cli.value(portOpt).toUShort()) || !server.bind(tcp)) {

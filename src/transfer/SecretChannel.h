@@ -23,6 +23,7 @@ public:
 
     static QByteArray mac(const QByteArray &key, const QByteArray &data);
     static bool same(const QByteArray &a, const QByteArray &b);   // takes the same time wherever they differ
+    static QByteArray scramble(const QByteArray &key, quint64 count, const QByteArray &data);   // twice gives the original; never one key and count for two messages
 
 signals:
     void opened();                    // the other one has the key
@@ -33,7 +34,6 @@ private:
     void read();
     void agree(const QByteArray &theirs, const QByteArray &transcript);
     void end();
-    QByteArray scramble(const QByteArray &key, quint64 count, const QByteArray &data) const;
 
     QTcpSocket *m_socket;
     QTimer m_patience;                // for the first exchange only

@@ -15,6 +15,7 @@
 #include "player/PlayerEngine.h"
 #include "player/ChannelMixer.h"
 #include "sync/Handoff.h"
+#include "transfer/LoginVault.h"
 #include "transfer/SetupTransfer.h"
 #include "sync/ProgressSync.h"
 #include "podcasts/Podcasts.h"
@@ -286,6 +287,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Podcasts", m_podcasts);
     ctx->setContextProperty("Wrapped", m_wrapped);
     ctx->setContextProperty("Transfer", m_transfer);
+    ctx->setContextProperty("Logins", m_logins);
 }
 
 void AppContext::exposeFocused()

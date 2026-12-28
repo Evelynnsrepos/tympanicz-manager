@@ -70,7 +70,8 @@ QtObject {
         function logout() {} function addBookmark() {} function removeBookmark() {} function addToPlaylist() {} function createPlaylist() {}
         function deletePlaylist() {} function removeFromPlaylist() {} function switchAccount() {} }
     property QtObject m_Profile: QtObject { property string id: "p1"; property string name: "Evelynn"; property string status: ""; function exportData() {} }
-    property QtObject m_AccountSync: QtObject { property bool busy: false; property string lastSync: ""; property bool linked: false
+    property QtObject m_Logins: QtObject { property var saved: ["Audiobookshelf", "Music server"]; property string note: "" }
+    property QtObject m_AccountSync: QtObject { property bool busy: false; property bool vaultOpen: false; function openVault() {} property string lastSync: ""; property bool linked: false
         property string server: ""; property string status: ""; property string username: ""
         function deleteServerAccount() {} function exportServerData() {} function linkProfile() {} function signIn() {} function syncNow() {} function unlink() {} }
     property QtObject m_Library: ListModel {

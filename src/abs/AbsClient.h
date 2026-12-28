@@ -29,6 +29,7 @@ class AbsClient : public QObject
 
 public:
     explicit AbsClient(QObject *parent = nullptr);
+    static constexpr const char *kAllDevices = "all my devices";   // newDeviceLogin for a key that is shared
 
     bool loggedIn() const { return !m_token.isEmpty(); }
     bool online() const { return m_online; }
@@ -46,7 +47,7 @@ public:
     QVariantMap progressFor(const QString &itemId, const QString &episodeId = {}) const;
 
     Q_INVOKABLE void login(const QString &server, const QString &username, const QString &password);
-    Q_INVOKABLE void logout();
+    Q_INVOKABLE void logout();   // the user's choice, unlike dropLogin
     // A login of its own for another device: {server, username, token}. Without a token when the server gives none
     // (only administrators can make them); then the password has to be typed there. Empty when signed out.
     void newDeviceLogin(const QString &device, std::function<void(const QJsonObject &)> done);
@@ -116,6 +117,8 @@ public:
     void freshToken(std::function<void()> done);
 
 signals:
+    void signedInWith(const QString &server, const QString &username, const QString &password);
+    void signedOut();   // by the user
     void aboutToSwitch();   // the old account is still in place: last chance to save something to it
     void sessionChanged();
     void onlineChanged();
@@ -134,6 +137,7 @@ signals:
     void playbackFailed(const QString &message);
 
 private:
+    void dropLogin();   // forgets this login, also when the server refused it
     using Handler = std::function<void(const QJsonDocument &doc)>;
     using ErrorHandler = std::function<void(int status, const QString &message)>;
     // A 401 first tries the refresh token once, then repeats the call (retry = false on the repeat).
