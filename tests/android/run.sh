@@ -59,7 +59,7 @@ grep -q "PROBE ok: all" "$work/probe.log" || fail "Android Auto test"
 
 echo "== With the window, then with the screen off"
 adb shell am force-stop "$app"
-adb shell cmd audio set-enable-hardening enable 2>/dev/null || true   # Android 17: treat this app like a new one
+adb shell cmd audio set-enable-hardening enable 2>&1 | head -n 3 || true   # Android 17: treat this app like a new one
 adb shell am start -W -n "$app/.media.MainActivity" > /dev/null
 sleep 8
 adb shell am start-foreground-service -n "$app/.media.MediaService" -a play > /dev/null
