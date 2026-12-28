@@ -20,6 +20,7 @@ class ThemeEngine;
 class Tray;
 class PlaybackQueue;
 class Lyrics;
+class ReadAlong;
 class EbookReader;
 class YouTubeSource;
 class NavidromeSource;
@@ -144,6 +145,7 @@ private:
     PlaybackQueue *m_speechQueue;
     PlaybackQueue *m_musicQueue;
     Lyrics *m_lyrics;
+    ReadAlong *m_readAlong;   // the text of the book being played
     EbookReader *m_reader;
     YouTubeSource *m_youtube;
     NavidromeSource *m_navidrome;

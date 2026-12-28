@@ -12,7 +12,7 @@ Lyrics::Lyrics(QObject *parent) : QObject(parent) {}
 
 QVariantList Lyrics::parseLrc(const QString &lrc)
 {
-    static const QRegularExpression stamp(R"(\[(\d+):(\d+(?:\.\d+)?)\])");
+    static const QRegularExpression stamp(R"(\G\[(\d+):(\d+(?:\.\d+)?)\])");
     QList<QPair<double, QString>> rows;
     for (const QString &raw : lrc.split('\n')) {
         auto it = stamp.globalMatch(raw);

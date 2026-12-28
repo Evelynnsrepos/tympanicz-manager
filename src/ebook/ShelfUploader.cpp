@@ -6,6 +6,7 @@
 #include "abs/AbsClient.h"
 #include "abs/AbsUpload.h"
 #include "downloads/DownloadManager.h"
+#include "lyrics/SpokenText.h"
 
 #include <QFileInfo>
 #include <QHttpMultiPart>
@@ -107,6 +108,7 @@ void ShelfUploader::next()
 
 void ShelfUploader::begin(const QString &id)
 {
+    MadeBook(folderOf(id)).addMissingText();
     const QVariantMap meta = MadeBook(folderOf(id)).meta(), shelf = meta.value("shelf").toMap();
     QStringList files;
     for (const QVariant &t : meta.value("tracks").toList())
@@ -115,7 +117,7 @@ void ShelfUploader::begin(const QString &id)
     files.sort();   // chapters may have been made out of order
     there.sort();
     const bool complete = files == there && shelf.contains("serverId")
-        && shelf.value("chapters").toInt() == meta.value("chapters").toList().size()
+        && shelf.value("chapters").toInt() == meta.value("chapters").toList().size() && nextText(id).isEmpty()
         && shelf.value("cover").toLongLong() == coverStamp(MadeBook(folderOf(id)).coverPath());
     // Books from before chapters were made one by one have no chapterCount and no tags: they stay here.
     if (complete || (m_mayUpload && !m_mayUpload(id)) || shelf.value("deleted").toBool() || !meta.contains("chapterCount") || files.isEmpty() || meta.value("nextChapter").toInt() < meta.value("firstPart").toInt()
@@ -204,6 +206,10 @@ void ShelfUploader::uploadFiles(const QString &id)
             return;
         }
     }
+    if (const QString text = nextText(id); !text.isEmpty()) {
+        uploadOne(id, text);
+        return;
+    }
     if (shelf.contains("serverId") && shelf.value("chapters").toInt() != meta.value("chapters").toList().size()) {
         sendChapters(id);
         return;
@@ -215,6 +221,19 @@ void ShelfUploader::uploadFiles(const QString &id)
         find(id, 0);
     }
     next();
+}
+
+// A chapter's text that isn't on the server while its audio is; empty: none.
+QString ShelfUploader::nextText(const QString &id) const
+{
+    const QVariantMap shelf = shelfOf(id);
+    const QStringList there = shelf.value("texts").toStringList();
+    for (const QString &audio : shelf.value("files").toStringList()) {
+        const QString text = SpokenText::fileFor(audio);
+        if (!there.contains(text) && QFile::exists(folderOf(id) + '/' + text))
+            return folderOf(id) + '/' + text;
+    }
+    return {};
 }
 
 void ShelfUploader::uploadOne(const QString &id, const QString &path)
@@ -243,6 +262,8 @@ void ShelfUploader::uploadOne(const QString &id, const QString &path)
         }
         if (name == "cover.jpg")
             now.insert("cover", stamp);
+        else if (name.endsWith(".lrc"))
+            now.insert("texts", now.value("texts").toStringList() << name);
         else
             now.insert("files", now.value("files").toStringList() << name);
         sent(id, now);

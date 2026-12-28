@@ -38,6 +38,9 @@ public:
     // A chapter is spoken: `file` in the folder, or empty if there was nothing to say. False if it is there already.
     bool addChapter(int chapter, const QString &file, double seconds) const;
 
+    // The text next to the audio of chapters made before Tympanicz wrote it (docs/READ-ALONG.md), with estimated times.
+    void addMissingText() const;
+
     QString coverPath() const { return m_dir + "/cover.jpg"; }
     bool saveCover(const QByteArray &image) const;   // any format Qt reads
     bool saveCover(const QImage &image) const;

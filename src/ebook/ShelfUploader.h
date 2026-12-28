@@ -1,7 +1,7 @@
 // ShelfUploader (QML: Shelf): puts books made on this device (MadeBook) on the user's Audiobookshelf server. Each
 // gets its own folder in an audiobook library, so the server sees one real audiobook; chapters made later and
 // changed covers follow into the same folder. meta.json remembers under "shelf" what is there: {server, library,
-// folder, author, title, files, cover,
+// folder, author, title, files, texts (the read-along text of the files), cover,
 // chapters (how many the server lists), serverId},
 // or {server, deleted} once someone deleted the item on the server: it is left alone then. Uploads go one file at a time and are retried when the server is back.
 #pragma once
@@ -56,6 +56,7 @@ private:
     void chooseFolder(const QString &id, int attempt);
     void uploadFiles(const QString &id);
     void uploadOne(const QString &id, const QString &file);
+    QString nextText(const QString &id) const;
     void replaceCover(const QString &id);
     void sendChapters(const QString &id);
     void deletedThere(const QString &id);

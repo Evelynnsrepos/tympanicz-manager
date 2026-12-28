@@ -26,6 +26,7 @@
 #include "DeepLink.h"
 #include "player/PlaybackQueue.h"
 #include "lyrics/Lyrics.h"
+#include "lyrics/ReadAlong.h"
 #include "ebook/EbookReader.h"
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
@@ -81,6 +82,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_speechQueue = new PlaybackQueue("queue", this);
     m_musicQueue = new PlaybackQueue("musicQueue", this);
     m_lyrics = new Lyrics(this);
+    m_readAlong = new ReadAlong(m_abs, m_downloads, m_speech, this);
     m_reader = new EbookReader(m_abs, this);
     m_youtube = new YouTubeSource(this);
     m_navidrome = new NavidromeSource(this);
@@ -270,6 +272,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("ShellColors", m_theme->shell());
     ctx->setContextProperty("ThemeInstaller", m_theme->installer());
     ctx->setContextProperty("Lyrics", m_lyrics);
+    ctx->setContextProperty("ReadAlong", m_readAlong);
     ctx->setContextProperty("Reader", m_reader);
     ctx->setContextProperty("YouTube", m_youtube);
     ctx->setContextProperty("Navidrome", m_navidrome);

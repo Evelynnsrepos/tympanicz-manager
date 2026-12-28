@@ -370,6 +370,9 @@ void PlayerEngine::seek(double seconds)
     const double offset = seconds - m_tracks[t].start;
     if (t != m_track || m_stalled) {   // a deck that waits for the network can't jump, one that starts there can
         openTrack(t, offset, on);
+    } else if (m_pendingSeekMs >= 0 || deck().mediaStatus() == QMediaPlayer::LoadingMedia) {
+        m_pendingSeekMs = qint64(offset * 1000);   // the file is still opening: go there once it is
+        m_pendingPlay |= on;
     } else {
         flushDeck(m_active);
         deck().setPosition(qint64(offset * 1000));

@@ -71,6 +71,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Made audiobooks remember your place; Downloads shows how far you are
 - [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request
 - [x] Choose which chapters of an audiobook are made, in any order; stop at any time and go on later, also after a restart
+- [x] Read-along text for made audiobooks: the sentence being read is lit, tap one to go there; also on your other devices and offline (docs/READ-ALONG.md)
+- [ ] Read-along text for other audiobooks (needs speech recognition)
 - [x] Cover for made audiobooks: from the PDF or the library ebook, pasted from the clipboard, or an image file
 - [x] Made audiobooks go on Audiobookshelf by themselves, each in its own folder; later chapters, covers and your place follow (can be turned off, library selectable)
 - [ ] Live read-aloud with Piper voices; Piper bundled in the Flatpak

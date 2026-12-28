@@ -100,6 +100,9 @@ QtObject {
         property string status: "Installed \"Midnight Over The Extraordinarily Long H\". Your shell's colors are on top of it."
         function install() {} function update() {} function remove() {} }
     property QtObject m_Lyrics: QtObject { property var lines: []; property string status: ""; property bool synced: false; function fetch() {} function lineAt() { return -1 } }
+    property QtObject m_ReadAlong: QtObject { property bool available: true; property bool loading: false; property bool estimated: true; property bool shown: true; property int current: 3
+        property var lines: ["Chapter Three", "The lighthouse stood at the end of the land.", "Nobody had climbed it in years.", "She put her hand on the cold door, and for a moment she thought of the letters, all of them unopened, that lay in the drawer at home.", "Then she pushed.", "It gave way without a sound.", "Inside it smelled of salt and lamp oil, although no lamp had burned there since her mother was young.", "\"Hello?\"", "Only the sea answered.", "She counted the steps as she went up, the way she had when she was small.", "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft."]
+        function seek(i) { current = i } }
     property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: []; property string error: ""
         property string html: ""; property bool open: false; property real startFraction: 0; property string title: ""
         function close() {} function goTo() {} function openItem() {} function savePosition() {} }

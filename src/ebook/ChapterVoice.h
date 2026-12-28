@@ -1,7 +1,9 @@
 // ChapterVoice: speaks one chapter into an .m4a file (AAC): the voice is the system's (QTextToSpeech), a local
 // Piper neural voice (piper process) or Read4U's studio voice (`r4u synth`); QMediaRecorder encodes and tags it.
-// AudiobookMaker decides which chapter is next.
+// The text goes next to it with the time of each sentence (SpokenText). AudiobookMaker decides which chapter is next.
 #pragma once
+
+#include "lyrics/SpokenText.h"
 
 #include <QAudioFormat>
 #include <QMediaMetaData>
@@ -56,6 +58,7 @@ private:
     QAudioBufferInput *m_input = nullptr;
     QAudioFormat m_format;
     QByteArray m_pcm;
+    QList<SpokenText::Line> m_lines;     // when each sentence starts in it
     qsizetype m_fed = 0;
     int m_sentence = 0;
     bool m_busy = false;

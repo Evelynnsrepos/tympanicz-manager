@@ -16,6 +16,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 - Signal, the loud second look (tokens, motion, files): [docs/ui/SIGNAL.md](docs/ui/SIGNAL.md)
 - Making, sharing and installing themes: [docs/THEMES.md](docs/THEMES.md)
 - Making audiobooks on another device: [docs/REMOTE-MAKING.md](docs/REMOTE-MAKING.md)
+- Text that follows an audiobook: [docs/READ-ALONG.md](docs/READ-ALONG.md)
 - Accounts and sync plan: [docs/ACCOUNTS.md](docs/ACCOUNTS.md); privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Hard rules

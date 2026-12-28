@@ -58,6 +58,21 @@ private slots:
         p.seek(4.5);
         QTRY_VERIFY(p.position() > 4.6);
     }
+    void seekWhileAFileOpens()
+    {
+        PlayerEngine p;
+        p.load(book(), false);
+        p.seek(4);
+        p.seek(5);   // the second file can't be open yet
+        QTRY_VERIFY(p.decks()[0]->mediaStatus() == QMediaPlayer::LoadedMedia || p.decks()[0]->mediaStatus() == QMediaPlayer::BufferedMedia);
+        QCOMPARE(p.position(), 5.0);
+        QVERIFY(!p.playing());
+        p.seek(0);
+        p.seek(1);
+        p.play();
+        QTRY_VERIFY(p.playing() && p.position() > 1.1);
+        QVERIFY(p.position() < 2.5);
+    }
     void rollsOverAtChapterEnd()
     {
         PlayerEngine p;

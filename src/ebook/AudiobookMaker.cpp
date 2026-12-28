@@ -263,6 +263,7 @@ void AudiobookMaker::start()
         QVariantMap shelf = old.value("shelf").toMap();
         if (shelf.contains("title")) {   // same folder on the server, every file again
             shelf.remove("files");
+            shelf.remove("texts");
             shelf.remove("chapters");
             meta.insert("shelf", shelf);
         }

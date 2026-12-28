@@ -1,6 +1,8 @@
 // MadeBook implementation: reading and writing meta.json and book.json, which chapters come first, covers.
 #include "MadeBook.h"
 
+#include "lyrics/SpokenText.h"
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -146,6 +148,24 @@ bool MadeBook::addChapter(int chapter, const QString &file, double seconds) cons
     return patch({{"tracks", tracks}, {"chapters", chapters}, {"duration", m.value("duration").toDouble() + seconds},
                   {"nextChapter", next}, {"skipped", skipped}, {"wanted", wanted}, {"share", made / (made + after)},
                   {"nextChars", length(t.chapters.value(next))}});
+}
+
+void MadeBook::addMissingText() const
+{
+    const QVariantMap m = meta();
+    const QVariantList tracks = m.value("tracks").toList(), chapters = m.value("chapters").toList();
+    Text t;
+    for (int i = 0; i < tracks.size() && i < chapters.size(); ++i) {
+        const QString audio = m_dir + '/' + tracks[i].toMap().value("file").toString();
+        if (QFile::exists(SpokenText::fileFor(audio)))
+            continue;
+        if (t.chapters.isEmpty())
+            t = text();
+        const int c = chapters[i].toMap().value("id").toInt();
+        if (c < t.chapters.size())
+            SpokenText::save(audio, SpokenText::estimate(t.chapters[c], tracks[i].toMap().value("duration").toDouble(),
+                                                        t.engine == "read4u" ? t.titles[c] : QString()), true);
+    }
 }
 
 bool MadeBook::saveCover(const QByteArray &image) const { return saveCover(QImage::fromData(image)); }

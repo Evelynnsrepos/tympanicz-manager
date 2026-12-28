@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringList>
 
@@ -38,7 +39,8 @@ inline void set(QProcess *p, const QString &program, const QStringList &args, co
 // What a program that stopped said on stderr, or how to allow it when the Flatpak may not start it.
 inline QString error(QProcess *p)
 {
-    const QString said = QString::fromUtf8(p->readAllStandardError()).trimmed();
+    QString said = QString::fromUtf8(p->readAllStandardError());
+    said = said.remove(QRegularExpression(R"re((?m)^\{"at": .*$)re")).trimmed();   // r4u's sentence times aren't the reason
     if (p->program() == "flatpak-spawn" && said.contains("org.freedesktop.DBus.Error"))
         return QCoreApplication::translate("HostProgram", "the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: %1")
             .arg("flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz");

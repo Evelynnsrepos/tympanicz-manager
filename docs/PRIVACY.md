@@ -33,7 +33,7 @@ deleting its settings and data folders) removes everything else.
 | Recipient | When | What is sent |
 |---|---|---|
 | Your Audiobookshelf server | always, when signed in | login, playback sessions (also those from offline listening, with date, time and length), progress, bookmarks, device name |
-| Your Audiobookshelf server | when you make an audiobook, unless you turn it off under Create | the audiobook: audio, cover, title, author, chapter names |
+| Your Audiobookshelf server | when you make an audiobook, unless you turn it off under Create | the audiobook: audio, its text, cover, title, author, chapter names |
 | Your Audiobookshelf server | when you have an audiobook made on another device | a tag on the ebook with the state of the work (server only), and the PDF or ebook file if you pick one from this device |
 | Your Audiobookshelf server | when you add files to your library | the files you confirm in the "Add files" sheet, their title and author |
 | Your Get music service (tympanicz-fetch) | when you add music files | the files you confirm in the "Add files" sheet |

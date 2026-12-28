@@ -3,6 +3,7 @@
 #include "DownloadManager.h"
 
 #include "abs/AbsClient.h"
+#include "lyrics/SpokenText.h"
 #include "media/MediaStore.h"
 
 #include <QDateTime>
@@ -343,6 +344,7 @@ void DownloadManager::prepareItem(const QVariantMap &item)
         return;
 
     job.title = title;
+    const QHash<QString, QString> texts = SpokenText::onServer(item);
     QVariantList localTracks;
     for (int i = 0; i < tracks.size(); ++i) {
         const QVariantMap t = tracks[i].toMap();
@@ -360,6 +362,8 @@ void DownloadManager::prepareItem(const QVariantMap &item)
             to = qBound(0.0, (job.to - start) / length, 1.0);
         }
         job.files.append({MediaStore::idFor(job.itemId, job.episodeId, i), file, src, {}, length, from, to});
+        if (const QString text = texts.value(SpokenText::fileFor(t.value("metadata").toMap().value("relPath").toString())); !text.isEmpty())
+            job.files.append({QString("text %1 %2").arg(job.itemId).arg(i), SpokenText::fileFor(file), text, {}});
     }
     job.files.append({"cover " + job.itemId + job.episodeId, "cover.jpg", "/api/items/" + job.itemId + "/cover?width=400", {}});
     if (!part && !ebook.isEmpty())
@@ -429,7 +433,8 @@ void DownloadManager::onFailed(const QString &id, int, const QString &message)
 {
     if (!m_active || m_jobs.isEmpty() || m_jobs.first().files.value(0).id != id)
         return;
-    if (m_jobs.first().files.first().name == "cover.jpg")   // not every book has a cover
+    const QString name = m_jobs.first().files.first().name;
+    if (name == "cover.jpg" || name.endsWith(".lrc"))   // not every book has a cover, and it plays without its text
         return onFetched(id);
     failJob(message);
 }

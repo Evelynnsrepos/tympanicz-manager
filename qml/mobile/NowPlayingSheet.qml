@@ -1,6 +1,7 @@
 // NowPlayingSheet: the phone's Now playing station (UI-PLAN §5, fixes P3): a full-screen sheet
 // rising from the mini player. Cover, title, author and chapter in the theme fonts, the wavy seek,
-// Lucide transport, then four round buttons (speed, sleep, mix, more) that open small sheets, and
+// Lucide transport, then round buttons (speed, sleep, mix, more) that open small sheets, one that puts a made
+// audiobook's text in place of the cover, and
 // the handle row that opens the lists. Swipe down or Back closes it. With two channels the
 // channel tabs at the top (or a sideways swipe on the cover) switch which one it shows.
 import QtQuick
@@ -12,6 +13,8 @@ Popup {
     property var player: Player
     signal openDetails(string itemId)
     readonly property bool chaptered: player.chapters.length > 1
+    readonly property bool hasText: ReadAlong.available && !player.itemId.startsWith("nd:") && !player.itemId.startsWith("yt:")
+    readonly property bool reading: hasText && ReadAlong.shown
     readonly property real side: Math.min(width - Ui.margin * 2, height * 0.4)
 
     parent: Overlay.overlay
@@ -68,8 +71,10 @@ Popup {
                 IconButton { id: collapse; iconName: "chevron-down"; tip: qsTr("Close"); Accessible.name: tip; onClicked: sheet.close() }
                 ChannelTabs { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, parent.width - collapse.width - Theme.spacing) }
             }
+            ReadAlongView { id: words; visible: sheet.reading; width: parent.width; height: sheet.side }
             RingCover {
                 id: art
+                visible: !sheet.reading
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: sheet.side
                 height: sheet.side
@@ -127,9 +132,10 @@ Popup {
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.spacing * (like.visible ? 1.5 : 2.5)
+                spacing: Theme.spacing * (like.visible || sheet.hasText ? 1.5 : 2.5)
                 RoundButton { id: like; readonly property bool liked: Navidrome.likedCount >= 0 && Navidrome.isLiked(sheet.player.itemId)
                               visible: sheet.player.itemId.startsWith("nd:"); iconName: "heart"; label: qsTr("Like"); on: liked; onClicked: Navidrome.setLiked(sheet.player.itemId, !liked) }
+                RoundButton { visible: sheet.hasText; iconName: "captions"; label: qsTr("Text"); on: ReadAlong.shown; onClicked: ReadAlong.shown = !ReadAlong.shown }
                 RoundButton { iconName: "gauge"; label: sheet.player.rate.toFixed(2).replace(/0$/, "") + "×"; on: Math.abs(sheet.player.rate - 1) > 0.01; onClicked: speedSheet.open() }
                 RoundButton { iconName: "moon"; on: sheet.player.sleep.active; onClicked: sleepSheet.open()
                               label: !sheet.player.sleep.active ? qsTr("Sleep") : sheet.player.sleep.endOfChapter ? qsTr("Chapter") : App.formatTime(sheet.player.sleep.remaining) }
@@ -156,7 +162,7 @@ Popup {
         DragHandler {
             target: null
             xAxis.enabled: false
-            enabled: !seek.pressed
+            enabled: !seek.pressed && !words.touched
             onActiveChanged: if (!active && translation.y > 100) sheet.close()
         }
     }

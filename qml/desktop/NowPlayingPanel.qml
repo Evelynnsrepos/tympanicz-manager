@@ -1,5 +1,5 @@
 // NowPlayingPanel: the lists that belong to what is playing, as LineTabs: chapters, bookmarks,
-// up next, trims and lyrics (current line filled as sung, tap to seek). One component for the
+// up next, trims, lyrics (current line filled as sung, tap to seek) and a made audiobook's text. One component for the
 // desktop Now playing station, the Wide docked column and the phone lists sheet (MAP.md rule 5).
 import QtQuick
 import QtQuick.Controls
@@ -13,12 +13,17 @@ Item {
     readonly property var queue: channel === "music" ? MusicQueue : SpeechQueue
     readonly property bool music: player.itemId.startsWith("nd:") || player.itemId.startsWith("yt:")
     readonly property bool chaptered: player.chapters.length > 1
-    readonly property var tabs: (music ? [["lyrics", qsTr("Lyrics")]] : [])
+    property bool withText: true   // the phone shows it in place of the cover instead
+    readonly property bool hasText: withText && !music && ReadAlong.available
+    readonly property var tabs: (music ? [["lyrics", qsTr("Lyrics")]] : hasText ? [["text", qsTr("Text")]] : [])
         .concat(chaptered ? [["chapters", qsTr("Chapters")]] : [])
         .concat(music ? [] : [["bookmarks", qsTr("Bookmarks")]])
         .concat([["queue", qsTr("Up next")], ["trims", qsTr("Trims")]])
     property string tab: ""
-    readonly property string shown: tabs.some(t => t[0] === tab) ? tab : tabs[0][0]
+    // The text is on or off for all books (ReadAlong.shown); every other tab is only this panel's.
+    readonly property string shown: hasText && ReadAlong.shown ? "text"
+                                  : tab !== "text" && tabs.some(t => t[0] === tab) ? tab : tabs[hasText ? 1 : 0][0]
+    function show(key) { if (hasText) ReadAlong.shown = key === "text"; tab = key }
 
     LineTabs {
         id: header
@@ -26,7 +31,7 @@ Item {
         level: 2
         model: panel.tabs
         current: panel.shown
-        onActivated: (key) => panel.tab = key
+        onActivated: (key) => panel.show(key)
     }
 
     Item {
@@ -142,6 +147,11 @@ Item {
             anchors.fill: parent
             visible: panel.shown === "lyrics"
             player: panel.player
+        }
+
+        ReadAlongView {
+            anchors.fill: parent
+            visible: panel.shown === "text"
         }
     }
 }

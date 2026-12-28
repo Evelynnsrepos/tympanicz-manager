@@ -63,7 +63,7 @@ class Requests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def run_fake(self, args, input=None, stopped=None):
+    def run_fake(self, args, input=None, stopped=None, said=None):
         if args[1] == "extract":
             return json.dumps({"title": "x", "lang": "en", "chapters": CHAPTERS}).encode()
         if args[0] == "ffmpeg":

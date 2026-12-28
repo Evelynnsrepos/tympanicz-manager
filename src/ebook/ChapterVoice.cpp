@@ -37,6 +37,7 @@ void ChapterVoice::speak(const Job &job)
     m_busy = true;
     m_pcm.clear();
     m_format = {};
+    m_lines.clear();
     m_sentence = 0;
     if (job.engine == "piper" || job.engine == "read4u")
         synthesizeProcess();
@@ -93,6 +94,8 @@ void ChapterVoice::synthesizeSystem()
             m_tts->setVoice(m_tts->availableVoices().value(voice.toInt()));
         m_tts->setRate(qBound(-1.0, QSettings().value("readAloud/speed", 1.0).toDouble() - 1.0, 1.0));
     }
+    if (!m_job.sentences[m_sentence].trimmed().isEmpty())
+        m_lines.append({m_format.isValid() ? m_format.durationForBytes(m_pcm.size()) / 1e6 : 0, m_job.sentences[m_sentence]});
     m_tts->synthesize(m_job.sentences[m_sentence], this, [this](const QAudioFormat &f, const QByteArray &bytes) {
         if (!m_format.isValid())
             m_format = f;
@@ -106,7 +109,8 @@ void ChapterVoice::synthesizeProcess()
     const bool piper = m_job.engine == "piper";
     m_format.setChannelCount(1);
     m_format.setSampleFormat(QAudioFormat::Int16);
-    QStringList args{"synth", "--raw", "--wav", "--studio"};   // the WAV header brings Read4U's sample rate
+    // The WAV header brings Read4U's sample rate; an older one ignores --timing.
+    QStringList args{"synth", "--raw", "--wav", "--studio", "--timing"};
     if (piper) {
         // Sample rate lives in the model's .onnx.json; Piper writes raw 16-bit mono PCM to stdout.
         QFile cfg(m_job.piperModel + ".json");
@@ -150,6 +154,7 @@ void ChapterVoice::synthesizeProcess()
         if (!piper) {
             m_format.setSampleRate(int(qFromLittleEndian<quint32>(m_pcm.constData() + 24)));
             m_pcm.remove(0, 44);
+            m_lines = SpokenText::fromRead4U(m_proc->readAllStandardError());
         }
         encode();
     });
@@ -188,6 +193,10 @@ void ChapterVoice::encode()
             return;
         const double seconds = m_format.durationForBytes(m_pcm.size()) / 1e6;
         m_input->disconnect(this);
+        const bool estimated = m_lines.isEmpty();
+        if (estimated)
+            m_lines = SpokenText::estimate(m_job.sentences, seconds, m_job.engine == "read4u" ? m_job.title : QString());
+        SpokenText::save(m_job.file, m_lines, estimated);   // without it the chapter still plays
         m_pcm.clear();
         m_busy = false;
         emit done(seconds);

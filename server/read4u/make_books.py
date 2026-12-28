@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+import spoken
 from asked import Asked
 from programs import Stopped, run
 from shelf import Shelf
@@ -77,11 +78,13 @@ class Maker:
         print(f"{book['title']}: chapter {n + 1} of {count}")
         part = folder / ".part.mp3"
         text = "\n".join(chapter["sentences"]) + "\n"
-        wav = run(["r4u", "synth", "--raw", "--wav", "--lang", book["lang"], "--title", chapter["title"]], input=text.encode(),
-                  stopped=(lambda: self.asked.stopped(book)) if "asked" in book else None)
+        said = []
+        wav = run(["r4u", "synth", "--raw", "--wav", "--timing", "--lang", book["lang"], "--title", chapter["title"]], input=text.encode(),
+                  stopped=(lambda: self.asked.stopped(book)) if "asked" in book else None, said=said)
         tags = {"title": chapter["title"], "album": book["title"], "artist": book["author"], "track": f"{n + 1}/{count}"}
         meta = [x for k, v in tags.items() for x in ("-metadata", f"{k}={v}")]
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", "pipe:0", *meta, "-b:a", "96k", str(part)], input=wav)
+        out.with_suffix(".lrc").write_text(spoken.lrc(said, chapter, wav), encoding="utf-8")   # first, so it is there with the audio
         part.replace(out)
 
     def extract(self, file):

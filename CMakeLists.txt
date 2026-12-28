@@ -41,7 +41,8 @@ qt_add_executable(tympanicz
     src/player/AudioCleanup.h src/player/PcmOutput.h src/player/AudioCleanup.cpp src/player/PcmOutput.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
-    src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
+    src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp src/lyrics/SpokenText.h src/lyrics/SpokenText.cpp
+    src/lyrics/ReadAlong.h src/lyrics/ReadAlong.cpp
     src/ebook/EbookReader.h src/ebook/EbookReader.cpp
     src/ebook/ReadAloud.h src/ebook/ReadAloud.cpp
     src/ebook/TextBook.h src/ebook/TextBook.cpp
@@ -96,6 +97,7 @@ qt_add_qml_module(tympanicz
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
         qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml
+        qml/components/ReadAlongView.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
         qml/components/WaveZone.qml
@@ -312,7 +314,7 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_mixes PRIVATE Qt6::Network Qt6::Test ZLIB::ZLIB)
     add_test(NAME test_mixes COMMAND test_mixes)
     qt_add_executable(test_abs tests/test_abs.cpp tests/FakeServer.h src/abs/AbsClient.cpp src/abs/AbsLists.cpp
-        src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp
+        src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp
         src/ebook/EbookReader.cpp ${MEDIA_SOURCES}
         src/core/ZipFile.cpp)
     target_include_directories(test_abs PRIVATE src)
@@ -321,7 +323,7 @@ if(TYMPANICZ_TESTS)
     set_tests_properties(test_abs PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_podcasts tests/test_podcasts.cpp tests/FakeServer.h src/podcasts/Podcasts.cpp src/abs/AbsClient.cpp
         src/abs/AbsLists.cpp src/sync/ProgressSync.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp
-        src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+        src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
     target_include_directories(test_podcasts PRIVATE src)
     target_link_libraries(test_podcasts PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME test_podcasts COMMAND test_podcasts)
@@ -330,7 +332,15 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_lyrics PRIVATE src)
     target_link_libraries(test_lyrics PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_lyrics COMMAND test_lyrics)
-    qt_add_executable(test_ebook tests/test_ebook.cpp src/downloads/MadeBook.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
+    qt_add_executable(test_readalong tests/test_readalong.cpp tests/FakeServer.h src/lyrics/ReadAlong.cpp src/lyrics/SpokenText.cpp src/lyrics/Lyrics.cpp
+        src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp
+        ${MEDIA_SOURCES} src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp
+        src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp)
+    target_include_directories(test_readalong PRIVATE src)
+    target_link_libraries(test_readalong PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
+    add_test(NAME test_readalong COMMAND test_readalong)
+    set_tests_properties(test_readalong PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    qt_add_executable(test_ebook tests/test_ebook.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp src/ebook/EbookReader.cpp src/core/ZipFile.cpp src/ebook/ReadAloud.cpp src/ebook/TextBook.cpp src/sync/ProgressSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/core/SecretStore.cpp)
     target_include_directories(test_ebook PRIVATE src)
     target_link_libraries(test_ebook PRIVATE Qt6::Gui ZLIB::ZLIB Qt6::Network Qt6::Test qt6keychain)
     add_test(NAME test_ebook COMMAND test_ebook)
@@ -340,7 +350,7 @@ if(TYMPANICZ_TESTS)
     add_test(NAME test_read4u COMMAND test_read4u)
     qt_add_executable(test_making tests/test_making.cpp src/making/JobDocs.cpp src/making/BookTags.cpp src/making/BookSender.cpp
         src/making/MakeRequests.cpp src/account/LocalDocs.cpp src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp
-        src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp)
+        src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp)
     target_include_directories(test_making PRIVATE src)
     target_link_libraries(test_making PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME test_making COMMAND test_making)
@@ -365,14 +375,14 @@ if(TYMPANICZ_TESTS)
         src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp
         src/library/LibraryModel.cpp src/library/Suggestions.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
-        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
     target_include_directories(test_remote PRIVATE src)
     target_link_libraries(test_remote PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_remote COMMAND test_remote)
     set_tests_properties(test_remote PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_offline tests/test_offline.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
-        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
+        src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
     target_include_directories(test_offline PRIVATE src)
     target_link_libraries(test_offline PRIVATE Qt6::Network Qt6::Gui Qt6::Test)
     add_test(NAME test_offline COMMAND test_offline)
@@ -390,7 +400,7 @@ if(TYMPANICZ_TESTS)
     add_test(NAME test_autoplay COMMAND test_autoplay)
     qt_add_executable(test_adding tests/test_adding.cpp tests/FakeServer.h tests/FakeSecrets.h src/adding/FileAdder.cpp
         src/adding/FileSorter.cpp src/adding/TagReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp
-        src/downloads/MadeBook.cpp src/sources/FetchClient.cpp)
+        src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp src/sources/FetchClient.cpp)
     target_include_directories(test_adding PRIVATE src)
     target_link_libraries(test_adding PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_adding COMMAND test_adding)

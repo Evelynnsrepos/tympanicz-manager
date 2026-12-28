@@ -8,8 +8,8 @@ class Stopped(Exception):
     """Somebody pressed Stop."""
 
 
-def run(args, input=None, stopped=None):
-    """What the program writes. `stopped` is asked every few seconds; the program ends as soon as it says yes."""
+def run(args, input=None, stopped=None, said=None):
+    """What the program writes; what it says on stderr is added to the list `said`. `stopped` is asked every few seconds; the program ends as soon as it says yes."""
     p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     while True:
         try:
@@ -24,4 +24,6 @@ def run(args, input=None, stopped=None):
     if p.returncode:
         lines = err.decode(errors="replace").strip().splitlines()
         raise RuntimeError(lines[-1] if lines else f"{args[0]} stopped ({p.returncode})")
+    if said is not None:
+        said.extend(err.decode(errors="replace").splitlines())
     return out
