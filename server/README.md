@@ -53,6 +53,7 @@ books and music. **Keep it at home if you can:** YouTube often blocks the addres
 
    At the end it prints the address of each service, the token and the invite code. Enter them in Tympanicz
    under Settings > Connections and Settings > Account & data.
+   The sync server's next steps are in [its guide](../docs/SYNC-SERVER.md#2-link-your-first-device).
 
 Run the same script again to update everything, or after a change in `tympanicz.conf`. It keeps your data. The parts that talk to
 YouTube also update themselves every night at 04:30, because YouTube changes often.
@@ -202,93 +203,8 @@ fit if the files keep their old paths; plan that part before you start using the
 
 ## Sync server (tympanicz-sync)
 
-Optional server that keeps Tympanicz accounts and syncs settings, themes and trims between
-your devices. You host it yourself; nothing goes to the Tympanicz project.
-
-### Run with Docker
-
-1. Get the code:
-
-   ```sh
-   git clone https://github.com/Evelynnsrepos/tympanicz-manager
-   ```
-
-2. Go into its folder:
-
-   ```sh
-   cd tympanicz-manager
-   ```
-
-3. Build the server's image and name it `tympanicz-sync`:
-
-   ```sh
-   docker build -t tympanicz-sync server
-   ```
-
-4. Start it:
-
-   ```sh
-   docker run -d --name tympanicz-sync -p 127.0.0.1:8787:8787 -v tympanicz-sync:/data tympanicz-sync
-   ```
-
-   - `-d` runs it in the background, and `--name` is what you call it in later commands.
-   - `-p 127.0.0.1:8787:8787` makes it reachable on port 8787, only from this machine. HTTPS, below, opens it to others.
-   - `-v tympanicz-sync:/data` keeps the accounts in a Docker volume, so they survive an update.
-
-5. Make an invite code. Everyone who gets an account needs their own, so run this once per person:
-
-   ```sh
-   docker exec tympanicz-sync tympanicz-sync --create-invite
-   ```
-
-### HTTPS
-
-The server speaks plain HTTP and should sit behind a reverse proxy with TLS. The app refuses
-plain `http://` except for `localhost` and LAN addresses. Caddy example:
-
-```
-sync.example.com {
-    reverse_proxy 127.0.0.1:8787
-}
-```
-
-### Accounts
-
-In the app: Settings > Your Tympanicz profile > Link to server. Enter the server address, the
-invite code, a username and a password (10+ characters). The profile on that device keeps its id
-and its data is uploaded. Other devices then use "Sign in to server" with the same username.
-
-### Data and privacy
-
-Stored in `/data/tympanicz-sync.sqlite`: username, password hash (PBKDF2-SHA256), hashed
-session tokens, and the synced documents. No email, no IP addresses, no logs of requests.
-Users export or delete their own account from the app. If you host for other people, you are
-the controller under the GDPR: give them `PRIVACY-TEMPLATE.md` filled in.
-
-Back up by copying the database file while the container is stopped. Deleted accounts stay in
-old backups until you rotate them; say so in your notice.
-
-### Build without Docker
-
-Needs Qt 6.8+ with Qt HttpServer and the SQLite driver.
-
-1. In the folder with the code, prepare the build:
-
-   ```sh
-   cmake -S server -B build-server
-   ```
-
-2. Compile it:
-
-   ```sh
-   cmake --build build-server
-   ```
-
-3. Start it. `--data` is the folder for the accounts, and `--listen 127.0.0.1` keeps it to this machine:
-
-   ```sh
-   ./build-server/tympanicz-sync --data ./sync-data --listen 127.0.0.1 --port 8787
-   ```
+Keeps Tympanicz accounts and syncs settings, themes, trims and what you play between your devices. `install.sh` sets it
+up too. How to run it on its own, link your devices, use, update and back it up: **[docs/SYNC-SERVER.md](../docs/SYNC-SERVER.md)**.
 
 ## Music server (Navidrome + tympanicz-fetch)
 
