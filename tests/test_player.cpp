@@ -291,8 +291,15 @@ private slots:
         b.insert("currentTime", 2.0);
         p.load(b);
         const auto on = [&] { return p.decks()[0]->isPlaying() && p.decks()[1]->isPlaying(); };
-        QTRY_VERIFY(on());   // the overlap has begun
-        p.seek(0.2);
+        bool overlapped = false;   // for some 50 ms, too short for QTRY_VERIFY to see for sure
+        for (const QMediaPlayer *d : p.decks())
+            connect(d, &QMediaPlayer::playingChanged, &p, [&] {
+                if (overlapped || !on())
+                    return;
+                overlapped = true;
+                p.seek(0.2);
+            }, Qt::QueuedConnection);
+        QTRY_VERIFY(overlapped);
         QVERIFY(!on() && p.playing());
         QTRY_VERIFY(p.position() > 0.6);
         QCOMPARE(p.itemId(), QString("tts_test"));
