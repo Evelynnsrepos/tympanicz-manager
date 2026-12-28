@@ -17,7 +17,8 @@ javac --release 8 -nowarn -cp "$platform/android.jar" -d "$work/classes" $(find 
 "$tools/aapt2" link -o "$work/probe.apk" --manifest "$here/AndroidManifest.xml" -I "$platform/android.jar" --min-sdk-version 28 --target-sdk-version 35
 (cd "$work" && zip -q probe.apk classes.dex)
 "$tools/zipalign" -f 4 "$work/probe.apk" "$work/aligned.apk"
-"$tools/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android "$work/aligned.apk"
+keytool -genkeypair -keystore "$work/key" -storepass android -alias probe -keyalg RSA -dname CN=probe 2> /dev/null
+"$tools/apksigner" sign --ks "$work/key" --ks-pass pass:android "$work/aligned.apk"
 
 echo "== A book of two minutes, as if it had been downloaded"
 book=$work/files/media/tts_test
