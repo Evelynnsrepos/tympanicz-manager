@@ -226,6 +226,14 @@ if(ANDROID)
     target_sources(tympanicz PRIVATE src/app/AndroidMedia.h src/app/AndroidMedia.cpp)
     find_package(Qt6 REQUIRED COMPONENTS CorePrivate)   # main.cpp: starting without a window
     target_link_libraries(tympanicz PRIVATE Qt6::CorePrivate)
+    # Android has no OpenSSL that apps may use and Qt doesn't bring one: without this, no https address opens.
+    include(FetchContent)
+    FetchContent_Declare(android_openssl
+        URL https://github.com/KDAB/android_openssl/archive/b71f1470962019bd89534a2919f5925f93bc5779.tar.gz
+        URL_HASH SHA256=6c1dfff0af367bba2f2c2a27f1c2061019537524dc7892ee8efbdc8e1c6224fa)
+    FetchContent_MakeAvailable(android_openssl)
+    include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
+    add_android_openssl_libraries(tympanicz)
 endif()
 # App icon: Windows .rc, macOS .icns, iOS asset catalog (Android picks up packaging/android/res).
 if(WIN32)
