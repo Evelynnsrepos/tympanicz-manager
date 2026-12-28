@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: android-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}   # runs started by hand don't stop each other
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/unstable' }}   # frequent pushes would never let the emulators finish
 
 jobs:
   apk:
