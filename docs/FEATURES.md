@@ -65,6 +65,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Turn a PDF ebook into an offline audiobook with Read4U (chapters from the PDF outline; "Make audiobook…" in the item dialog)
 - [x] On your own server: drop a PDF, EPUB, Word or text file in a folder and it becomes an audiobook in Audiobookshelf (server/README.md)
 - [x] Turn any PDF or text file on this device into an audiobook (Create in the sidebar, More > Create audiobook on phones; chapters from headings)
+- [x] Have your PC make an audiobook while you are away with the phone; your server steps in when the PC is off, with a warning and a Stop button (docs/REMOTE-MAKING.md)
+- [x] Listen to an audiobook on one device while another one still makes the rest
 - [x] Read4U settings (Settings > Read4U and in the audiobook dialog): your usual Read4U setup or one just for Tympanicz, voice, device, cloning
 - [x] Made audiobooks remember your place; Downloads shows how far you are
 - [x] Audiobooks are made as you listen: introduction and first chapter right away, the next one when you get close, more or all of them ahead of time on request

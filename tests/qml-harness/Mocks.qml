@@ -125,6 +125,14 @@ QtObject {
         property real progress: 0; property string status: "Audiobook failed: Piper stopped: the Flatpak may not start programs on your computer. Allow it once in a terminal, then restart Tympanicz: flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.evelynnsrepos.tympanicz"; property bool systemVoiceCanSave: false; function cancel() {} function make() {} function makeFromItem() {} function makeFromFile() {}
         property string current: ""; signal said(string text)
         function makeMore() {} function setCover() { return true } function pasteCover() { return true } }
+    property QtObject m_MakeForOthers: QtObject { property bool enabled: true }
+    property QtObject m_MakeElsewhere: QtObject { property bool available: true; property bool serverStepsIn: true; property string target: "pc1"
+        property var makers: [{ id: "pc1", name: "evelynns-extraordinarily-long-desktop-name", online: false }]
+        property var jobs: [
+            { id: "j1", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", text: "Your server makes chapter 2 of 48.", warning: "evelynns-extraordinarily-long-desktop-name is off, so your server makes this audiobook.", state: "making", progress: 0.1, book: "", canStop: true, canUseServer: false, canWait: true, canMakeAll: false },
+            { id: "j2", title: "Short Tales", text: "3 of 9 chapters are ready. The next ones follow while you listen.", warning: "", state: "ready", progress: 0.3, book: "b2", canStop: true, canUseServer: true, canWait: false, canMakeAll: true }]
+        signal said(string text); signal warned(string job, string text);
+        function request() {} function requestFile() {} function stop() {} function useServer() {} function waitForComputer() {} function makeAll() {} }
     property QtObject m_Shelf: QtObject { property bool enabled: true; property string library: "l1"
         property var libraries: [{ id: "l1", name: "Audiobooks And Other Long Things" }, { id: "l2", name: "Kids" }]
         property string status: "Your Audiobookshelf account may not upload, so these books stay on this device. The server's admin can allow it under Users." }

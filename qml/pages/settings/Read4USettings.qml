@@ -68,6 +68,23 @@ ColumnLayout {
             text: qsTr("Opens Read4U's own window: clone a voice, and choose the voice for German books.")
         }
     }
+    SettingRow {
+        visible: Read4U.ready || MakeForOthers.enabled
+        label: qsTr("My other devices")
+        TCheckBox {
+            enabled: AccountSync.linked || checked
+            text: qsTr("Make audiobooks here for my other devices")
+            checked: MakeForOthers.enabled
+            onToggled: MakeForOthers.enabled = checked
+        }
+        Text {
+            width: parent.width
+            wrapMode: Text.Wrap
+            color: Theme.textMuted
+            text: AccountSync.linked ? qsTr("Your phone can then ask this computer for an audiobook, also away from home. Tympanicz has to be running here; its tray icon is enough.")
+                                     : qsTr("Your devices find each other through your sync server. Link this computer to it first (Settings > Account).")
+        }
+    }
     Text {
         Layout.fillWidth: true
         wrapMode: Text.Wrap

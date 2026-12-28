@@ -41,6 +41,7 @@ Arrows point down only. A lower module never includes a higher one.
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
+| making | `src/making/` | Audiobooks made on another device ([REMOTE-MAKING.md](REMOTE-MAKING.md)): `MakeWorker` makes them here for the user's other devices, `MakeRequests` asks a computer (documents over the sync server, `JobDocs`) or the server (`BookTags` on Audiobookshelf), warns when the server steps in and can stop it; `BookSender` uploads a local file first |
 | app | `src/app/` | `main.cpp`, `AppContext` that builds every module and registers them with QML (`AppMedia.cpp`: where audio comes from and what goes on offline); `Tray` (system tray); `ItemActions` (the one action set per item, law A1, as `Actions`, with the pure rules in `ActionRules.h`); `DeepLink.h` (`tympanicz://` addresses) | step 1 |
 | app | `src/app/` | Wiring (`AppContext`, `AppMedia.cpp`) and what the outside world gets: `Tray`, `ItemActions`, `DeepLink`, `MediaRemote` (state and commands for controls outside the window), `MediaTree` (menus for the car), `AndroidMedia` (JNI, Android only) | step 4 |
 | Android | `packaging/android/src/` | Java: `MediaService` and its parts. See "Playing outside the window on Android" | step 4 |
@@ -207,7 +208,7 @@ translate, the local files play, and the place is kept under the server's id. `A
 all of this.
 
 Until a voice is chosen, it is Read4U where that is installed (`Read4USetup::installed`), else the system's.
-Handing a book over to another device (the phone asks, the PC makes it) is planned in [REMOTE-MAKING.md](REMOTE-MAKING.md).
+Having a book made on another device (the phone asks, the PC or the server makes it): [REMOTE-MAKING.md](REMOTE-MAKING.md).
 
 ## Data storage
 

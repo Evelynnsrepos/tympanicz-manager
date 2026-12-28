@@ -1,6 +1,7 @@
 // Handoff implementation: when to write a channel's file, and what to do with one from another device.
 #include "Handoff.h"
 
+#include "core/Device.h"
 #include "player/ChannelMixer.h"
 #include "player/PlaybackQueue.h"
 #include "player/PlayerEngine.h"
@@ -13,8 +14,6 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
-#include <QSysInfo>
-#include <QUuid>
 
 namespace {
 constexpr qint64 kWhilePlaying = 60000;   // how old the place on the other devices may get
@@ -22,21 +21,11 @@ QString fileOf(const QString &channel)
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/queue/" + channel + ".json";
 }
-QString deviceName()
-{
-    const QString host = QSysInfo::machineHostName();
-    return host.isEmpty() || host == "localhost" ? QSysInfo::prettyProductName() : host;   // phones have no name of their own
-}
 }
 
 Handoff::Handoff(ChannelMixer *mixer, PlaybackQueue *speech, PlaybackQueue *music, QObject *parent) : QObject(parent)
 {
-    QSettings s;
-    m_device = s.value("app/device").toString();
-    if (m_device.isEmpty()) {
-        m_device = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        s.setValue("app/device", m_device);
-    }
+    m_device = Device::id();
     m_channels[0].name = "speech";
     m_channels[1].name = "music";
     for (Channel &c : m_channels) {
@@ -88,7 +77,7 @@ void Handoff::write(Channel &c, bool ended)
     c.writtenAt = QDateTime::currentMSecsSinceEpoch();
     state.insert("at", c.writtenAt);
     state.insert("device", m_device);
-    state.insert("deviceName", deviceName());
+    state.insert("deviceName", Device::name());
     c.state = state;
     const QString path = fileOf(c.name);
     QDir().mkpath(QFileInfo(path).path());

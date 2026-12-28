@@ -14,6 +14,7 @@ Item {
     id: walk
     property var mixer
     property var menu
+    property var warning
     property int step: 0
     // Long on purpose: titles and names that do not fit must elide or wrap, never spill.
     readonly property var probe: ({ itemId: "li_walk", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter",
@@ -79,6 +80,8 @@ Item {
         ["settings: read4u", () => settings("read4u")],
         ["settings: appearance", () => settings("appearance")],
         ["settings: about", () => settings("about")],
+        ["server steps in: warning", () => MakeElsewhere.warned(MakeElsewhere.jobs.length ? MakeElsewhere.jobs[0].id : "", qsTr("%1 is off, so your server makes this audiobook.").arg("a-computer-with-a-long-name"))],
+        ["server steps in: closes", () => { check(warning.opened, "warning did not open"); warning.close() }],
         ["home again", () => Nav.go("home")],
         ["sheets, menus and dialogs", () => addPopups()],
     ]

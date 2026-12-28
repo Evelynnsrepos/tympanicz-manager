@@ -3,6 +3,7 @@
 //   "theme/<file>.json"    a user theme file from <AppData>/themes
 //   "mix/<file>.json"      a mixed playlist from <AppData>/mixes (MixPlaylists)
 //   "queue/<channel>.json" what a channel plays, and its queue, from <AppData>/queue (Handoff)
+//   "maker/", "job/", "jobstate/<id>.json"  audiobooks made on another device, from <AppData>/making/<kind> (JobDocs)
 // "theme/path" pointing into the user theme folder is stored as "@user/<file>" so it works on
 // every OS.
 #include "account/LocalDocs.h"
@@ -69,6 +70,7 @@ QString folderOf(const QString &key)
 {
     const QString kind = key.section('/', 0, 0);
     return kind == "theme" ? themesDir()
+         : kind == "maker" || kind == "job" || kind == "jobstate" ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/making/" + kind
          : kind == "mix" || kind == "queue" ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + (kind == "mix" ? "/mixes" : "/queue")
          : QString();
 }
@@ -95,11 +97,13 @@ QMap<QString, QJsonValue> LocalDocs::collect()
     for (const QString &k : s.allKeys())
         if (settingSyncable(k))
             out.insert("set/" + k, encodeSetting(k, s.value(k)));
-    for (const QString kind : {"theme/", "mix/", "queue/"})
-        for (const QString &f : QDir(folderOf(kind)).entryList({"*.json"}, QDir::Files))
+    for (const QString kind : {"theme/", "mix/", "queue/", "maker/", "job/", "jobstate/"})
+        for (const QString &f : files(kind.chopped(1)))
             out.insert(kind + f, read(kind + f));
     return out;
 }
+
+QStringList LocalDocs::files(const QString &kind) { return QDir(folderOf(kind + '/')).entryList({"*.json"}, QDir::Files); }
 
 QJsonValue LocalDocs::read(const QString &key)
 {

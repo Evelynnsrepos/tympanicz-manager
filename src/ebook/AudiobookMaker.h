@@ -46,6 +46,12 @@ public:
     Q_INVOKABLE void makeFromItem(const QString &itemId, const QString &title, const QString &format);
     // A PDF (chapters through Read4U) or text file (TextBook, any voice) on this device.
     Q_INVOKABLE void makeFromFile(const QUrl &file);
+    // For another device: always with Read4U, whatever voice is chosen here.
+    void makeForOther(const QString &itemId, const QString &title, const QString &format);
+    // Only this book; the others go on. Finished chapters stay, and nothing more is made until someone asks.
+    void stop(const QString &itemId);
+    // Makes the next chapter when less than `seconds` are left after `place`.
+    void ahead(const QString &itemId, double place, double seconds);
     // `count` more chapters of a book made here, 0 = the rest of it.
     Q_INVOKABLE void makeMore(const QString &itemId, int count);
     // Stops everything; finished chapters stay.
@@ -79,11 +85,12 @@ signals:
     void settingsChanged();
     // A chapter or a cover was added. replaced: the whole book is new (made again).
     void bookChanged(const QString &itemId, bool replaced);
+    void failed(const QString &itemId, const QString &why);   // also when it was cancelled
     void said(const QString &text);      // for someone who is listening, not looking at the Create page
 
 private:
     bool engineReady(const QString &engine);
-    void prepare(const QString &itemId, const QString &title);   // busy from here on; start() once the text is in
+    void prepare(const QString &itemId, const QString &title);   // sets m_with too; busy from here on; start() once the text is in
     void extract(const QString &pdf);
     void extracted(const QJsonObject &book);
     void fetchDetails(const QString &itemId);   // cover and author of a library ebook
@@ -109,6 +116,7 @@ private:
     std::function<double(const QString &)> m_placeOf;
 
     QString m_engine, m_piperPath, m_piperModel, m_status;
+    QString m_with;                      // the engine of a new book
     QString m_id, m_title, m_author;     // the book being made
     QByteArray m_cover;                  // found for a book that is not saved yet
     MadeBook::Text m_text;

@@ -16,6 +16,8 @@
 #include "downloads/DownloadManager.h"
 #include "ebook/AudiobookMaker.h"
 #include "ebook/ShelfUploader.h"
+#include "making/MakeRequests.h"
+#include "making/MakeWorker.h"
 #include "library/LibraryModel.h"
 #include "media/MediaStore.h"
 #include "player/ChannelMixer.h"
@@ -211,6 +213,33 @@ void AppContext::wireMadeBooks()
         m_sync->rename(id, serverId);
         m_library->reload();
     });
+}
+
+// Audiobooks that another device makes (docs/REMOTE-MAKING.md): asking for them, and playing them while they grow.
+void AppContext::wireMaking()
+{
+    m_worker = new MakeWorker(m_accountSync, m_abs, m_maker, m_downloads, m_shelf, this);
+    m_requests = new MakeRequests(m_accountSync, m_abs, this);
+    m_requests->setPlaceOf([this](const QString &id) { return m_sync->resumeTime(id, {}); });
+    connect(m_requests, &MakeRequests::grown, this, [this](const QString &itemId) {
+        m_library->reload();
+        m_hasMore = m_hasMore || (m_speech->loaded() && m_speech->itemId() == itemId);
+    });
+    auto *look = new QTimer(this);
+    look->setInterval(10000);
+    connect(look, &QTimer::timeout, this, &AppContext::askForMore);
+    look->start();
+}
+
+void AppContext::askForMore()
+{
+    const QString itemId = m_speech->itemId();
+    if (!m_speech->loaded() || (!m_hasMore && !m_speech->waiting()) || m_requests->growing(itemId).isEmpty()) {
+        m_hasMore = false;
+        return;
+    }
+    m_extending = true;
+    m_abs->startPlayback(itemId);
 }
 
 // The servers need a moment to read new files (Audiobookshelf waits ten seconds for more), so look twice.

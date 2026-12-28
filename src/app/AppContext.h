@@ -26,6 +26,8 @@ class NavidromeSource;
 class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
+class MakeRequests;
+class MakeWorker;
 class Read4USetup;
 class ShelfUploader;
 class Profile;
@@ -111,6 +113,8 @@ private:
     void wireMedia();
     void wireMadeBooks();
     void wireAddedFiles();
+    void wireMaking();
+    void askForMore();         // new chapters of the playing book that another device makes
     QVariantMap buffered(QVariantMap info) const;   // player info with its server addresses going through MediaStore
     QVariantMap local(const QString &itemId, const QString &episodeId) const;   // player info of a download, with where to start
     QString songVariant(const QString &itemId) const;
@@ -146,6 +150,8 @@ private:
     AudiobookMaker *m_maker;
     Read4USetup *m_r4u;
     ShelfUploader *m_shelf;
+    MakeWorker *m_worker;     // makes audiobooks for the user's other devices
+    MakeRequests *m_requests; // has them made there
     Profile *m_profile;
     SyncClient *m_accountSync;
     Handoff *m_handoff;
@@ -167,6 +173,8 @@ private:
     int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
     bool m_renewing = false;       // a new Audiobookshelf playback session was asked for after a failure
     QString m_renewedSession;
+    bool m_extending = false;      // one was asked for because the playing book has more chapters
+    bool m_hasMore = false;        // it has, and the player doesn't know them yet
     int m_unplayable = 0;   // songs skipped in a row, and where in the queue that began
     int m_firstUnplayable = -1;
     bool m_addingAccount = false;

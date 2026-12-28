@@ -30,6 +30,8 @@
 #include "ebook/AudiobookMaker.h"
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
+#include "making/MakeRequests.h"
+#include "making/MakeWorker.h"
 #include "sources/YouTubeSource.h"
 #include "sources/NavidromeSource.h"
 #include "sources/FetchClient.h"
@@ -107,6 +109,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     wireAddedFiles();
     wireMedia();
     wireHandoff();
+    wireMaking();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -195,7 +198,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
         m_renewing = true;
         m_abs->startPlayback(m_speech->itemId(), m_speech->episodeId());
     });
-    connect(m_abs, &AbsClient::playbackFailed, this, [this] { m_renewing = false; });
+    connect(m_abs, &AbsClient::playbackFailed, this, [this] { m_renewing = m_extending = false; });
     // Both channels stop and unload (§8), while the place can still be saved to the old account.
     connect(m_abs, &AbsClient::aboutToSwitch, m_mixer, &ChannelMixer::unloadAll);
     connect(m_abs, &AbsClient::sessionChanged, this, [this] {
@@ -273,6 +276,8 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
     ctx->setContextProperty("Shelf", m_shelf);
+    ctx->setContextProperty("MakeForOthers", m_worker);
+    ctx->setContextProperty("MakeElsewhere", m_requests);
     ctx->setContextProperty("AddFiles", m_adder);
     ctx->setContextProperty("Actions", m_actions);
     ctx->setContextProperty("Mixes", m_mixes);
@@ -369,6 +374,15 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"mediaType", session.value("mediaType")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
+    const QVariantMap growing = episodeId.isEmpty() ? m_requests->growing(itemId) : QVariantMap();
+    const bool behind = tracks.size() < growing.value("files").toInt();   // the server needs a moment to see a new file
+    if (!growing.isEmpty() && (behind || !growing.value("done").toBool()))
+        info.insert({{"partial", true}, {"wholeDuration", qMax(growing.value("whole").toDouble(), info.value("duration").toDouble())}});
+    if (std::exchange(m_extending, false) && itemId == m_speech->itemId() && episodeId == m_speech->episodeId()) {
+        m_hasMore = behind;
+        m_speech->extend(buffered(info));
+        return;
+    }
     if (std::exchange(m_renewing, false) && itemId == m_speech->itemId() && episodeId == m_speech->episodeId()) {
         m_renewedSession = session.value("id").toString();   // when this one fails too, it isn't the session
         info.insert("currentTime", m_speech->position());

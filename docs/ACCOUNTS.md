@@ -52,7 +52,8 @@ Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDige
 `LocalDocs` allow-list: trims, per-item speeds, ebook positions, audio cleanup choices, skip and
 crossfade lengths, gapless and even loudness, read-aloud speed, Invidious address, profile name, selected theme and user
 theme files, mixed playlists, what each channel plays with its place and queue, volumes (can be turned
-off per device), channel mode and ducking. Never: logins, downloads, tray, file paths. Some synced settings take
+off per device), channel mode and ducking, and requests for
+audiobooks between your devices (`maker`, `job`, `jobstate`, see [REMOTE-MAKING.md](REMOTE-MAKING.md)). Never: logins, downloads, tray, file paths. Some synced settings take
 effect after a restart; themes apply at once.
 
 Sync round (every minute, a few seconds after a pause or a new song, and on "Sync now"): pull docs since the last stamp, apply those newer

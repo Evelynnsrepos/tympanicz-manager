@@ -96,7 +96,7 @@ ApplicationWindow {
     Toast { parent: Overlay.overlay }
     Banner { parent: Overlay.overlay }
     ContextMenu { id: itemMenu; objectName: "itemMenu" }
-    Loader { active: root.uiWalk; sourceComponent: UiWalk { mixer: mixerSheet; menu: itemMenu } }
+    Loader { active: root.uiWalk; sourceComponent: UiWalk { mixer: mixerSheet; menu: itemMenu; warning: makeWarning } }
 
     // First time the other channel starts this session: say what happened, offer the other mode.
     Connections {
@@ -131,6 +131,12 @@ ApplicationWindow {
     Connections {
         target: Podcasts
         function onSaid(text) { Nav.toast(text) }
+    }
+    MakeWarning { id: makeWarning }
+    Connections {
+        target: MakeElsewhere
+        function onSaid(text) { Nav.toast(text) }
+        function onWarned(job, text) { makeWarning.show(job, text) }
     }
     // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
     Connections {
