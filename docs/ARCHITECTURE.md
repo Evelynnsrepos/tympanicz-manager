@@ -229,7 +229,7 @@ So a computer without a camera can send its setup and also get one. It all happe
    device answers, that answer passes the firewall, and the showing device connects to it instead. TCP port 45873 can be opened
    for networks where neither works, such as Tailscale with a firewall.
 3. **Encryption** (`SecretChannel`): both prove that they know the key, then agree on new keys with X25519. A photo of the code
-   together with a recording of the traffic is therefore still not enough. HMAC-SHA256 does the rest, because Qt on Android has no TLS or ciphers.
+   together with a recording of the traffic is therefore still not enough. HMAC-SHA256 does the rest, because Qt offers no cipher and its TLS differs per platform.
 4. **Confirming:** both screens show the other's name and the same four digits. Nothing is sent before both buttons were pressed, so
    someone who scans a photographed code first shows up with another name and number.
 5. **What goes over** (`SetupBundle`): settings, themes, mixed playlists and played songs from `LocalDocs`, a short list of other settings, and logins:

@@ -1,6 +1,6 @@
 // SecretChannel implementation. First exchange: 32 bytes of public key and 32 of proof each way. After that, frames of
 // length (4), encrypted JSON, HMAC (32). Encryption is HMAC-SHA256 as a key stream in counter mode, with its own keys per
-// direction: Qt has HMAC everywhere, but no cipher that works without OpenSSL, which phones don't have.
+// direction: Qt has HMAC on every platform, but offers no cipher.
 #include "transfer/SecretChannel.h"
 #include "transfer/Curve25519.h"
 
