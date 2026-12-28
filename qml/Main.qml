@@ -12,8 +12,8 @@ ApplicationWindow {
     id: root
     width: 1200
     height: 780
-    minimumWidth: 340
-    minimumHeight: 520
+    minimumWidth: Ui.phone ? 0 : 340
+    minimumHeight: Ui.phone ? 0 : 520
     visible: true
     title: Player.loaded ? Player.title + " – Tympanicz" : "Tympanicz"
     color: "transparent"
@@ -83,6 +83,7 @@ ApplicationWindow {
     // Window class (UI-PLAN §3): pages read Ui.windowClass instead of measuring widths themselves.
     Binding { target: Ui; property: "windowWidth"; value: root.width }
     Binding { target: Ui; property: "windowHeight"; value: root.height }
+    Binding { target: Ui; property: "safe"; value: root.SafeArea.margins }
     Binding {
         target: Ui; property: "phone"
         value: Qt.platform.os === "android" || Qt.platform.os === "ios" || Qt.application.arguments.indexOf("--mobile") >= 0

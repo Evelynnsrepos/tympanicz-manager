@@ -10,7 +10,7 @@ Item {
     property var ticks: []
     property bool spinning: false
     property int segments: 60
-    readonly property real r: Math.min(width, height) / 2
+    readonly property real r: Math.max(0, Math.min(width, height)) / 2
     readonly property real band: r * 0.16          // segment ring thickness
     readonly property int lit: Math.round(Math.max(0, Math.min(1, frac)) * segments)
 

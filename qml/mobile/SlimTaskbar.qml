@@ -38,7 +38,8 @@ Rectangle {
 
     Column {
         anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: Theme.spacing * 1.5 }
-        spacing: Theme.spacing * 0.6
+        // A few entries spread over the whole height, so each is easy to hit.
+        spacing: bar.bottomEntries.length ? Theme.spacing * 0.6 : (bar.height - Theme.spacing * 3 - bar.entries.length * 38) / Math.max(1, bar.entries.length - 1)
         Repeater { model: bar.entries; Entry {} }
     }
     Column {

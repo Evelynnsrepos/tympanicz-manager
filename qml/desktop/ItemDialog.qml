@@ -11,13 +11,16 @@ Popup {
     parent: Overlay.overlay
     readonly property bool phone: Ui.mobileShell
     width: phone ? parent.width : Math.min(parent.width - 40, 960)
-    height: Math.min(parent.height - (phone ? Theme.spacing * 3 : 40), 700)
+    height: Math.min(parent.height - (phone ? Theme.spacing * 3 + Ui.safe.top : 40), phone ? 900 : 700)
     x: (parent.width - width) / 2
     // Rises by a 0..1 factor (like TaskSheet) so y keeps following the size.
     property real rise: 1
     y: parent.height - height * (Motion.reduce ? 1 : rise)
     modal: true
     padding: Theme.spacing * (phone ? 1.5 : 3)
+    leftPadding: padding + (phone ? Ui.safe.left : 0)
+    rightPadding: padding + (phone ? Ui.safe.right : 0)
+    bottomPadding: padding + (phone ? Ui.safe.bottom : 0)
     enter: Transition { NumberAnimation { property: Motion.reduce ? "opacity" : "rise"; from: 0; to: 1; duration: Motion.durMedium; easing.type: Motion.ease } }
     exit: Transition { NumberAnimation { property: Motion.reduce ? "opacity" : "rise"; to: 0; duration: Motion.durMedium; easing.type: Motion.easeIn } }
     Overlay.modal: Rectangle { color: Theme.background; opacity: 0.6 }
@@ -74,7 +77,7 @@ Popup {
         onClicked: dlg.close()
     }
 
-    // Two columns (cover and actions | text) on wide windows; on phones one column that scrolls.
+    // Two columns (cover and actions | text) on wide windows and phones held sideways; on upright phones one. Phones scroll it all.
     Flickable {
         id: flick
         anchors.fill: parent
@@ -87,13 +90,13 @@ Popup {
             id: grid
             width: flick.width
             height: dlg.phone ? implicitHeight : flick.height
-            columns: dlg.phone ? 1 : 2
+            columns: dlg.phone && !Ui.low ? 1 : 2
             columnSpacing: Theme.spacing * 3
             rowSpacing: Theme.spacing * 1.5
 
             ColumnLayout {
-                Layout.preferredWidth: dlg.phone ? -1 : 260
-                Layout.fillWidth: dlg.phone
+                Layout.preferredWidth: Ui.low ? flick.width * 0.36 : dlg.phone ? -1 : 260
+                Layout.fillWidth: dlg.phone && !Ui.low
                 Layout.alignment: Qt.AlignTop
                 spacing: Theme.spacing
                 Cover { readonly property real side: dlg.phone ? 140 : 260
@@ -207,6 +210,8 @@ Popup {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: !dlg.phone
+                Layout.alignment: Qt.AlignTop
+                Layout.rightMargin: Ui.low ? Ui.touchMin : 0   // the close arrow
                 spacing: Theme.spacing
                 Heading { Layout.fillWidth: true; text: dlg.meta.title || ""; font.pixelSize: Theme.fontSize * 2.6; wrapMode: Text.Wrap; maximumLineCount: 3 }
                 Text { Layout.fillWidth: true; text: dlg.meta.authorName || dlg.meta.author || ""; color: Theme.accent; wrapMode: Text.Wrap }
@@ -225,12 +230,13 @@ Popup {
                     color: Theme.textMuted
                 }
                 ScrollView {
+                    id: about
                     Layout.fillWidth: true
                     Layout.preferredHeight: dlg.isPodcast ? 120 : -1
                     Layout.fillHeight: !dlg.isPodcast && !dlg.phone
                     clip: true
                     Text {
-                        width: dlg.availableWidth - (dlg.phone ? 0 : 300)
+                        width: about.availableWidth
                         text: dlg.meta.description || ""
                         textFormat: Text.StyledText
                         color: Theme.text

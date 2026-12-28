@@ -5,6 +5,8 @@ import QtQuick
 QtObject {
     id: m
     property var covers: ({})
+    // As long as real ones are: an error must wrap or elide, never widen its page.
+    readonly property string longError: "Could not do that: Error transferring http://abs.home.lan/api/items/li_walk/ebook/ino - server replied: Bad Gateway"
     function item(id, title, author, prog) {
         return { id: id, itemId: id, title: title, mediaType: "book", media: { metadata: { title: title, authorName: author } },
                  userMediaProgress: prog > 0 ? { progress: prog } : null, reason: "Because you listened to " + author, author: author }
@@ -105,13 +107,13 @@ QtObject {
     property QtObject m_ReadAlong: QtObject { property bool available: true; property bool loading: false; property bool estimated: true; property bool shown: true; property int current: 3
         property var lines: ["Chapter Three", "The lighthouse stood at the end of the land.", "Nobody had climbed it in years.", "She put her hand on the cold door, and for a moment she thought of the letters, all of them unopened, that lay in the drawer at home.", "Then she pushed.", "It gave way without a sound.", "Inside it smelled of salt and lamp oil, although no lamp had burned there since her mother was young.", "\"Hello?\"", "Only the sea answered.", "She counted the steps as she went up, the way she had when she was small.", "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft."]
         function seek(i) { current = i } }
-    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: ["The Shoreline, In Which Absolutely Everything Happens"]; property var pages: []; property string error: ""
+    property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: ["The Shoreline, In Which Absolutely Everything Happens"]; property var pages: []; property string error: m.longError
         property string html: ""; property bool open: false; property real startFraction: 0; property string title: m.books[0].title
         function close() { open = false; pages = [] } function goTo(n) { chapter = n; chapterChanged() } function savePosition() {}
         function openItem(id, name) {   // opens as a comic: tall, wide and very long pages
             title = name; pages = [[600, 900], [1200, 900], [400, 1200], [600, 900]].map((s, i) => "data:image/svg+xml;base64," + Qt.btoa('<svg xmlns="http://www.w3.org/2000/svg" width="' + s[0] + '" height="' + s[1] + '"><rect width="100%" height="100%" fill="#eee"/><rect x="5%" y="4%" width="90%" height="44%" fill="#c55"/><rect x="5%" y="52%" width="90%" height="44%" fill="#58c"/></svg>'))
             chapter = 0; open = true } }
-    property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: "https://yt.home.lan"; property var results: m.m_Navidrome.songs; function search() {} }
+    property QtObject m_YouTube: QtObject { property bool busy: false; property string error: m.longError; property string instance: "https://yt.home.lan"; property var results: m.m_Navidrome.songs; function search() {} }
     property QtObject m_Navidrome: QtObject { property bool busy: false; property var playlists: []
         property var albums: [{ id: "1", title: "An Album With An Extraordinarily Long Name", author: "Some Artist With A Long Name", songCount: 30, cover: "" }]   // one album, many songs
         property string error: "Music server: Error transferring http://music.home.lan/rest/getAlbumList2 - server replied: Bad Gateway"
@@ -140,7 +142,7 @@ QtObject {
             volume: 0.35, back: 10, forward: 30, chaptered: false, other: "Fog", movable: true })
         property real position: 97; property int queueIndex: 1
         property var queue: [1, 2, 3, 4, 5, 6].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone) " + i, author: "Some Artist With A Long Name" })) }
-    property QtObject m_Fetch: QtObject { property bool configured: true; property bool active: false; property string error: ""; property var jobItems: []; property var jobs: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, label: "An Extremely Long Playlist Name That Keeps Going And Going " + i, total: 40, done: 3 * i, open: 1, failed: 2, review: 1, note: "" }))
+    property QtObject m_Fetch: QtObject { property bool configured: true; property bool active: false; property string error: m.longError; property var jobItems: []; property var jobs: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, label: "An Extremely Long Playlist Name That Keeps Going And Going " + i, total: 40, done: 3 * i, open: 1, failed: 2, review: 1, note: "" }))
         property string message: ""; property int openJobId: 0; property var presets: []; property var review: []; property string serverUrl: ""; property bool weekly: true
         property var subscriptions: [{ id: 1, url: "https://listenbrainz.org/user/eve", playlist: "Weekly new music", note: "Weekly Exploration for eve, week of 2026-12-21 Mon", interval_hours: 24 }]
         function followWeekly() {}
@@ -195,7 +197,7 @@ QtObject {
         property var got: ["Audiobookshelf", "Music server", "Get music", "Sync server", "Settings and themes"]
         property var todo: ["Sync server: sign in once under Settings > Account & data. The server couldn't be reached, or needs an update to give out logins."]
         function show(g) { gives = g; state = "code" } function openCamera() { state = "searching" } function watch() {} function confirm() { state = "waiting" } function stop() { state = "idle" } }
-    property QtObject m_Podcasts: QtObject { property bool canManage: true; property bool searching: false; property string error: ""; property string subscribing: ""
+    property QtObject m_Podcasts: QtObject { property bool canManage: true; property bool searching: false; property string error: m.longError; property string subscribing: ""
         property string show: "The Extraordinarily Long Podcast About Lighthouses, Fog and Everything In Between"
         property var shows: ({ p1: { title: show, feedUrl: "f1", libraryId: "l3", subscribed: true } }); property var freshShows: ["b2"]; property var fetching: ["u2"]
         property var recent: [1, 2, 3].map(i => ({ itemId: "p1", episodeId: "e" + i, title: "Episode " + i + ": In Which Absolutely Everything Happens At Once", author: show, duration: 3605, published: 1.79e12 }))
@@ -211,7 +213,7 @@ QtObject {
             { itemId: "yt:2", title: "Low Visibility", author: "Kei Arada", cover: "", duration: 215, wanted: false },
             { itemId: "want:3", title: "Horn at Night", author: "Tobin Rask", cover: "", duration: 0, wanted: true }] }
         function create() { return "m1" } function rename() {} function remove() { return ({}) } function restore() {} function add() { return true } function removeAt() {} function move() {} }
-    property QtObject m_MixImport: QtObject { property string error: ""; property bool busy: false; property string status: "Found 1380 of 1402 songs. Your Invidious instance stopped answering, so try the rest again later."
+    property QtObject m_MixImport: QtObject { property string error: m.longError; property bool busy: false; property string status: "Found 1380 of 1402 songs. Your Invidious instance stopped answering, so try the rest again later."
         property var playlists: [{ name: "Liked songs", count: 1402, added: true }, { name: "An Extremely Long Playlist Name That Keeps Going And Going", count: 87, added: false }]
         function open() {} function add() {} function addAll() {} function find() {} function stop() {} }
     property QtObject m_Queue: QtObject { property string repeat: "off"; property bool shuffle: false; function cycleRepeat() {} }

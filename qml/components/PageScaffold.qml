@@ -55,16 +55,20 @@ Item {
             id: titleBlock
             width: parent.width
             implicitHeight: Math.max(titleCol.implicitHeight, wideTabs.visible ? wideTabs.implicitHeight : 0)
-            Column {
+            Grid {   // the subtitle stands below the title, or beside it on a phone held sideways
                 id: titleCol
-                width: Math.min(implicitWidth, parent.width)
-                Heading { level: 1; text: page.title; width: Math.min(implicitWidth, page.width) }
-                Heading { level: 3; text: page.subtitle; visible: text.length > 0; bottomPadding: Theme.spacing * 0.4; width: Math.min(implicitWidth, page.width) }
+                readonly property real room: page.width - (wideTabs.visible ? Math.min(wideTabs.implicitWidth, page.width * 0.6) + Theme.spacing * 3 : 0)
+                columns: Ui.low ? 2 : 1
+                columnSpacing: Theme.spacing * 1.5
+                verticalItemAlignment: Grid.AlignVCenter
+                Heading { id: titleText; level: 1; text: page.title; width: Math.min(implicitWidth, page.width) }
+                Heading { level: 3; text: page.subtitle; visible: text.length > 0; bottomPadding: Ui.low ? 0 : Theme.spacing * 0.4
+                          width: Math.min(implicitWidth, Ui.low ? titleCol.room - titleText.width - titleCol.columnSpacing : page.width) }
             }
             LineTabs {
                 id: wideTabs
                 visible: !page.compact && page.tabs.length > 0
-                anchors { right: parent.right; bottom: titleCol.bottom; bottomMargin: Theme.spacing * 0.6 }
+                anchors { right: parent.right; bottom: titleCol.bottom; bottomMargin: Ui.low ? 0 : Theme.spacing * 0.6 }
                 width: Math.min(implicitWidth, parent.width - titleCol.width - Theme.spacing * 3)
                 level: 2
                 model: page.tabs
@@ -75,7 +79,7 @@ Item {
         WaveZone {
             width: parent.width
             height: visible ? (Theme.band === "ticker" ? Theme.spacing * 2.8 : Theme.spacing * 4) : 0
-            visible: on && (Theme.waveZone === "header" || Theme.waveZone === "both")
+            visible: on && !Ui.low && (Theme.waveZone === "header" || Theme.waveZone === "both")
             text: page.title
         }
         Loader {

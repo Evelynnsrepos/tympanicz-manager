@@ -11,14 +11,15 @@ import Tympanicz
 Rectangle {
     id: mini
     signal expand()
-    readonly property real frontHeight: 64
+    readonly property real frontHeight: Ui.low ? 54 : 64
     readonly property real backHeight: 40
-    implicitHeight: frontHeight + (Mixer.both ? backHeight : 0)
+    property real second: Mixer.both ? backHeight : 0   // the second row grows in; turning the phone doesn't animate
+    implicitHeight: frontHeight + second
     radius: Theme.discCover && !Mixer.both ? height / 2 : Theme.radius   // pill when the disc style is on
     color: Theme.surface
     border.color: Theme.border
     clip: true
-    Behavior on implicitHeight { enabled: !Motion.reduce; NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
+    Behavior on second { enabled: !Motion.reduce; NumberAnimation { duration: Motion.durShort; easing.type: Motion.ease } }
 
     function stop(p) {
         const was = { itemId: p.itemId, episodeId: p.episodeId, title: p.title }
@@ -64,15 +65,16 @@ Rectangle {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing }
             spacing: Theme.spacing
             Item {
-                width: 52; height: 52
+                id: picture
+                width: mini.frontHeight - 12; height: width
                 anchors.verticalCenter: parent.verticalCenter
-                Cover { visible: !Theme.discCover; anchors.centerIn: parent; width: 48; height: 48; source: row.player.cover; fallbackText: row.player.title }
+                Cover { visible: !Theme.discCover; anchors.centerIn: parent; width: parent.width - 4; height: width; source: row.player.cover; fallbackText: row.player.title }
                 Disc { visible: Theme.discCover; anchors.fill: parent; source: row.player.cover; fallbackText: row.player.title; spinning: row.player.playing }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 52 - back.width - toggle.width - parent.spacing * 3
-                Heading { width: parent.width; text: row.player.title; font.pixelSize: Theme.fontSize * 1.35; elide: Text.ElideRight }
+                width: parent.width - picture.width - back.width - toggle.width - parent.spacing * 3
+                Heading { width: parent.width; text: row.player.title; font.pixelSize: Theme.fontSize * (Ui.low ? 1.15 : 1.35); elide: Text.ElideRight }
                 Text {
                     width: parent.width
                     text: (row.player.chapterTitle || row.player.author)
@@ -82,7 +84,7 @@ Rectangle {
                 }
             }
             IconButton { id: back; anchors.verticalCenter: parent.verticalCenter; iconName: "rotate-ccw"; tip: qsTr("Back %1 s").arg(row.player.skipBackSeconds); Accessible.name: tip; onClicked: row.player.skipBack() }
-            IconButton { id: toggle; anchors.verticalCenter: parent.verticalCenter; big: true; iconName: row.player.playing ? "pause" : "play"
+            IconButton { id: toggle; anchors.verticalCenter: parent.verticalCenter; big: true; implicitWidth: picture.width; iconName: row.player.playing ? "pause" : "play"
                          tip: row.player.playing ? qsTr("Pause") : qsTr("Play"); Accessible.name: tip; onClicked: row.player.toggle() }
         }
 
@@ -132,7 +134,7 @@ Rectangle {
     }
     Rectangle {
         id: track
-        x: mini.radius; y: mini.frontHeight - 7
+        x: mini.radius; y: mini.frontHeight - (Ui.low ? 4 : 7)
         width: mini.width - mini.radius * 2
         height: 3
         radius: 1.5

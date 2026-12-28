@@ -14,7 +14,10 @@ Popup {
     visible: Reader.open || Reader.busy
     closePolicy: Popup.CloseOnEscape
     onClosed: if (Reader.open || Reader.busy) { ReadAloud.stop(); Reader.close() }   // else it closed by itself
-    padding: 0
+    leftPadding: Ui.safe.left
+    rightPadding: Ui.safe.right
+    topPadding: Ui.safe.top
+    bottomPadding: Ui.safe.bottom
     background: Rectangle { color: Theme.background }
     contentItem: ReaderContent { onCloseRequested: view.close() }
 }
