@@ -39,6 +39,8 @@ PageScaffold {
         }
     }
 
+    onVisibleChanged: if (visible) refresh()
+    Connections { target: Qt.application; function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) home.refresh() } }
     function refresh() { if (Library.libraryId.length > 0 && Abs.online) Abs.fetchShelves(Library.libraryId) }
     function refreshSuggestions() { suggested = Library.suggestions(16) }
     Component.onCompleted: refresh()

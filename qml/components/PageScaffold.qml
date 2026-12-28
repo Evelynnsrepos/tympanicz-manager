@@ -81,6 +81,7 @@ Item {
         Loader {
             width: parent.width
             active: page.toolbar !== null
+            visible: active   // an emptied Loader keeps its height
             sourceComponent: page.toolbar
         }
         Item { width: 1; height: Theme.spacing * 0.6 }

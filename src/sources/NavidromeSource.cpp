@@ -206,24 +206,37 @@ void NavidromeSource::songsOf(const QString &kind, const QString &id, std::funct
     }, [done] { done(false, {}); });
 }
 
-void NavidromeSource::openAlbum(const QString &id, const QString &title)
+void NavidromeSource::openAlbum(const QString &id, const QString &title) { openList("album", id, title); }
+void NavidromeSource::openPlaylist(const QString &id, const QString &title) { openList("playlist", id, title); }
+
+void NavidromeSource::openList(const QString &kind, const QString &id, const QString &title)
 {
-    songsOf("album", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs, "album", id); });
+    startSongs(title, kind, id);
+    songsOf(kind, id, [=](bool ok, const QVariantList &songs) {
+        if (ok && m_songsKind == kind && m_songsId == id)
+            showSongs(title, songs, kind, id);
+    });
 }
 
-void NavidromeSource::openPlaylist(const QString &id, const QString &title)
+// Shows which list is coming at once: the one before it goes away, and a late answer for that one is not shown.
+void NavidromeSource::startSongs(const QString &title, const QString &kind, const QString &id)
 {
-    songsOf("playlist", id, [=](bool ok, const QVariantList &songs) { if (ok) showSongs(title, songs, "playlist", id); });
+    if (m_songsKind != kind || m_songsId != id)
+        showSongs(title, {}, kind, id);
 }
 
 void NavidromeSource::search(const QString &query)
 {
+    const QString title = tr("Results for \"%1\"").arg(query);
+    startSongs(title, {}, query);
     call("search3", {{"query", query}, {"songCount", "100"}, {"albumCount", "0"}, {"artistCount", "0"}},
-         [this, query](const QVariantMap &body) {
+         [=](const QVariantMap &body) {
+        if (!m_songsKind.isEmpty() || m_songsId != query)
+            return;
         QVariantList out;
         for (const QVariant &v : body.value("searchResult3").toMap().value("song").toList())
             out.append(entryFor(v.toMap()));
-        showSongs(tr("Results for \"%1\"").arg(query), out);
+        showSongs(title, out, {}, query);
     });
 }
 

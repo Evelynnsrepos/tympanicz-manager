@@ -57,7 +57,19 @@ ApplicationWindow {
         }
     }
 
+    // Android closes the app on a Back that nobody took, and a sheet only takes it while something in it has the
+    // focus. So every Back that is left over ends up here.
+    onClosing: (close) => { if (Qt.platform.os === "android") { close.accepted = false; goBack() } }
+    Shortcut { sequence: "Back"; onActivated: root.goBack() }
+    function goBack() {
+        if (view.sourceComponent === shell) Nav.back()
+        else if (App.addingAccount) App.addingAccount = false
+        else if (view.sourceComponent === setup && view.item.step > 0) view.item.step--
+        else App.moveTaskToBack()
+    }
+
     Loader {
+        id: view
         anchors.fill: parent
         // Shell also without Audiobookshelf when it was skipped in setup (no server saved yet).
         sourceComponent: root.setupTest ? setup : root.uiTest ? shell : !App.setupDone ? setup

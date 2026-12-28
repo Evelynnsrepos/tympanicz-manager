@@ -18,12 +18,24 @@ PageScaffold {
 
     readonly property bool podcasts: Abs.libraries.some(l => l.id === Library.libraryId && l.mediaType === "podcast")
 
+    // Where you are in here, for the phone's Back (BackTrail); null until the server's libraries are known.
+    readonly property var place: Library.libraryId.length === 0 ? null
+        : { library: Library.libraryId, lists: lists, field: Library.groupField, value: Library.groupValue, list: lists ? playlists.openId : "" }
+    function show(p) {
+        Library.libraryId = p.library
+        Library.groupField = p.field   // clears the value, so set it first
+        Library.groupValue = p.value
+        lists = p.lists
+        if (lists) playlists.open(p.list)
+    }
+    onVisibleChanged: if (visible && Abs.online) Library.reload()   // new books, also from other devices
+
     title: Library.groupValue.length > 0 ? Library.groupValue : qsTr("Library")
     subtitle: (Abs.online ? "" : qsTr("Offline · downloaded only") + "  ·  ") + qsTr("%n item(s)", "", Library.count)
     tabs: Abs.libraries.map(l => [l.id, l.name])
     currentTab: Library.libraryId
     onTabActivated: (key) => Library.libraryId = key
-    flickable: lists ? null : grouping ? groupGrid : grid
+    flickable: lists ? playlists.view : grouping ? groupGrid : grid
 
     Connections { target: Library; function onCountChanged() { page.groupRevision++ } }
     onSearchChanged: if (!grouping) Library.filter = search
@@ -143,6 +155,7 @@ PageScaffold {
     }
 
     PlaylistsPage {
+        id: playlists
         anchors.fill: parent
         visible: page.lists
         onOpenItem: (id) => page.openItem(id)

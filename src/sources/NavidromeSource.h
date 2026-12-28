@@ -25,7 +25,7 @@ class NavidromeSource : public QObject
     Q_PROPERTY(QVariantList songs READ songs NOTIFY songsChanged)           // queue entries of the open album/playlist/search
     Q_PROPERTY(QString songsTitle READ songsTitle NOTIFY songsChanged)
     Q_PROPERTY(QString songsKind READ songsKind NOTIFY songsChanged)        // album, playlist, liked; empty for a search
-    Q_PROPERTY(QString songsId READ songsId NOTIFY songsChanged)
+    Q_PROPERTY(QString songsId READ songsId NOTIFY songsChanged)            // of a search: what was searched for
     // The open artist page: {id, name, cover, about, albums, topSongs, songs, similar: [{id, title, cover}], loading}
     Q_PROPERTY(QVariantMap artist READ artist NOTIFY artistChanged)
     Q_PROPERTY(int likedCount READ likedCount NOTIFY likedChanged)           // use it in bindings that call isLiked()
@@ -121,6 +121,8 @@ private:
     void withSong(const QString &itemId, std::function<void(const QVariantMap &)> ok, std::function<void()> fail);
     QVariantMap entryFor(const QVariantMap &song);   // Subsonic song -> queue entry; remembers it
     void showSongs(const QString &title, const QVariantList &entries, const QString &kind = {}, const QString &id = {});
+    void startSongs(const QString &title, const QString &kind, const QString &id);
+    void openList(const QString &kind, const QString &id, const QString &title);
     void loadState();
     void saveState() const;
     void forgetState();

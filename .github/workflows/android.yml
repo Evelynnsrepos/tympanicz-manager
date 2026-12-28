@@ -124,3 +124,10 @@ jobs:
           arch: x86_64
           target: ${{ matrix.target }}
           script: tests/android/update.sh test.apk && tests/android/run.sh test.apk
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: back-button-${{ matrix.api }}-${{ matrix.target }}
+          path: shots

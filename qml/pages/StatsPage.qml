@@ -9,6 +9,7 @@ PageScaffold {
     id: page
     title: qsTr("Stats")
     subtitle: qsTr("Listening")
+    flickable: scroll
     readonly property var s: Abs.stats
     onVisibleChanged: if (visible && Abs.online) Abs.fetchStats()
     // The yearly wrapped also has what a music server and this device know, so it is offered without Audiobookshelf too.
@@ -27,36 +28,49 @@ PageScaffold {
         property string label
         property string value
         Layout.fillWidth: true
+        Layout.preferredWidth: 1   // all the same width
         Layout.preferredHeight: 96
         radius: Theme.radius
         color: Theme.surface
         border.color: Theme.border
         Column {
-            anchors.centerIn: parent
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing }
             spacing: 4
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.value; color: Theme.accent; font.family: Theme.displayFamily; font.pixelSize: Theme.fontSize * 2.6 }
+            Text {   // a long time in a wide font gets smaller, never wider than its tile
+                width: parent.width
+                height: Theme.fontSize * 3.4
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: parent.parent.value; color: Theme.accent; font.family: Theme.displayFamily; font.pixelSize: Theme.fontSize * 2.6
+                fontSizeMode: Text.Fit
+                minimumPixelSize: Theme.fontSize * 0.8
+            }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.parent.label; color: Theme.textMuted }
         }
     }
 
     StateView {
-        anchors.fill: parent
+        anchors { fill: parent; topMargin: page.headerHeight }
         mode: !Abs.online ? "offline" : page.s.totalTime === undefined ? "loading" : page.s.totalTime === 0 ? "empty" : ""
         text: mode === "offline" ? qsTr("Stats need a connection to your server.") : qsTr("Listen to something to start your stats.")
     }
-    ScrollView {
+    Flickable {
         id: scroll
         anchors.fill: parent
         visible: Abs.online && page.s.totalTime > 0
         clip: true
-        contentWidth: availableWidth
+        contentHeight: column.implicitHeight
+        ScrollBar.vertical: ScrollBar {}
         ColumnLayout {
-            width: scroll.availableWidth
+            id: column
+            width: scroll.width
             spacing: Theme.spacing * 2
-            RowLayout {
+            GridLayout {   // on phones the total gets a row of its own
                 Layout.fillWidth: true
-                spacing: Theme.spacing * 2
-                Tile { label: qsTr("Total"); value: page.hours(page.s.totalTime || 0) }
+                columns: page.compact ? 2 : 3
+                columnSpacing: Theme.spacing * (page.compact ? 1 : 2)
+                rowSpacing: columnSpacing
+                Tile { Layout.columnSpan: page.compact ? 2 : 1; label: qsTr("Total"); value: page.hours(page.s.totalTime || 0) }
                 Tile { label: qsTr("Today"); value: page.hours(page.s.today || 0) }
                 Tile { label: qsTr("Day streak"); value: String(page.s.streakDays || 0) }
             }

@@ -28,13 +28,44 @@ PageScaffold {
     currentTab: tab
     onTabActivated: (key) => tab = key
 
-    onVisibleChanged: if (visible && Navidrome.signedIn && Navidrome.albums.length === 0) { Navidrome.loadAlbums(); Navidrome.loadPlaylists() }
+    readonly property bool listing: !showingSongs && !showingArtist
+    // Where you are in here, for the phone's Back (BackTrail); null while it is still being looked up.
+    readonly property var place: tab !== "mine" ? { tab: tab, mix: tab === "mixes" ? mixesPage.openId : "" }
+        : showingSongs ? { tab: tab, artist: showingArtist, saved: !!saved, kind: saved ? saved.kind : Navidrome.songsKind,
+                           id: saved ? saved.id : Navidrome.songsId, title: songsTitle }
+        : showingArtist ? (Navidrome.artist.loading ? null : { tab: tab, artist: true, id: Navidrome.artist.id || "", name: Navidrome.artist.name || "", trail: artistView.trail })
+        : { tab: tab, mode: mode }
+    function show(p) {
+        tab = p.tab
+        if (tab === "mixes") mixesPage.openId = p.mix
+        if (tab !== "mine") return
+        showingArtist = !!p.artist
+        showingSongs = p.kind !== undefined
+        saved = p.saved ? { kind: p.kind, id: p.id, title: p.title } : null
+        if (p.mode !== undefined) mode = p.mode
+        else if (showingSongs) {
+            if (saved || (Navidrome.songsKind === p.kind && Navidrome.songsId === p.id)) return
+            if (p.kind === "album") Navidrome.openAlbum(p.id, p.title)
+            else if (p.kind === "playlist") Navidrome.openPlaylist(p.id, p.title)
+            else if (p.kind === "liked") Navidrome.openLiked()
+            else Navidrome.search(p.id)
+        } else {
+            artistView.trail = p.trail
+            if (Navidrome.artist.id !== p.id) Navidrome.openArtist(p.name, p.id)
+        }
+    }
 
-    StackLayout {
-        anchors.fill: parent
-        currentIndex: ["mine", "mixes", "youtube", "get"].indexOf(page.tab)
+    function load() { if (visible && Navidrome.signedIn && Navidrome.albums.length === 0) { Navidrome.loadAlbums(); Navidrome.loadPlaylists() } }
+    onVisibleChanged: load()
+    Component.onCompleted: load()
 
-        // ---- My music ----
+    // The header scrolls away with the list on screen, so the list gets the whole page (PageScaffold).
+    flickable: tab === "mixes" ? mixesPage.view : tab === "youtube" ? youtubePage.view : tab === "get" ? getPage.view
+             : showingSongs ? songList : showingArtist ? artistView : grid
+    toolbar: tab === "mine" ? mineBar : tab === "get" ? getPage.bar : null
+
+    Component {
+        id: mineBar
         ColumnLayout {
             spacing: Theme.spacing
 
@@ -45,21 +76,21 @@ PageScaffold {
                 visible: Navidrome.signedIn || Offline.songCount > 0
                 Layout.fillWidth: true
                 spacing: Theme.spacing * 0.6
-                Chip { text: qsTr("Albums"); on: page.mode === 0 && !page.showingSongs && !page.showingArtist; onClicked: page.showGrid(0) }
-                Chip { text: qsTr("Playlists"); on: page.mode === 1 && !page.showingSongs && !page.showingArtist; onClicked: { page.showGrid(1); Navidrome.loadPlaylists() } }
+                Chip { text: qsTr("Albums"); on: page.mode === 0 && page.listing; onClicked: page.showGrid(0) }
+                Chip { text: qsTr("Playlists"); on: page.mode === 1 && page.listing; onClicked: { page.showGrid(1); Navidrome.loadPlaylists() } }
                 Chip { text: qsTr("Liked songs"); on: page.showingSongs && !page.saved && Navidrome.songsKind === "liked"; onClicked: { page.saved = null; page.showingArtist = false; Navidrome.openLiked(); page.showingSongs = true } }
-                Chip { text: qsTr("On this device"); on: page.mode === 2 && !page.showingSongs && !page.showingArtist; onClicked: page.showGrid(2) }
+                Chip { text: qsTr("On this device"); on: page.mode === 2 && page.listing; onClicked: page.showGrid(2) }
             }
             RowLayout {
-                visible: Navidrome.signedIn && !(page.mode === 2 && !page.showingSongs && !page.showingArtist)
+                // On phones an open list or artist gets this room; a search keeps its field.
+                visible: Navidrome.signedIn && (page.listing ? page.mode !== 2 : !page.compact || (page.showingSongs && !page.saved && Navidrome.songsKind === ""))
                 Layout.fillWidth: true
                 TComboBox {
-                    id: sortBox
-                    visible: page.mode === 0 && !page.showingSongs && !page.showingArtist
+                    visible: page.mode === 0 && page.listing
                     model: [qsTr("Newest"), qsTr("A to Z"), qsTr("By artist"), qsTr("Most played"), qsTr("Recently played"), qsTr("Random")]
                     onActivated: Navidrome.loadAlbums(["newest", "alphabeticalByName", "alphabeticalByArtist", "frequent", "recent", "random"][currentIndex])
                 }
-                TField { id: ndSearch; Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { page.saved = null; page.showingArtist = false; Navidrome.search(text); page.showingSongs = true } }
+                TField { Layout.fillWidth: true; placeholderText: qsTr("Search songs"); onAccepted: { page.saved = null; page.showingArtist = false; Navidrome.search(text); page.showingSongs = true } }
                 IconButton {
                     visible: !Ui.phone
                     iconName: "plus"
@@ -68,23 +99,21 @@ PageScaffold {
                     onClicked: Nav.addFiles()
                 }
             }
-            Text { visible: Navidrome.error.length > 0; text: Navidrome.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            StateView {
-                visible: !artistView.visible
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                mode: (!Navidrome.signedIn && page.mode !== 2) || page.showingSongs || grid.count > 0 ? "" : Navidrome.busy && page.mode !== 2 ? "loading" : "empty"
-                text: page.mode === 2 ? qsTr("No music on this device yet. Open an album or playlist and press Keep offline.") : page.mode === 0 ? qsTr("Your music server has no albums yet.") : qsTr("No playlists on your music server yet.")
-                actionText: page.mode === 0 ? qsTr("Get music") : ""
-                onActed: page.openTab("get")
-            }
+            Text { visible: Navidrome.error.length > 0 && emptyView.mode !== "error"; text: Navidrome.error; color: Theme.textMuted; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        }
+    }
 
+    StackLayout {
+        anchors.fill: parent
+        currentIndex: ["mine", "mixes", "youtube", "get"].indexOf(page.tab)
+
+        // ---- My music ----
+        Item {
             // Albums / playlists grid
             GridView {
                 id: grid
-                visible: !page.showingSongs && !page.showingArtist && count > 0
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                anchors.fill: parent
+                visible: page.listing
                 clip: true
                 cellWidth: Ui.cellWidth(width)   // same tile size as Home and Library (law S5)
                 cellHeight: cellWidth + 70
@@ -110,53 +139,68 @@ PageScaffold {
             ArtistView {
                 id: artistView
                 visible: page.showingArtist && !page.showingSongs
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                anchors.fill: parent
                 compact: page.compact
                 onBack: page.showingArtist = false
                 onAlbumOpened: page.showingSongs = true
             }
 
             // Songs of the open album / playlist / search / saved list
-            RowLayout {
-                visible: page.showingSongs
-                Layout.fillWidth: true
-                IconButton { iconName: "arrow-left"; tip: qsTr("Back"); Accessible.name: tip; onClicked: page.showingSongs = false }
-                Heading { Layout.fillWidth: true; text: page.songsTitle }
-            }
-            Flow {
-                visible: page.showingSongs && page.songs.length > 0
-                Layout.fillWidth: true
-                spacing: Theme.spacing
-                TButton { iconName: "play"; text: qsTr("Play"); primary: true; onClicked: App.playList(page.songs, 0) }
-                TButton { iconName: "shuffle"; text: qsTr("Shuffle"); onClicked: App.playList(page.songs, Math.floor(Math.random() * page.songs.length), true) }
-                KeepOfflineButton {
-                    readonly property var list: page.saved || { kind: Navidrome.songsKind, id: Navidrome.songsId }
-                    visible: list.kind !== "" && list.kind !== "all"
-                    kind: list.kind; listId: list.id; title: page.songsTitle
-                }
-                TButton { visible: !page.saved && Navidrome.songsKind === ""; iconName: "download"; text: qsTr("Download all"); onClicked: App.downloadSongs(page.songs) }
-            }
             ListView {
+                id: songList
+                anchors.fill: parent
                 visible: page.showingSongs
-                Layout.fillWidth: true
-                Layout.fillHeight: true
                 clip: true
                 spacing: 2
                 model: page.songs
                 ScrollBar.vertical: ScrollBar {}
+                header: ColumnLayout {
+                    width: ListView.view.width
+                    spacing: Theme.spacing
+                    RowLayout {
+                        Layout.fillWidth: true
+                        IconButton { iconName: "arrow-left"; tip: qsTr("Back"); Accessible.name: tip; onClicked: page.showingSongs = false }
+                        Heading { Layout.fillWidth: true; text: page.songsTitle }
+                    }
+                    Flow {
+                        visible: page.songs.length > 0
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: Theme.spacing
+                        spacing: Theme.spacing
+                        TButton { iconName: "play"; text: qsTr("Play"); primary: true; onClicked: App.playList(page.songs, 0) }
+                        TButton { iconName: "shuffle"; text: qsTr("Shuffle"); onClicked: App.playList(page.songs, Math.floor(Math.random() * page.songs.length), true) }
+                        KeepOfflineButton {
+                            readonly property var list: page.saved || { kind: Navidrome.songsKind, id: Navidrome.songsId }
+                            visible: list.kind !== "" && list.kind !== "all"
+                            kind: list.kind; listId: list.id; title: page.songsTitle
+                        }
+                        TButton { visible: !page.saved && Navidrome.songsKind === ""; iconName: "download"; text: qsTr("Download all"); onClicked: App.downloadSongs(page.songs) }
+                    }
+                }
                 delegate: SongRow { songs: page.songs; compact: page.compact }
             }
 
+            StateView {
+                id: emptyView
+                readonly property bool device: page.mode === 2
+                anchors { fill: parent; topMargin: page.headerHeight }
+                mode: !page.listing || grid.count > 0 || (!Navidrome.signedIn && !device) ? ""
+                    : device ? "empty" : Navidrome.busy ? "loading" : Navidrome.error.length > 0 ? "error" : "empty"
+                text: mode === "error" ? Navidrome.error
+                    : device ? qsTr("No music on this device yet. Open an album or playlist and press Keep offline.")
+                    : page.mode === 0 ? qsTr("Your music server has no albums yet.") : qsTr("No playlists on your music server yet.")
+                actionText: mode === "error" ? qsTr("Try again") : page.mode === 0 ? qsTr("Get music") : ""
+                onActed: if (mode === "error") { Navidrome.loadAlbums(); Navidrome.loadPlaylists() } else page.openTab("get")
+            }
         }
 
         // ---- Mixes ----
         MixesPage { id: mixesPage }
 
         // ---- YouTube ----
-        YouTubePage {}
+        YouTubePage { id: youtubePage }
 
         // ---- Get music ----
-        GetMusicPage {}
+        GetMusicPage { id: getPage }
     }
 }

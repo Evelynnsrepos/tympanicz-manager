@@ -71,6 +71,32 @@ private slots:
         QCOMPARE(nd.username(), QString("eve"));
         QCOMPARE(nd.coverFor("nd:1"), cover);
     }
+    void theListOpenedLastIsShown()
+    {
+        FakeServer server;
+        server.answer = [&](const FakeServer::Request &r) -> FakeServer::Reply {
+            QJsonObject body{{"status", "ok"}};
+            const QString id = QUrlQuery(QUrl(QString::fromUtf8(r.path))).queryItemValue("id");
+            if (r.path.contains("getAlbum?"))
+                body.insert("album", QJsonObject{{"song", QJsonArray{QJsonObject{{"id", "song-" + id}, {"title", "T"}}}}});
+            return {200, QJsonDocument(QJsonObject{{"subsonic-response", body}}).toJson()};
+        };
+        NavidromeSource nd;
+        nd.signIn(server.url(), "eve", "pw");
+        nd.openAlbum("a", "A");
+        QCOMPARE(nd.songsTitle(), QString("A"));   // at once, before the answer
+        QTRY_COMPARE(nd.songs().size(), 1);
+        nd.openAlbum("b", "B");
+        QVERIFY(nd.songs().isEmpty());   // not the songs of the one before
+        nd.openAlbum("c", "C");
+        QTRY_COMPARE(nd.songs().size(), 1);
+        QTest::qWait(100);
+        QCOMPARE(nd.songs().first().toMap().value("itemId").toString(), QString("nd:song-c"));
+        nd.search("fog");
+        QCOMPARE(nd.songsId(), QString("fog"));
+        QVERIFY(nd.songsKind().isEmpty());
+        nd.signOut();
+    }
     void prefersMp4Audio()
     {
         const QVariantList f{

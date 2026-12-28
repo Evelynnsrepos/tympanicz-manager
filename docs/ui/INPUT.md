@@ -78,8 +78,8 @@ read-aloud.
 | Station | Returns to the level it was opened from |
 | Search station | Closes it; the query is kept and shown again next time (N2) |
 | L0 or L1, desktop | Nothing (views have no history) |
-| L1 or another destination, Android | Goes to Home |
-| L0 Home, Android | Sends the app to the background (`moveTaskToBack`), playback keeps going. It never finishes the activity, which would quit Qt and stop playback |
+| A page, Android | Returns to the place before it, one by one: other pages, and inside a page the open album, artist, author, playlist or settings section (`qml/mobile/BackTrail.qml`) |
+| The first page opened, Android | Sends the app to the background (`moveTaskToBack`), playback keeps going. It never finishes the activity, which would quit Qt and stop playback |
 | Reader | Closes the reader, position saved |
 | First run step 2+ | Previous step |
 

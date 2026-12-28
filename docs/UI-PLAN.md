@@ -270,7 +270,7 @@ It has a **home position** and **stations**, and one camera moves between them.
 - Android/iOS: respect safe areas (notch, gesture bar). The dock sits above the gesture bar,
   and waves extend under it.
 - Android: the back gesture steps back through stations and sheets, like Esc (Qt delivers it as
-  `Key_Back`). On Home it sends the app to the background (`moveTaskToBack`) instead of
+  `Key_Back`). Pages are retraced one by one (`BackTrail`). On the first one it sends the app to the background (`moveTaskToBack`) instead of
   finishing the activity, which would quit Qt and stop playback. Horizontal swipes start at least
   24 px from the screen edges so they do not fight the system back gesture.
 - Phones get `windowOpacity` 1 (no see-through window on mobile), but surfaces can still be

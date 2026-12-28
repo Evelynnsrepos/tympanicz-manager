@@ -81,3 +81,31 @@ adb shell cmd media_session dispatch play
 wait_for 10 playing || fail "headset play with the screen off"
 adb logcat -d | silenced && fail "Android silenced it"
 echo "ok: plays on with the screen off, and the headset buttons work"
+
+echo "== The back button"
+shot() { adb exec-out screencap -p > "${SHOTS:-$work}/$1.png"; }
+in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app/"; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+tap() { adb shell input tap $((width * $1 / 100)) $((height * $2 / 100)); sleep 2; }
+mkdir -p "${SHOTS:-$work}"
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am force-stop "$app"
+adb logcat -c
+adb shell am start -W -n "$app/.media.MainActivity" -e applicationArguments --ui-test > /dev/null   # the pages, without the setup
+sleep 10
+adb shell am start-foreground-service -n "$app/.media.MediaService" -a play > /dev/null
+wait_for 30 playing || { session; shot no-play; fail "play for the back button"; }
+pid=$(adb shell pidof "$app")
+read -r width height <<< "$(adb shell wm size | tail -n 1 | sed 's/.*: //; s/x/ /')"
+sleep 2; shot back-1-home
+tap 30 "${DOCK:-91}"; shot back-2-library
+tap 50 "${DOCK:-91}"; shot back-3-music
+tap 40 "${MINI:-82}"; shot back-4-player
+back; shot back-5-music; in_front || fail "back in the player closed the app"
+back; shot back-6-library; in_front || fail "back on the third page closed the app"
+back; shot back-7-home; in_front || fail "back on the second page closed the app"
+back; in_front && fail "back on the first page did not leave the app"
+[ "$(adb shell pidof "$app")" = "$pid" ] || fail "back on the first page quit the app"
+playing || fail "back on the first page stopped the playback"
+echo "ok: back retraces the pages, then leaves the app playing"

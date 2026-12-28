@@ -52,14 +52,16 @@ QtObject {
         property bool syncVolume: true }
     property QtObject m_Abs: QtObject { property var accounts: []; property bool busy: false; property string error: ""
         property var libraries: [{ id: "l1", name: "Audiobooks", mediaType: "book" }, { id: "l2", name: "Music", mediaType: "music" }, { id: "l3", name: "Podcasts", mediaType: "podcast" }]
-        property bool loggedIn: true; property bool online: true; property var playlists: []; property string serverUrl: "http://abs.home.lan"
-        property var stats: ({}); property string username: "Bartholomew-Alexander.Featherstonehaugh"
+        property bool loggedIn: true; property bool online: true; property var playlists: [{ id: "pl1", name: "An Extremely Long Playlist Name That Keeps Going And Going", items: m.books }, { id: "pl2", name: "Night drive", items: m.books }]; property string serverUrl: "http://abs.home.lan"
+        property var stats: ({ totalTime: 2231400, today: 38580, streakDays: 128,   // long times, as after a year of listening
+            week: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => ({ label: d, seconds: 9000 + i * 4930 })),
+            top: m.books.slice(0, 10).map((b, i) => ({ itemId: b.id, title: b.title, author: b.author, seconds: 431000 - i * 38000 })) }); property string username: "Bartholomew-Alexander.Featherstonehaugh"
         signal shelvesLoaded(string libraryId, var list); signal progressChanged(); signal bookmarksChanged()
         signal collectionsLoaded(var list); signal itemLoaded(var item); signal sessionChanged()
         function coverUrl(id) { return "" } function fetchShelves(id) { Qt.callLater(() => shelvesLoaded(id, [
             { id: "continue", label: "Continue listening", type: "book", entities: m.books.slice(0, 4) },
             { id: "recent", label: "Recently added", type: "book", entities: m.books.slice(6) }])) }
-        function bookmarksFor() { return [] } function playlistEntries() { return [] }
+        function bookmarksFor() { return [] } function playlistEntries() { return m.books }
         function fetchItem(id) { if (id === "p1") Qt.callLater(() => itemLoaded({ id: "p1", libraryId: "l3", mediaType: "podcast", media: { metadata: { title: m.m_Podcasts.show, author: "Maximiliane Josephine von Hohenzollern-Sigmaringen", description: "All about lighthouses.", feedUrl: "f1" },
             episodes: m.m_Podcasts.recent.map(e => ({ id: e.episodeId, title: e.title })) } })) }
         function fetchStats() {} function fetchPlaylists() {} function fetchCollections() {} function login() {}
@@ -72,7 +74,7 @@ QtObject {
     property QtObject m_Library: ListModel {
         property int count: 12; property bool downloadedOnly: false; property string filter: ""; property string groupField: ""
         property string groupValue: ""; property string libraryId: "l1"; property string sortBy: "title"
-        function entries() { return m.books } function groups() { return [] } function search() { return m.books }
+        function reload() {} function entries() { return m.books } function groups() { return [] } function search() { return m.books }
         function suggestions(n) { return m.books.slice(4, 4 + n) }
         Component.onCompleted: m.books.forEach(b => append({ itemId: b.id, title: b.title, author: b.author, progress: b.userMediaProgress ? b.userMediaProgress.progress : 0,
             cover: "", mediaType: "book", downloaded: false, duration: 36000, series: "", narrator: "" }))
@@ -106,8 +108,10 @@ QtObject {
     property QtObject m_Reader: QtObject { property bool busy: false; property int chapter: 0; property var chapters: []; property string error: ""
         property string html: ""; property bool open: false; property real startFraction: 0; property string title: ""
         function close() {} function goTo() {} function openItem() {} function savePosition() {} }
-    property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: ""; property var results: []; function search() {} }
-    property QtObject m_Navidrome: QtObject { property var albums: []; property bool busy: false; property string error: ""; property var playlists: []
+    property QtObject m_YouTube: QtObject { property bool busy: false; property string error: ""; property string instance: "https://yt.home.lan"; property var results: m.m_Navidrome.songs; function search() {} }
+    property QtObject m_Navidrome: QtObject { property bool busy: false; property var playlists: []
+        property var albums: [{ id: "1", title: "An Album With An Extraordinarily Long Name", author: "Some Artist With A Long Name", songCount: 30, cover: "" }]   // one album, many songs
+        property string error: "Music server: Error transferring http://music.home.lan/rest/getAlbumList2 - server replied: Bad Gateway"
         property string serverUrl: ""; property bool signedIn: true; property string songsTitle: "Results for \"an unreasonably long search\""; property string songsKind: "album"; property string songsId: "1"; property int likedCount: 1; property bool transcode: false; property string username: ""
         function loadAlbums() {} function loadPlaylists() {} function openAlbum() {} function openPlaylist() {} function search() {} function signIn() {} function signOut() {} function openLiked() {} function setLiked() {}
         function isLiked(id) { return id === "nd:1" }
@@ -116,7 +120,7 @@ QtObject {
             about: "A very long life story that goes on and on. ".repeat(12),
             albums: [1, 2, 3, 4].map(i => ({ id: "" + i, title: "An Album With An Extraordinarily Long Name Vol. " + i, author: "", year: 2000 + i, songCount: 9, cover: "" })),
             similar: [1, 2].map(i => ({ id: "s" + i, title: "Another Artist With An Extraordinarily Long Name " + i, cover: "" })) })
-        property var songs: [1, 2, 3].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305 })) }
+        property var songs: Array.from({ length: 30 }, (_, i) => i + 1).map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone)", author: "Some Artist With A Long Name, Another One", cover: "", duration: 305 })) }
     property QtObject m_Autoplay: QtObject { property bool on: true }
     property QtObject m_Media: QtObject { property int bufferMinutes: 15 }
     property QtObject m_Offline: QtObject { property int songCount: 412
@@ -133,8 +137,8 @@ QtObject {
             volume: 0.35, back: 10, forward: 30, chaptered: false, other: "Fog", movable: true })
         property real position: 97; property int queueIndex: 1
         property var queue: [1, 2, 3, 4, 5, 6].map(i => ({ itemId: "nd:" + i, episodeId: "", title: "An Unreasonably Long Song Title (Extended Club Remix Featuring Everyone) " + i, author: "Some Artist With A Long Name" })) }
-    property QtObject m_Fetch: QtObject { property bool configured: false; property string error: ""; property var jobItems: []; property var jobs: []
-        property string message: ""; property string openJobId: ""; property var presets: []; property var review: []; property string serverUrl: ""; property bool weekly: true
+    property QtObject m_Fetch: QtObject { property bool configured: true; property bool active: false; property string error: ""; property var jobItems: []; property var jobs: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, label: "An Extremely Long Playlist Name That Keeps Going And Going " + i, total: 40, done: 3 * i, open: 1, failed: 2, review: 1, note: "" }))
+        property string message: ""; property int openJobId: 0; property var presets: []; property var review: []; property string serverUrl: ""; property bool weekly: true
         property var subscriptions: [{ id: 1, url: "https://listenbrainz.org/user/eve", playlist: "Weekly new music", note: "Weekly Exploration for eve, week of 2026-12-21 Mon", interval_hours: 24 }]
         function followWeekly() {}
         function add() {} function cancel() {} function choose() {} function configure() {} function importListFile() {} function importSpotifyFile() {}

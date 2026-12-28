@@ -326,8 +326,11 @@ void AppContext::wireHandoff()
     connect(m_mixer->engine(ChannelMixer::Speech), &PlayerEngine::volumeChanged, m_accountSync, &SyncClient::syncSoon);
     // Back in front of this device: what did the others do in the meantime?
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_accountSync, [this](Qt::ApplicationState state) {
-        if (state == Qt::ApplicationActive)
-            m_accountSync->syncSoon();
+        if (state != Qt::ApplicationActive)
+            return;
+        m_accountSync->syncSoon();
+        if (m_abs->online())
+            m_library->reload();   // phones keep the app running for days: books added since then, such as made audiobooks
     });
 }
 

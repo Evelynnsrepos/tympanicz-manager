@@ -13,7 +13,10 @@ PageScaffold {
     subtitle: qsTr("Make an audiobook")
     readonly property var made: Downloads.downloads.filter(d => d.itemId.startsWith("tts_"))   // AudiobookMaker's ids
 
+    flickable: books
+
     ListView {
+        id: books
         anchors.fill: parent
         clip: true
         spacing: Theme.spacing
@@ -71,6 +74,14 @@ PageScaffold {
                 }
             }
             Text { Layout.fillWidth: true; visible: Shelf.enabled && Shelf.status.length > 0; text: Shelf.status; color: Theme.textMuted; wrapMode: Text.Wrap }
+            Text {
+                Layout.fillWidth: true
+                visible: Ui.phone
+                wrapMode: Text.Wrap
+                color: Theme.textMuted
+                text: qsTr("Audiobooks your computer made are in Library, as soon as the computer has put them on Audiobookshelf.")
+            }
+            TButton { visible: Ui.phone; iconName: "library-big"; text: qsTr("Open Library"); onClicked: Nav.go("library") }
             Heading { Layout.topMargin: Theme.spacing; Layout.bottomMargin: Theme.spacing; level: 3; visible: page.made.length > 0; text: qsTr("Made on this device") }
         }
     }

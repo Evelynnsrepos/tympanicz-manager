@@ -11,6 +11,8 @@ PageScaffold {
     objectName: "settingsPage"
     property string section: compact ? "" : "account"
     function open(s) { section = s }
+    readonly property var place: ({ section: section })   // for the phone's Back (BackTrail)
+    function show(p) { section = p.section }
 
     readonly property var sections: [["account", qsTr("Account & data"), "user-round"], ["connections", qsTr("Connections"), "link"],
                                      ["playback", qsTr("Playback"), "audio-lines"], ["read4u", "Read4U", "mic"], ["appearance", qsTr("Appearance"), "sliders-horizontal"],

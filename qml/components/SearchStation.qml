@@ -44,7 +44,10 @@ Item {
     function play(group, index) {
         const it = group.items[index]
         if (group.key === "music" || group.key === "youtube") App.playList(group.items, index)
-        else if (Podcasts.shows[it.itemId] && !it.episodeId) Nav.openItem(it.itemId)   // its episodes play, not the show
+        else if (Podcasts.shows[it.itemId] && !it.episodeId) {   // its episodes play, not the show
+            Nav.openItem(it.itemId)
+            if (Ui.mobileShell) return   // the details open over the search, and Back returns to it
+        }
         else App.playItem(it.itemId, it.episodeId || "")
         remember(query)
         done()
@@ -53,6 +56,7 @@ Item {
         if (group.key === "library") Library.filter = query
         remember(query)
         Nav.go(group.place)
+        if (group.key === "music") Nav.songsRequested()
         done()
     }
 

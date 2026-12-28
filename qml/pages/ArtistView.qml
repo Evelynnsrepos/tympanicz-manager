@@ -27,7 +27,7 @@ Flickable {
 
     clip: true
     contentHeight: column.implicitHeight
-    onArtistChanged: if (artist.loading) contentY = 0
+    onArtistChanged: if (artist.loading) contentY = -topMargin
     ScrollBar.vertical: ScrollBar {}
 
     component Tiles: Flow {

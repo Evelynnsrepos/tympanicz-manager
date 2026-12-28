@@ -8,15 +8,19 @@ import Tympanicz
 
 Item {
     id: page
+    property int presetIndex: 0
+    property string listName: ""
     property int tab: 0   // 0 queue, 1 review, 2 following
-    readonly property string preset: Fetch.presets.length ? Fetch.presets[presetBox.currentIndex].id : "opus"
+    readonly property string preset: Fetch.presets.length ? Fetch.presets[presetIndex].id : "opus"
     readonly property var stateText: ({ queued: qsTr("waiting"), working: qsTr("downloading"), review: qsTr("needs your pick"),
                                         done: qsTr("done"), skipped: qsTr("already had it"), failed: qsTr("failed"), cancelled: qsTr("cancelled") })
 
     Binding { target: Fetch; property: "active"; value: page.visible && Fetch.configured }
 
-    ColumnLayout {
-        anchors.fill: parent
+    readonly property Flickable view: Fetch.configured ? lists.children[tab] : null   // MusicPage scrolls its header with it
+
+    // Everything above the lists; MusicPage shows it in its header.
+    readonly property Component bar: ColumnLayout {
         spacing: Theme.spacing
 
         // Not connected: the same card as Settings › Connections.
@@ -42,17 +46,17 @@ Item {
             Flow {
                 Layout.fillWidth: true
                 spacing: Theme.spacing / 2
-                TComboBox { id: presetBox; model: Fetch.presets; textRole: "label"; width: 200 }
-                TField { id: plName; width: 200; placeholderText: qsTr("Playlist name (optional)") }
+                TComboBox { id: presetBox; model: Fetch.presets; textRole: "label"; width: 200; currentIndex: page.presetIndex; onActivated: page.presetIndex = currentIndex }
+                TField { width: 200; text: page.listName; onTextChanged: page.listName = text; placeholderText: qsTr("Playlist name (optional)") }
                 TCheckBox { id: cutBox; text: qsTr("Cut non-music parts") }
                 TButton {
                     text: qsTr("Download"); primary: true; enabled: input.text.trim().length > 0
-                    onClicked: { Fetch.add(input.text, page.preset, plName.text, cutBox.checked); input.text = "" }
+                    onClicked: { Fetch.add(input.text, page.preset, page.listName, cutBox.checked); input.text = "" }
                 }
                 TButton {
                     text: qsTr("Follow"); enabled: input.text.trim().startsWith("http")
                     ToolTip.visible: hovered; ToolTip.text: qsTr("Check this playlist or channel every 6 hours and fetch new songs")
-                    onClicked: { Fetch.subscribe(input.text, page.preset, plName.text, 6); input.text = "" }
+                    onClicked: { Fetch.subscribe(input.text, page.preset, page.listName, 6); input.text = "" }
                 }
                 TButton { text: qsTr("Import list…"); onClicked: listDialog.open() }
                 TButton { text: qsTr("Import Spotify…"); onClicked: spotifyDialog.open() }
@@ -69,108 +73,105 @@ Item {
             TButton { text: qsTr("Review (%1)").arg(Fetch.review.length); primary: page.tab === 1; onClicked: page.tab = 1 }
             TButton { text: qsTr("Following (%1)").arg(Fetch.subscriptions.length); primary: page.tab === 2; onClicked: page.tab = 2 }
         }
+    }
 
-        StackLayout {
-            visible: Fetch.configured
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            currentIndex: page.tab
-
-            // Queue: jobs, or the songs of one job
-            ListView {
-                clip: true
-                spacing: 4
-                model: Fetch.openJobId > 0 ? Fetch.jobItems : Fetch.jobs
-                ScrollBar.vertical: ScrollBar {}
-                header: TButton { visible: Fetch.openJobId > 0; height: visible ? implicitHeight : 0; iconName: "arrow-left"; text: qsTr("All downloads"); onClicked: Fetch.openJobId = 0 }
-                delegate: ItemDelegate {
-                    id: jobRow
-                    required property var modelData
-                    readonly property bool isJob: Fetch.openJobId === 0
-                    readonly property real frac: isJob ? (modelData.total ? modelData.done / modelData.total : 0) : modelData.progress
-                    width: ListView.view.width
-                    onClicked: if (isJob) Fetch.openJobId = modelData.id
-                    contentItem: ColumnLayout {
-                        spacing: 2
-                        RowLayout {
-                            Text {
-                                Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.text
-                                text: jobRow.isJob ? jobRow.modelData.label
-                                                   : (jobRow.modelData.artist ? jobRow.modelData.artist + " - " : "") + (jobRow.modelData.title || jobRow.modelData.source)
-                            }
-                            IconButton { visible: jobRow.isJob && jobRow.modelData.open > 0; iconName: "x"; tip: qsTr("Cancel"); onClicked: Fetch.cancel(jobRow.modelData.id) }
-                            IconButton { visible: jobRow.isJob && jobRow.modelData.failed > 0; iconName: "rotate-cw"; tip: qsTr("Retry failed"); onClicked: Fetch.retry(jobRow.modelData.id) }
-                        }
-                        ProgressBar { Layout.fillWidth: true; value: jobRow.frac; visible: jobRow.frac < 1 }
+    StackLayout {
+        visible: Fetch.configured
+        id: lists
+        anchors.fill: parent
+        currentIndex: page.tab
+        // Queue: jobs, or the songs of one job
+        ListView {
+            clip: true
+            spacing: 4
+            model: Fetch.openJobId > 0 ? Fetch.jobItems : Fetch.jobs
+            ScrollBar.vertical: ScrollBar {}
+            header: TButton { visible: Fetch.openJobId > 0; height: visible ? implicitHeight : 0; iconName: "arrow-left"; text: qsTr("All downloads"); onClicked: Fetch.openJobId = 0 }
+            delegate: ItemDelegate {
+                id: jobRow
+                required property var modelData
+                readonly property bool isJob: Fetch.openJobId === 0
+                readonly property real frac: isJob ? (modelData.total ? modelData.done / modelData.total : 0) : modelData.progress
+                width: ListView.view.width
+                onClicked: if (isJob) Fetch.openJobId = modelData.id
+                contentItem: ColumnLayout {
+                    spacing: 2
+                    RowLayout {
                         Text {
-                            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85
-                            text: jobRow.isJob
-                                  ? qsTr("%1 of %2 done").arg(jobRow.modelData.done).arg(jobRow.modelData.total)
-                                    + (jobRow.modelData.failed ? " · " + qsTr("%1 failed").arg(jobRow.modelData.failed) : "")
-                                    + (jobRow.modelData.review ? " · " + qsTr("%1 to review").arg(jobRow.modelData.review) : "")
-                                    + (jobRow.modelData.note ? " · " + jobRow.modelData.note : "")
-                                  : (page.stateText[jobRow.modelData.state] || jobRow.modelData.state) + (jobRow.modelData.error ? ": " + jobRow.modelData.error : "")
+                            Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.text
+                            text: jobRow.isJob ? jobRow.modelData.label
+                                               : (jobRow.modelData.artist ? jobRow.modelData.artist + " - " : "") + (jobRow.modelData.title || jobRow.modelData.source)
                         }
+                        IconButton { visible: jobRow.isJob && jobRow.modelData.open > 0; iconName: "x"; tip: qsTr("Cancel"); onClicked: Fetch.cancel(jobRow.modelData.id) }
+                        IconButton { visible: jobRow.isJob && jobRow.modelData.failed > 0; iconName: "rotate-cw"; tip: qsTr("Retry failed"); onClicked: Fetch.retry(jobRow.modelData.id) }
                     }
-                    background: Rectangle { radius: Theme.radiusSmall; color: jobRow.hovered ? Theme.surfaceAlt : Theme.surface; border.color: Theme.border }
+                    TProgress { Layout.fillWidth: true; value: jobRow.frac; visible: jobRow.frac < 1 }
+                    Text {
+                        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textMuted; font.pixelSize: Theme.fontSize * 0.85
+                        text: jobRow.isJob
+                              ? qsTr("%1 of %2 done").arg(jobRow.modelData.done).arg(jobRow.modelData.total)
+                                + (jobRow.modelData.failed ? " · " + qsTr("%1 failed").arg(jobRow.modelData.failed) : "")
+                                + (jobRow.modelData.review ? " · " + qsTr("%1 to review").arg(jobRow.modelData.review) : "")
+                                + (jobRow.modelData.note ? " · " + jobRow.modelData.note : "")
+                              : (page.stateText[jobRow.modelData.state] || jobRow.modelData.state) + (jobRow.modelData.error ? ": " + jobRow.modelData.error : "")
+                    }
                 }
+                background: Rectangle { radius: Theme.radiusSmall; color: jobRow.hovered ? Theme.surfaceAlt : Theme.surface; border.color: Theme.border }
             }
-
-            // Review: searches without a confident match
-            ListView {
-                clip: true
-                spacing: Theme.spacing
-                model: Fetch.review
-                ScrollBar.vertical: ScrollBar {}
-                delegate: Rectangle {
-                    id: rev
-                    required property var modelData
-                    width: ListView.view.width
-                    height: revCol.implicitHeight + Theme.spacing * 2
-                    radius: Theme.radiusSmall
-                    color: Theme.surface
-                    border.color: Theme.border
-                    ColumnLayout {
-                        id: revCol
-                        anchors { fill: parent; margins: Theme.spacing }
+        }
+        // Review: searches without a confident match
+        ListView {
+            clip: true
+            spacing: Theme.spacing
+            model: Fetch.review
+            ScrollBar.vertical: ScrollBar {}
+            delegate: Rectangle {
+                id: rev
+                required property var modelData
+                width: ListView.view.width
+                height: revCol.implicitHeight + Theme.spacing * 2
+                radius: Theme.radiusSmall
+                color: Theme.surface
+                border.color: Theme.border
+                ColumnLayout {
+                    id: revCol
+                    anchors { fill: parent; margins: Theme.spacing }
+                    RowLayout {
+                        Text { Layout.fillWidth: true; font.bold: true; color: Theme.text; elide: Text.ElideRight; text: (rev.modelData.artist ? rev.modelData.artist + " - " : "") + rev.modelData.title }
+                        TButton { text: qsTr("Skip"); onClicked: Fetch.skip(rev.modelData.id) }
+                    }
+                    Repeater {
+                        model: rev.modelData.candidates
                         RowLayout {
-                            Text { Layout.fillWidth: true; font.bold: true; color: Theme.text; elide: Text.ElideRight; text: (rev.modelData.artist ? rev.modelData.artist + " - " : "") + rev.modelData.title }
-                            TButton { text: qsTr("Skip"); onClicked: Fetch.skip(rev.modelData.id) }
-                        }
-                        Repeater {
-                            model: rev.modelData.candidates
-                            RowLayout {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Text {
-                                    Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.textMuted
-                                    text: modelData.title + " · " + (modelData.channel || "") + " · " + App.formatTime(modelData.duration || 0)
-                                }
-                                TButton { text: qsTr("Use this"); onClicked: Fetch.choose(rev.modelData.id, modelData.id) }
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Text {
+                                Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.textMuted
+                                text: modelData.title + " · " + (modelData.channel || "") + " · " + App.formatTime(modelData.duration || 0)
                             }
+                            TButton { text: qsTr("Use this"); onClicked: Fetch.choose(rev.modelData.id, modelData.id) }
                         }
-                        Text { visible: rev.modelData.candidates.length === 0; text: qsTr("Nothing found on YouTube"); color: Theme.textMuted }
                     }
+                    Text { visible: rev.modelData.candidates.length === 0; text: qsTr("Nothing found on YouTube"); color: Theme.textMuted }
                 }
-                Text { anchors.centerIn: parent; visible: Fetch.review.length === 0; text: qsTr("Nothing to review"); color: Theme.textMuted }
             }
-
-            // Following: playlists/channels fetched on a schedule
-            ListView {
-                clip: true
-                model: Fetch.subscriptions
-                delegate: ItemDelegate {
-                    required property var modelData
-                    width: ListView.view.width
-                    contentItem: RowLayout {
-                        Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.text; text: (modelData.playlist ? modelData.playlist + " · " : "") + (modelData.note || modelData.url) }
-                        Text { text: qsTr("every %1 h").arg(modelData.interval_hours); color: Theme.textMuted }
-                        IconButton { iconName: "x"; tip: qsTr("Stop following"); onClicked: Fetch.unsubscribe(modelData.id) }
-                    }
+            Text { anchors.centerIn: parent; visible: Fetch.review.length === 0; text: qsTr("Nothing to review"); color: Theme.textMuted }
+        }
+        // Following: playlists/channels fetched on a schedule
+        ListView {
+            clip: true
+            model: Fetch.subscriptions
+            delegate: ItemDelegate {
+                required property var modelData
+                width: ListView.view.width
+                contentItem: RowLayout {
+                    Text { Layout.fillWidth: true; elide: Text.ElideMiddle; color: Theme.text; text: (modelData.playlist ? modelData.playlist + " · " : "") + (modelData.note || modelData.url) }
+                    Text { text: qsTr("every %1 h").arg(modelData.interval_hours); color: Theme.textMuted }
+                    IconButton { iconName: "x"; tip: qsTr("Stop following"); onClicked: Fetch.unsubscribe(modelData.id) }
                 }
-                Text { anchors.centerIn: parent; visible: Fetch.subscriptions.length === 0; width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: Theme.textMuted
-                       text: qsTr("Paste a playlist or channel link above and press Follow to keep it updated") }
             }
+            Text { anchors.centerIn: parent; visible: Fetch.subscriptions.length === 0; width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; color: Theme.textMuted
+                   text: qsTr("Paste a playlist or channel link above and press Follow to keep it updated") }
         }
     }
 
@@ -179,7 +180,7 @@ Item {
         id: listDialog
         title: qsTr("Playlist list (.txt or .csv)")
         nameFilters: [qsTr("Lists (*.txt *.csv)"), qsTr("All files (*)")]
-        onAccepted: Fetch.importListFile(selectedFile, page.preset, plName.text)
+        onAccepted: Fetch.importListFile(selectedFile, page.preset, page.listName)
     }
     FileDialog {
         id: spotifyDialog

@@ -34,7 +34,7 @@ Item {
     function setupStep(n) { const p = find(win.contentItem, i => i instanceof SetupPage); check(!!p, "no setup page"); if (p) p.step = n }
     // Every sheet, menu and dialog: open, then (next step) check and close.
     function addPopups() {
-        const list = spills.popups(win).filter(p => !p.opened)
+        const list = Popups.all(win).filter(p => !p.opened)
         for (const p of list) {
             const name = String(p).split("(")[0]
             // The details sheet opens on an item id; everything else opens bare.
@@ -61,7 +61,7 @@ Item {
         ["downloads", () => Nav.go("downloads")],
         ["stats", () => Nav.go("stats")],
         ["yearly wrapped", () => Nav.wrapped()],
-        ["wrapped closes", () => spills.popups(win).filter(p => p instanceof WrappedView).forEach(p => { check(p.opened, "wrapped did not open"); p.close() })],
+        ["wrapped closes", () => Popups.all(win).filter(p => p instanceof WrappedView).forEach(p => { check(p.opened, "wrapped did not open"); p.close() })],
         ["settings", () => Nav.go("settings")],
         ["search (F14)", () => Nav.search()],
         ["search back", () => Nav.back()],
@@ -86,10 +86,38 @@ Item {
         ["server steps in: warning", () => MakeElsewhere.warned(MakeElsewhere.jobs.length ? MakeElsewhere.jobs[0].id : "", qsTr("%1 is off, so your server makes this audiobook.").arg("a-computer-with-a-long-name"))],
         ["server steps in: closes", () => { check(warning.opened, "warning did not open"); warning.close() }],
         ["chapters to make", () => AudiobookMaker.chaptersReady("tts_file_1")],
-        ["chapters close", () => spills.popups(win).filter(p => p.opened && p.title === qsTr("Chapters")).forEach(p => p.close())],
+        ["chapters close", () => Popups.all(win).filter(p => p.opened && p.title === qsTr("Chapters")).forEach(p => p.close())],
         ["home again", () => Nav.go("home")],
+        ["long lists get the page", () => { Nav.go("music"); Nav.songsRequested() }],
+        ["long lists: checked", () => { const l = find(win.contentItem, i => i instanceof MusicPage).flickable
+                                        check(l && l.height > win.height * 0.6, "the songs have too little room") }],
+    ].concat(Ui.mobileShell ? backSteps : [], [
+        ["home once more", () => Nav.go("home")],
         ["sheets, menus and dialogs", () => addPopups()],
-    ]
+    ])
+    // Phones: Back closes what is open, then retraces the places down to the first one (BackTrail).
+    readonly property var backSteps: {
+        const shell = () => find(win.contentItem, i => i.objectName === "shell")
+        const music = () => find(win.contentItem, i => i instanceof MusicPage)
+        const at = (page, ok, what) => { check(shell().page === page && ok, "Back did not lead to " + what); Nav.back() }
+        return [
+            ["back: start", () => { const s = shell(); Nav.go("home"); s.trail.past = []; s.trail.last = null; music().showGrid(0) }],
+            ["back: library", () => Nav.go("library")],
+            ["back: albums", () => Nav.go("music")],
+            ["back: an album", () => Nav.songsRequested()],
+            ["back: settings", () => Nav.go("settings")],
+            ["back: a section", () => settings("playback")],
+            ["back: details over it", () => Nav.openItem(probe.itemId)],
+            ["back: closes them", () => { check(!!Popups.top(win), "no details"); Nav.back() }],
+            ["back: they are going", () => {}],
+            ["back: to the section", () => { check(!Popups.top(win), "Back did not close the details: " + Popups.top(win)); at(4, shell().trail.here.view.section === "playback", "the section") }],
+            ["back: to settings", () => at(4, shell().trail.here.view.section !== "playback", "the settings")],
+            ["back: to the album", () => at(7, music().showingSongs, "the album")],
+            ["back: to the albums", () => at(7, !music().showingSongs, "the albums")],
+            ["back: to the library", () => at(1, true, "the library")],
+            ["back: to the first page", () => check(shell().page === 0 && shell().trail.past.length === 0, "Back did not end on the first page")],
+        ]
+    }
 
     Timer {
         interval: 500

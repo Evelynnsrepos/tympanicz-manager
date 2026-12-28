@@ -65,7 +65,7 @@ qt_add_executable(tympanicz
     src/theme/ThemeInstaller.h src/theme/ThemeInstaller.cpp
 )
 
-set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/motion/Motion.qml qml/components/Ui.qml qml/components/Nav.qml qml/components/Popups.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(tympanicz
     URI Tympanicz
     VERSION 1.0
@@ -115,6 +115,7 @@ qt_add_qml_module(tympanicz
         qml/components/VolumeLevel.qml
         qml/components/Ui.qml
         qml/components/Nav.qml
+        qml/components/Popups.qml
         qml/components/Toast.qml
         qml/components/ContextMenu.qml
         qml/components/ThemedMenuItem.qml
@@ -185,6 +186,7 @@ qt_add_qml_module(tympanicz
         qml/mobile/SlimTaskbar.qml
         qml/mobile/MoreSheet.qml qml/mobile/RemoteSheet.qml qml/mobile/RemotePill.qml
         qml/mobile/ListsSheet.qml
+        qml/mobile/BackTrail.qml
     RESOURCES
         themes/default-dark.json
         themes/default-light.json

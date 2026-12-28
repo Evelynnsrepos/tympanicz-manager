@@ -52,9 +52,9 @@ QML:
 | Folder | Contents |
 |---|---|
 | `qml/motion/` | Motion primitives with no app state: `Motion` (singleton: durations, curves), `Wipe`, `Grow`, `Roll`, `Swap` |
-| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel); `Nav` (requests, links, toasts, the item menu), `ContextMenu`, `StateView` (loading/empty/offline/error, law FB1), `Banner`, `Toast` |
+| `qml/components/` | Reusable themed controls (buttons, cards, sliders, cover art, glass panel); `Nav` (requests, links, toasts, the item menu), `Popups` (which sheets are open), `ContextMenu`, `StateView` (loading/empty/offline/error, law FB1), `Banner`, `Toast` |
 | `qml/desktop/` | Desktop shell: vertical taskbar (dock left/right) with hover peeks, the Stage (the page area plus stations: Now playing south, Search north; the page parks as a snapshot card), the player bar with the desk line, and the Wide docked column |
-| `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
+| `qml/mobile/` | Phone and tablet shell: `BackTrail` (the places gone through, for Back; pages with places of their own have `place` and `show(place)`), bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, Mixes, YouTube, Get music tabs), Downloads, Stats, Settings |
 | `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
 | `qml/wrapped/` | The yearly wrapped: `WrappedView` (stepping through the cards, saving and sharing), `WrappedCard` and its parts |

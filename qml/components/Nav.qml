@@ -1,8 +1,7 @@
 // Nav: app-wide requests that any page, key or sheet can make without knowing the shell, the
 // toast line (law A4), the shared item menu (law A3) and tympanicz:// links (MAP.md §5). The shell
 // in use answers the requests; Toast shows what `toast` sends, ContextMenu what `menu` sends.
-// shortcut: no central history stack; each sheet and station handles its own Back (INPUT.md §3),
-// which covers every level we have. Add one here if an L2 ever opens another L2.
+// The phone's history of pages, for Back, is qml/mobile/BackTrail.qml.
 pragma Singleton
 import QtQuick
 

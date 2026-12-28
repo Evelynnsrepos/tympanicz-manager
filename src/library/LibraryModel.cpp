@@ -36,6 +36,8 @@ void LibraryModel::reload()
 
 void LibraryModel::setItems(const QVariantList &items)
 {
+    if (items == m_all)
+        return;   // asked again, nothing new: the list stays where it was scrolled to
     m_all = items;
     rebuild();
 }

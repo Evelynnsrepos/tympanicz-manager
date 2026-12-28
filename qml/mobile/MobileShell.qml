@@ -1,8 +1,8 @@
 // MobileShell: the phone and tablet layout (docs/UI-PLAN.md §4). Compact: the page stack, the mini
 // player card, and the bottom dock (Home, Library, Music, Search, More). Medium: a slim icon
 // taskbar on the left instead of the dock. Pages draw their own section tabs (PageScaffold).
-// Full-screen Now playing, item details and the reader open over it. Android Back steps back to
-// Home, then sends the app to the background so playback keeps going.
+// Full-screen Now playing, item details and the reader open over it. Back closes the top sheet, then
+// retraces the pages (BackTrail), and on the first one sends the app to the background, playing on.
 import QtQuick
 import QtCore
 import QtQuick.Controls
@@ -15,6 +15,7 @@ Item {
     // index into the page stack below: 0 home, 1 library, 2 create, 3 downloads, 4 settings,
     // 5 stats, 7 music (6 is free)
     property int page: 0
+    readonly property alias trail: trail
     // Restore on start (MAP.md §5): the last destination, never a sheet or station. Tests start at Home.
     Settings { id: navState; category: "nav-mobile"; property int page: 0 }
     Component.onCompleted: if (Qt.application.arguments.indexOf("--ui-test") < 0) page = navState.page
@@ -43,18 +44,24 @@ Item {
         function onItemRequested(id) { shell.openItem(id) }
         function onDevicesRequested() { remote.open() }
         function onBackRequested() {
-            for (const sheet of [itemDialog, searchSheet, nowPlaying, moreSheet, remote])
-                if (sheet.visible) { sheet.close(); return }
-            shell.page = 0
+            const sheet = Popups.top(shell.Window.window)
+            if (sheet) sheet.close()
+            else if (!trail.back()) App.moveTaskToBack()
         }
         function onPlaceRequested(place) {
+            Popups.closeAll(shell.Window.window)   // or the page would open behind Now playing
             shell.page = shell.places[place] ?? shell.page
             if (["music", "mixes", "youtube"].includes(place)) musicPage.openTab(place === "music" ? "mine" : place)
         }
     }
-    Shortcut {
-        sequence: "Back"
-        onActivated: shell.page !== 0 ? shell.page = 0 : App.moveTaskToBack()
+    BackTrail {
+        id: trail
+        readonly property var views: ({ 1: libraryPage, 4: settingsPage, 7: musicPage })   // pages with places of their own
+        here: ({ page: shell.page, view: views[shell.page] ? views[shell.page].place : {} })
+        onShow: (place) => {
+            if (place.view && views[place.page]) views[place.page].show(place.view)
+            shell.page = place.page
+        }
     }
 
     RowLayout {
@@ -84,10 +91,10 @@ Item {
                     anchors.fill: parent
                     currentIndex: shell.page
                     HomePage { onOpenItem: (id) => shell.openItem(id) }
-                    LibraryPage { onOpenItem: (id) => shell.openItem(id) }
+                    LibraryPage { id: libraryPage; onOpenItem: (id) => shell.openItem(id) }
                     MakePage {}
                     DownloadsPage { onOpenItem: (id) => shell.openItem(id) }
-                    SettingsPage {}
+                    SettingsPage { id: settingsPage }
                     StatsPage {}
                     Item {}   // 6: was YouTube, now a Music tab
                     MusicPage { id: musicPage }
