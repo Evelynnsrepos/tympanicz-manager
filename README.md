@@ -119,7 +119,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 | **Homebrew** (macOS) | [add the tap](docs/INSTALL.md#homebrew), then `brew install --cask tympanicz` |
 | **Scoop** (Windows) | [add the bucket](docs/INSTALL.md#scoop), then `scoop install tympanicz` |
 
-Every push to `main` publishes new Linux packages. The full commands are in the [install guide](docs/INSTALL.md).
+Every push to `main` publishes new Linux packages. Every command is explained step by step in the [install guide](docs/INSTALL.md).
 
 ### Direct downloads
 
@@ -131,11 +131,23 @@ A fresh Android build lands in the [nightly release](https://github.com/Evelynns
 
 Needs Qt 6.5+ (QtQuick, QuickControls2, Multimedia, Network, Sql, TextToSpeech) and CMake.
 
-```sh
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/tympanicz
-```
+1. Prepare the build in a new folder called `build`:
+
+   ```sh
+   cmake -B build -DCMAKE_BUILD_TYPE=Release
+   ```
+
+2. Compile it, using all processor cores:
+
+   ```sh
+   cmake --build build -j
+   ```
+
+3. Start the app:
+
+   ```sh
+   ./build/tympanicz
+   ```
 
 ## 🎬 Re-recording the screenshots
 

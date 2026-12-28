@@ -46,10 +46,15 @@ jobs:
           DESC
           cat > repo/index.html <<HTML
           <!doctype html><meta charset="utf-8"><title>Tympanicz Flatpak repo</title>
-          <pre>flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo
-          flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz
-          flatpak update</pre>
-          <p>apt, dnf, pacman, Nix, Homebrew and Scoop: <a href="https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md">install guide</a></p>
+          <p>Add Flathub, which has the Qt and KDE parts the app needs:</p>
+          <pre>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</pre>
+          <p>Add the Tympanicz repo:</p>
+          <pre>flatpak remote-add --user --if-not-exists --no-gpg-verify tympanicz https://evelynnsrepos.github.io/tympanicz-manager/tympanicz.flatpakrepo</pre>
+          <p>Install the app:</p>
+          <pre>flatpak install --user tympanicz io.github.evelynnsrepos.tympanicz</pre>
+          <p>Update it later, with your other Flatpaks:</p>
+          <pre>flatpak update</pre>
+          <p>What each part does, and apt, dnf, pacman, Nix, Homebrew and Scoop: <a href="https://github.com/Evelynnsrepos/tympanicz-manager/blob/main/docs/INSTALL.md">install guide</a></p>
           HTML
           touch repo/.nojekyll
       - uses: actions/upload-artifact@v4

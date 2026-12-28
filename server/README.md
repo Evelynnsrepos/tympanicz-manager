@@ -17,17 +17,35 @@ books and music. **Keep it at home if you can:** YouTube often blocks the addres
 
 1. Give the server a fixed address in your router (on a FRITZ!Box: Home Network > Network > edit the
    device > always assign the same IPv4 address). The app remembers that address.
-2. On the server, get the folder with the script and its settings file:
+2. On the server, make a folder for the script and its settings:
 
    ```sh
-   mkdir tympanicz && cd tympanicz
+   mkdir tympanicz
+   ```
+
+   Go into it:
+
+   ```sh
+   cd tympanicz
+   ```
+
+   Download the script `install.sh` and the settings file `tympanicz.conf` into it:
+
+   ```sh
    curl -fsSL --remote-name-all https://raw.githubusercontent.com/Evelynnsrepos/tympanicz-manager/main/server/{install.sh,tympanicz.conf}
    ```
 
-3. Open the settings with `nano tympanicz.conf` and fill in your username, password and the server's address,
+3. Open the settings:
+
+   ```sh
+   nano tympanicz.conf
+   ```
+
+   Fill in your username, password and the server's address,
    and where your music, books, podcasts and PDFs are. Folders you already have can stay where they are.
-   Every line is explained in the file, and it works with nothing changed too.
-4. Run it:
+   Every line is explained in the file, and it works with nothing changed too. Save with Ctrl+O and Enter, and close
+   nano with Ctrl+X. Any other text editor works as well.
+4. Run the script. `sudo` gives it the administrator rights it needs to install Docker and the services:
 
    ```sh
    sudo bash install.sh
@@ -59,10 +77,18 @@ Everything up to the first real chapter is made first, and the book appears. The
 so that an hour is always ready ahead of you (it follows the login in `tympanicz.conf`). If you already have the book
 open, open it again to see the new chapters. Set `READ4U_WHOLE_BOOK=yes` to get whole books right away; on a
 4-core server without a graphics card, English takes about half as long as the finished book plays. The first book
-also downloads the voice. A scan without text can't be read. See what it is doing with:
+also downloads the voice. A scan without text can't be read.
+
+To see what it is doing, go to the folder of the services:
 
 ```sh
-cd /opt/tympanicz-manager/server && sudo docker compose logs -f read4u
+cd /opt/tympanicz-manager/server
+```
+
+Then follow Read4U's messages. Ctrl+C stops showing them; Read4U goes on:
+
+```sh
+sudo docker compose logs -f read4u
 ```
 
 Making a book in the app still runs on your computer.
@@ -112,19 +138,54 @@ On a rented server this is the only way in: the script opens nothing to the inte
 
 ### Backup
 
-```sh
-cd /opt/tympanicz-manager/server
-sudo docker compose stop
-sudo sh -c 'umask 077; tar czf /root/tympanicz-$(date +%F).tar.gz .env -C /srv/tympanicz data'
-sudo docker compose start
-```
+1. Go to the folder of the services:
+
+   ```sh
+   cd /opt/tympanicz-manager/server
+   ```
+
+2. Stop them, so that nothing changes during the backup:
+
+   ```sh
+   sudo docker compose stop
+   ```
+
+3. Pack the settings and databases into one file, `/root/tympanicz-<date>.tar.gz`:
+
+   ```sh
+   sudo sh -c 'umask 077; tar czf /root/tympanicz-$(date +%F).tar.gz .env -C /srv/tympanicz data'
+   ```
+
+   `umask 077` lets only root read the file, `tar czf` packs and compresses, and `$(date +%F)` puts today's date in
+   its name. If you changed `DATA_FOLDER` in `tympanicz.conf`, put the folder it is in instead of `/srv/tympanicz` and its own
+   name instead of `data`.
+
+4. Start the services again:
+
+   ```sh
+   sudo docker compose start
+   ```
 
 Copy that file to another machine. It has your password in it. Books and music are not in it.
 
 ### Moving from another machine
 
-Copy your files into the folders above, then `sudo chown -R 1000:1000 /srv/tympanicz/{audiobooks,podcasts,music}`
-(use your own ids if `id` shows others) and scan the libraries. To keep your sync account, stop the old
+1. Copy your files into the folders above.
+2. See which user and group number you have on the server (`uid` and `gid`):
+
+   ```sh
+   id
+   ```
+
+3. Make the files yours, so that the services can use them. Put your own numbers in if they aren't 1000:
+
+   ```sh
+   sudo chown -R 1000:1000 /srv/tympanicz/{audiobooks,podcasts,music}
+   ```
+
+4. Scan the libraries in Audiobookshelf and Navidrome.
+
+To keep your sync account, stop the old
 sync server and copy its `tympanicz-sync.sqlite` to `/srv/tympanicz/data/sync/` while the new one is stopped.
 Listening progress in Audiobookshelf and playlists in Navidrome live in their own databases, which only
 fit if the files keep their old paths; plan that part before you start using the new server.
@@ -136,11 +197,39 @@ your devices. You host it yourself; nothing goes to the Tympanicz project.
 
 ### Run with Docker
 
-```sh
-docker build -t tympanicz-sync server          # from the repo root
-docker run -d --name tympanicz-sync -p 127.0.0.1:8787:8787 -v tympanicz-sync:/data tympanicz-sync
-docker exec tympanicz-sync tympanicz-sync --create-invite   # one code per person
-```
+1. Get the code:
+
+   ```sh
+   git clone https://github.com/Evelynnsrepos/tympanicz-manager
+   ```
+
+2. Go into its folder:
+
+   ```sh
+   cd tympanicz-manager
+   ```
+
+3. Build the server's image and name it `tympanicz-sync`:
+
+   ```sh
+   docker build -t tympanicz-sync server
+   ```
+
+4. Start it:
+
+   ```sh
+   docker run -d --name tympanicz-sync -p 127.0.0.1:8787:8787 -v tympanicz-sync:/data tympanicz-sync
+   ```
+
+   - `-d` runs it in the background, and `--name` is what you call it in later commands.
+   - `-p 127.0.0.1:8787:8787` makes it reachable on port 8787, only from this machine. HTTPS, below, opens it to others.
+   - `-v tympanicz-sync:/data` keeps the accounts in a Docker volume, so they survive an update.
+
+5. Make an invite code. Everyone who gets an account needs their own, so run this once per person:
+
+   ```sh
+   docker exec tympanicz-sync tympanicz-sync --create-invite
+   ```
 
 ### HTTPS
 
@@ -173,10 +262,23 @@ old backups until you rotate them; say so in your notice.
 
 Needs Qt 6.8+ with Qt HttpServer and the SQLite driver.
 
-```sh
-cmake -S server -B build-server && cmake --build build-server
-./build-server/tympanicz-sync --data ./sync-data --listen 127.0.0.1 --port 8787
-```
+1. In the folder with the code, prepare the build:
+
+   ```sh
+   cmake -S server -B build-server
+   ```
+
+2. Compile it:
+
+   ```sh
+   cmake --build build-server
+   ```
+
+3. Start it. `--data` is the folder for the accounts, and `--listen 127.0.0.1` keeps it to this machine:
+
+   ```sh
+   ./build-server/tympanicz-sync --data ./sync-data --listen 127.0.0.1 --port 8787
+   ```
 
 ## Music server (Navidrome + tympanicz-fetch)
 
@@ -195,14 +297,42 @@ Otherwise see <https://www.navidrome.org/docs/installation/>.
 
 On the machine that has the music folder (needs Docker):
 
-```sh
-git clone https://github.com/Evelynnsrepos/tympanicz-manager
-cd tympanicz-manager/server
-cp .env.example .env
-nano .env          # set FETCH_TOKEN, MUSIC_FOLDER, NAVIDROME_URL and login, PUID/PGID
-docker compose up -d --build --no-deps fetch
-curl http://localhost:8765/health    # {"ok": true}
-```
+1. Get the code:
+
+   ```sh
+   git clone https://github.com/Evelynnsrepos/tympanicz-manager
+   ```
+
+2. Go into its server folder:
+
+   ```sh
+   cd tympanicz-manager/server
+   ```
+
+3. Make your own settings file from the example:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+4. Open it and set `FETCH_TOKEN`, `MUSIC_FOLDER`, `NAVIDROME_URL`, the Navidrome login, and `PUID` and `PGID`. The file
+   explains each one:
+
+   ```sh
+   nano .env
+   ```
+
+5. Build and start the downloader. `-d` runs it in the background, and `--no-deps fetch` leaves the other services out:
+
+   ```sh
+   docker compose up -d --build --no-deps fetch
+   ```
+
+6. Check that it runs. It should answer `{"ok": true}`:
+
+   ```sh
+   curl http://localhost:8765/health
+   ```
 
 Downloads land in `MUSIC_FOLDER/<Artist>/<Album or Singles>/<Title>.<ext>`, tagged and with a
 square cover. When a batch finishes, the service asks Navidrome to rescan and creates or extends

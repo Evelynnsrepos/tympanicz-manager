@@ -48,6 +48,15 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 - A file only sees the QML types in its own folder. Anything from another `qml/` folder (or the
   `Motion` singleton) needs `import Tympanicz`.
 
+## User guides
+
+In README.md, docs/INSTALL.md, server/README.md and other guides for users:
+
+- One command per code block, on one line, ready to paste: no `$`, no comments, no `<placeholder>` (the shell reads
+  `<` as a redirect; use CAPITALS and say what to put there).
+- Split anything longer into numbered steps, and say in plain words what each step and each unusual option does.
+- Where a graphical way exists, show it too. For Flatpak permissions that is Flatseal. Only describe screens you checked.
+
 ## Branches
 
 Only two branches: `unstable` and `main`. All work is committed to `unstable`; `main` gets it
