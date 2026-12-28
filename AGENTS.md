@@ -17,6 +17,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 - Making, sharing and installing themes: [docs/THEMES.md](docs/THEMES.md)
 - Making audiobooks on another device: [docs/REMOTE-MAKING.md](docs/REMOTE-MAKING.md)
 - Text that follows an audiobook: [docs/READ-ALONG.md](docs/READ-ALONG.md)
+- Setting up and using the sync server, for users: [docs/SYNC-SERVER.md](docs/SYNC-SERVER.md)
 - Accounts and sync plan: [docs/ACCOUNTS.md](docs/ACCOUNTS.md); privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Hard rules
@@ -52,7 +53,7 @@ Stack: Qt 6, QML for UI, C++17 for the core, CMake.
 
 ## User guides
 
-In README.md, docs/INSTALL.md, server/README.md and other guides for users:
+In README.md, docs/INSTALL.md, docs/SYNC-SERVER.md, server/README.md and other guides for users:
 
 - One command per code block, on one line, ready to paste: no `$`, no comments, no `<placeholder>` (the shell reads
   `<` as a redirect; use CAPITALS and say what to put there).

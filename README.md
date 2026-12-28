@@ -18,7 +18,7 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 <br>
 
-[Install](#-install) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
+[Install](#-install) · [Your own server](#-your-own-server) · [Features](#-features) · [Screenshots](#-screenshots) · [Build](#-build-from-source) · [Roadmap](docs/FEATURES.md)
 
 </div>
 
@@ -128,6 +128,16 @@ Every push to `main` publishes new Linux packages. Every command is explained st
 Grab the latest package from [**Releases**](https://github.com/Evelynnsrepos/tympanicz-manager/releases):
 the Windows zip, the macOS dmg or the Android APK.
 A fresh Android build lands in the [nightly release](https://github.com/Evelynnsrepos/tympanicz-manager/releases/tag/nightly) on every push.
+
+## 🏠 Your own server
+
+Tympanicz plays from servers you run yourself. Everything for them is in the [`server`](server) folder of this repository.
+
+- **[Set up everything at once](server/README.md#everything-at-once):** one script, [`install.sh`](server/install.sh), installs
+  Audiobookshelf, Navidrome, the music downloader, YouTube, Read4U and the sync server. Its settings are in
+  [`tympanicz.conf`](server/tympanicz.conf).
+- **[Sync server guide](docs/SYNC-SERVER.md):** share one account between your devices, go on listening on another one and use
+  your phone as a remote. Setup, linking the PC and the phone, everyday use, updating and help when it doesn't work.
 
 ## 🛠️ Build from source
 
