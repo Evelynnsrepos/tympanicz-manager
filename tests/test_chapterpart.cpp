@@ -116,6 +116,20 @@ private slots:
         QFile args(m_dir.filePath("args"));
         QVERIFY(args.open(QIODevice::ReadOnly));
         QVERIFY(args.readAll().contains("--voice fast"));
+
+        // Another chapter is stopped, and this one, spoken already, is saved at once: the end of the stopped
+        // program is not its failure.
+        QVERIFY(slow.open(QIODevice::WriteOnly) && QFile::remove(m_dir.filePath("heard")));
+        ChapterVoice::Job other = job;
+        other.part = m_dir.filePath("other-part");
+        voice.speak(other);
+        QTRY_COMPARE(heard().size(), 3);
+        voice.stop();
+        voice.speak(job);
+        QCOMPARE(saving.size(), 2);
+        QTest::qWait(300);
+        QCOMPARE(failed.size(), 0);
+        voice.stop();
     }
 };
 

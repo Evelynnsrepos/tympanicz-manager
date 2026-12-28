@@ -95,8 +95,10 @@ void ChapterVoice::stop(bool keep)
     if (m_tts)
         m_tts->stop();
 #endif
-    if (m_proc)
+    if (m_proc) {
+        m_proc->disconnect(this);   // it ends later, when the next chapter may be under way
         m_proc->kill();
+    }
     if (m_recorder) {
         m_input->disconnect(this);
         m_recorder->disconnect(this);
@@ -175,10 +177,8 @@ void ChapterVoice::synthesizeProcess()
             args << "--title" << m_job.title;
     }
 
-    if (m_proc) {
-        m_proc->disconnect(this);   // a stopped one may still be ending
+    if (m_proc)
         m_proc->deleteLater();
-    }
     m_proc = new QProcess(this);
     connect(m_proc, &QProcess::errorOccurred, this, [this, program = piper ? m_job.piperPath : m_r4u->path()](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart)

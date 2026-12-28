@@ -324,6 +324,7 @@ void AudiobookMaker::start()
 
 void AudiobookMaker::speakChapter()
 {
+    m_problems.remove(m_id);
     if (m_chapter >= m_text.chapters.size()) {   // book.json is damaged
         fail(tr("The text of this book is gone. Make it again from the file."));
         return;
@@ -517,6 +518,8 @@ void AudiobookMaker::fail(const QString &why)
         return;
     const bool later = keeps();
     stopWork();
+    if (later)
+        m_problems.insert(m_id, why);
     m_heldOff.insert(m_id);   // or it would fail again every few seconds while you listen
     setStatus(tr("Audiobook failed: %1").arg(why));
     if (later)

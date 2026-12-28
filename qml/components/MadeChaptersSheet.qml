@@ -17,6 +17,7 @@ TaskSheet {
     readonly property bool remaking: AudiobookMaker.busy && AudiobookMaker.current === itemId && AudiobookMaker.making < 0
     readonly property bool remake: !remaking && !!book && (book.remake || 0) > 0   // its new version waits
     readonly property int stopped: active || !book ? 0 : (book.wanted || []).length
+    readonly property string problem: AudiobookMaker.problems[itemId] || ""
     readonly property bool read4u: opened && AudiobookMaker.usesRead4U(itemId)
     function show(id) { itemId = id; open() }
     onOpened: if (read4u && !Read4U.ready) Read4U.refresh()
@@ -28,11 +29,11 @@ TaskSheet {
         width: parent.width
         spacing: Theme.spacing
         Text { Layout.fillWidth: true; text: sheet.book ? sheet.book.title : ""; color: Theme.textMuted; elide: Text.ElideRight }
-        Text {
+        VoiceStatus {
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
             color: Theme.text
             text: sheet.active || sheet.remaking ? AudiobookMaker.current === sheet.itemId ? AudiobookMaker.status : qsTr("Waiting for another audiobook to be made.")
+                : sheet.problem ? qsTr("A chapter could not be made: %1").arg(sheet.problem)
                 : sheet.remake ? qsTr("Paused. Its new version is not finished yet; until then this one stays.")
                 : sheet.stopped > 0 ? qsTr("Paused. Chapters still to come: %1. Finished chapters stay.").arg(sheet.stopped)
                 : sheet.left > 0 ? qsTr("Make the chapters you want, in any order.") : qsTr("All chapters are made.")

@@ -37,6 +37,7 @@ class AudiobookMaker : public QObject
     Q_PROPERTY(QVariantMap queue READ queue NOTIFY stateChanged)   // book id -> chapters that are made without asking again
     Q_PROPERTY(bool keeps READ keeps NOTIFY stateChanged)          // stopping now loses nothing that is finished
     Q_PROPERTY(bool waits READ waits NOTIFY stateChanged)          // books are paused in Read4U: Read4U.resumeBooks()
+    Q_PROPERTY(QVariantMap problems READ problems NOTIFY stateChanged)   // book id -> why its last chapter failed
     Q_PROPERTY(bool systemVoiceCanSave READ systemVoiceCanSave CONSTANT)
     // "system", "piper" or "read4u"; Piper needs the piper program and a voice model (.onnx + .onnx.json),
     // Read4U only its r4u program (Read4USetup: where it is, whose voices it uses).
@@ -103,6 +104,7 @@ public:
     bool waits() const;
     int making() const { return m_busy && continuing() ? m_chapter : -1; }
     QVariantMap queue() const;
+    QVariantMap problems() const { return m_problems; }
     QString status() const { return m_status; }
     QString current() const { return m_busy ? m_id : QString(); }
     bool systemVoiceCanSave() const { return ChapterVoice::systemVoiceCanSave(); }
@@ -174,6 +176,7 @@ private:
     QMap<QString, QList<int>> m_wanted;  // book id -> chapters to make, in order; meta.json has them too
     QString m_listener;                  // whose chapter comes first
     QSet<QString> m_heldOff;             // cancelled or failed: not made on its own again until asked
+    QVariantMap m_problems;
     QElapsedTimer m_clock;
     QTimer m_quiet;                      // runs out when Read4U says nothing for a while: is it paused?
     bool m_busy = false;

@@ -1,5 +1,5 @@
 // Tests for AudiobookMaker with a stand-in r4u: a book that is made again survives being stopped and goes on where it
-// was, presets reach r4u. And for MakeWorker: a pause that was set in Read4U reaches the device that asked, its Resume lifts it, and
+// was, presets reach r4u, a failed chapter says why. And for MakeWorker: a pause that was set in Read4U reaches the device that asked, its Resume lifts it, and
 // presets from there are checked.
 #include "FakeSecrets.h"
 #include "FakeServer.h"
@@ -33,6 +33,7 @@ books) rm "$d/paused"; exit;;
 synth) ;;
 *) exit;;
 esac
+[ -f "$d/broken" ] && { cat "$d/broken" >&2; exit 1; }
 while [ -f "$d/paused" ]; do sleep 0.1; done
 printf 'RIFF....WAVEfmt \020\000\000\000\001\000\001\000\042\126\000\000\104\254\000\000\002\000\020\000data....'
 while read -r line; do
@@ -92,7 +93,7 @@ private slots:
     {
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).removeRecursively();
         QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
-        for (const char *f : {"args", "heard", "hang", "paused"})
+        for (const char *f : {"args", "heard", "hang", "paused", "broken"})
             QFile::remove(path(f));
         QSettings s;
         s.clear();
@@ -164,6 +165,28 @@ private slots:
         QTRY_VERIFY(QFile::exists(work));
         a.downloads.remove(id, {});                                            // the book, and what was to replace it
         QVERIFY(!a.maker.busy() && !QFile::exists(work));
+    }
+
+    // A chapter that fails says why, and can be made after that.
+    void failedChapter()
+    {
+        App a;
+        const QString id = "tts_f";
+        MadeBook::Text text;
+        text.engine = "read4u";
+        text.add("One", {"This is One."});
+        text.add("Two", {"This is Two."});
+        QVERIFY(MadeBook(a.downloads.rootPath() + '/' + id).create({{"itemId", id}, {"title", "Tale"}}, text));
+        put("broken", "out of memory");
+        a.maker.makeChapter(id, 1);
+        QTRY_VERIFY_WITH_TIMEOUT(!a.maker.busy(), 20000);
+        QVERIFY(a.maker.problems().value(id).toString().contains("out of memory"));
+        QFile::remove(path("broken"));
+        a.maker.goOn(id);
+        QVERIFY(a.maker.problems().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!a.maker.busy(), 20000);
+        QCOMPARE(a.maker.chapters(id).value(1).toMap().value("state").toString(), QString("made"));
+        QCOMPARE(a.maker.chapters(id).value(0).toMap().value("state").toString(), QString());
     }
 
     void forAnotherDevice()
