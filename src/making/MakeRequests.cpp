@@ -341,7 +341,8 @@ void MakeRequests::watchComputer(const QString &id, QVariantMap job)
     const QVariantMap state = JobDocs::read(JobDocs::State, id);
     const QString phase = state.value("state").toString(), name = job.value("makerName").toString();
     // Only when we would know better: without a sync of our own, silence says nothing about the computer.
-    const bool weKnow = m_sync->linked() && now() - m_sync->lastSyncAt() < 60000;
+    // After "resume" too: nobody listened closely while it was paused.
+    const bool weKnow = m_sync->linked() && now() - m_sync->lastSyncAt() < 60000 && m_sync->lastSyncAt() > job.value("go").toLongLong();
     if (!m_stepsIn || paused(job, state) || job.value("wait").toBool() || phase == "done" || phase == "failed" || !weKnow)
         return;
     const bool on = isOn(job.value("maker").toString());

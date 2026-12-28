@@ -89,9 +89,10 @@ QVariantMap MakeWorker::metaOf(const QString &book) const { return MadeBook(m_do
 
 void MakeWorker::sayHello()
 {
-    const QVariant known = JobDocs::read(JobDocs::Maker, m_me).value("voices");
-    const QStringList voices = m_r4u->ready() ? m_r4u->myVoices() : known.toStringList();
-    if (now() - m_helloAt < kHello && voices == known.toStringList())
+    const QVariantMap before = JobDocs::read(JobDocs::Maker, m_me);
+    const QStringList known = before.value("voices").toStringList();
+    const QStringList voices = m_r4u->ready() ? m_r4u->myVoices() : known;
+    if (now() - m_helloAt < kHello && voices == known)
         return;
     m_helloAt = now();
     if (now() - m_voicesAt > kVoices) {   // the other devices choose from them
@@ -99,7 +100,7 @@ void MakeWorker::sayHello()
         m_r4u->refresh();
     }
     JobDocs::write(JobDocs::Maker, m_me, {{"name", Device::name()}, {"at", m_helloAt}, {"voices", voices}});
-    if (voices != known.toStringList())
+    if (voices != known || m_helloAt - before.value("at").toLongLong() > 2 * kHello)   // back on: somebody may be waiting
         m_sync->syncSoon();
 }
 
