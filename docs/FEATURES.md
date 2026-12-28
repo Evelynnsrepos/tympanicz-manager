@@ -82,7 +82,8 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Songs that can't be played are skipped
 - [x] Shuffle, repeat one, repeat all
 - [x] Crossfade between songs (0 to 12 s, only when something is queued next)
-- [ ] True gapless playback (preloading the next file on the idle deck)
+- [x] Gapless playback: the next song is opened early and joined to the last sample of the one before
+- [x] Even loudness from the ReplayGain / R128 tags (album or song level)
 - [x] Audio cleanup for audiobooks: clearer voice EQ, volume leveler, hum/hiss reduction, speed through silences
 - [x] Speed changes keep the pitch (Qt 6.10+ builds)
 - [ ] Full user equalizer

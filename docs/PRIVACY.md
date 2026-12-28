@@ -55,7 +55,7 @@ servers you run yourself are under your control; for them you are the controller
 A Tympanicz profile is created on your device. Its data never goes to the project. You can link
 it to a sync server that you or someone you trust hosts. Before linking, the app lists what will
 be uploaded: username, profile name and id, themes, mixed playlists, trims, playback speeds, audio cleanup
-choices, skip and crossfade settings, volumes, reading positions, what you are playing with its place, queue and the
+choices, skip, crossfade, gapless and loudness settings, volumes, reading positions, what you are playing with its place, queue and the
 name of the device and the Invidious address. The server
 stores a salted hash of your password, never the password. Whoever runs that server is the
 controller for that data. In Settings you can export the server data, or delete the account on

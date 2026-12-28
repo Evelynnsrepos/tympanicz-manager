@@ -17,6 +17,10 @@ PlayerEngine::PlayerEngine(QObject *parent) : QObject(parent)
     m_skipForward = s.value("player/skipForward", 30).toInt();
     m_volume = s.value("player/volume", 1.0).toDouble();
     m_songXfade = s.value("player/songCrossfade", 0).toInt();
+    m_even = s.value("player/evenLoudness", true).toBool();
+    m_nextStart.setSingleShot(true);
+    m_nextStart.setTimerType(Qt::PreciseTimer);
+    connect(&m_nextStart, &QTimer::timeout, this, &PlayerEngine::startNext);
     wireDeck(0);
     wireDeck(1);
     m_cleanup.wire(m_deck, m_out);
@@ -46,23 +50,14 @@ void PlayerEngine::wireDeck(int index)
         const double pos = position();
         checkTrims(pos);
         checkHandoff(pos);
+        checkNext();
         if (m_sleep.endOfChapter())
             m_sleep.setChapterRemaining((chapterEnd() - pos) / qMax(0.1, m_rate));
     });
     connect(d, &QMediaPlayer::playbackStateChanged, this, [this, index] {
         if (index != m_active)
             return;
-        const bool on = playing();
-        m_sleep.setPlaying(on);
-        if (on) {
-            m_listenClock.start();
-            m_syncTimer.start();
-        } else {
-            m_syncTimer.stop();
-            if (loaded() && !m_switching)
-                reportProgress();
-        }
-        emit playingChanged();
+        playingStateChanged();
     });
     connect(d, &QMediaPlayer::mediaStatusChanged, this, [this, index](QMediaPlayer::MediaStatus st) {
         if (index != m_active)
@@ -93,6 +88,21 @@ void PlayerEngine::wireDeck(int index)
     });
 }
 
+void PlayerEngine::playingStateChanged()
+{
+    const bool on = playing();
+    m_sleep.setPlaying(on);
+    if (on) {
+        m_listenClock.start();
+        m_syncTimer.start();
+    } else {
+        m_syncTimer.stop();
+        if (loaded() && !m_switching)
+            reportProgress();
+    }
+    emit playingChanged();
+}
+
 void PlayerEngine::fail(const QString &message)
 {
     m_error = message;
@@ -120,9 +130,15 @@ void PlayerEngine::fail(const QString &message)
 
 void PlayerEngine::load(const QVariantMap &info, bool autoplay)
 {
+    const bool ready = nextReady(info);
+    if (!ready)
+        dropNext();
+    if (ready && playing())
+        deck().pause();   // skipped to the next song: a last progress report
+    m_loudness = loudnessOf(info);
     if (m_handingOff)
         takeOverFromHandoff();   // old deck keeps fading out, the new item starts on the other one
-    else if (loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
+    else if (!ready && loaded() && (info.value("itemId") != itemId() || info.value("episodeId") != episodeId()))
         stopDecks();   // the sleep timer goes on: it is for the evening, not for one song
     cancelCrossfade();
     m_finished = false;
@@ -136,12 +152,14 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
     m_rate = QSettings().value("rate/" + itemId(), 1.0).toDouble();
     m_listened = 0;
     m_chapterIndex = -1;
-    m_track = -1;
+    m_track = ready ? 0 : -1;
     m_error.clear();
+    if (ready)
+        switchToNext(autoplay);
     emit errorChanged();
     emit itemChanged();
     emit rateChanged();
-    if (m_tracks.isEmpty())
+    if (ready || m_tracks.isEmpty())
         return;
 
     double start = info.value("currentTime").toDouble();
@@ -153,6 +171,7 @@ void PlayerEngine::load(const QVariantMap &info, bool autoplay)
             start = qMin(tr.value("end").toDouble(), qMax(0.0, m_duration - 1));
     }
     const int t = trackAt(start);
+    applyVolume();
     openTrack(t, start - m_tracks[t].start, autoplay);
 }
 
@@ -228,6 +247,7 @@ void PlayerEngine::openTrack(int index, double offsetInTrack, bool autoplay)
     // new one (it restarted the old file mid-switch and playback hung at the start of the next chapter).
     m_pendingSeekMs = -1;
     m_switching = true;    // stopping here is no place to save
+    flushDeck(m_active);
     deck().stop();
     if (deck().source() == m_tracks[index].url)
         deck().setSource({});   // setting the same address again does nothing, also after an error
@@ -271,6 +291,7 @@ void PlayerEngine::pause()
 {
     cancelCrossfade();
     stopSongFade();
+    dropNext();   // asked for again when it goes on
     m_pendingPlay = false;   // still loading: stay paused when it's ready
     if (m_waiting)
         setWaiting(false);   // already stopped, at the end
@@ -291,9 +312,12 @@ void PlayerEngine::stopDecks()
 {
     cancelCrossfade();
     stopSongFade();
+    dropNext();
     setWaiting(false);
     if (playing())
         deck().pause();   // triggers a final progress report
+    flushDeck(0);
+    flushDeck(1);
     for (QMediaPlayer &d : m_deck) {
         d.stop();
         d.setSource({});
@@ -333,6 +357,7 @@ void PlayerEngine::seek(double seconds)
     if (!loaded())
         return;
     cancelCrossfade();
+    dropNext();
     m_finished = false;
     const bool on = playing() || m_waiting;
     setWaiting(false);
@@ -342,6 +367,7 @@ void PlayerEngine::seek(double seconds)
     if (t != m_track || m_stalled) {   // a deck that waits for the network can't jump, one that starts there can
         openTrack(t, offset, on);
     } else {
+        flushDeck(m_active);
         deck().setPosition(qint64(offset * 1000));
         if (on && !playing())
             deck().play();

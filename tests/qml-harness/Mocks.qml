@@ -30,13 +30,13 @@ QtObject {
             .map((t, i) => ({ title: t, start: i * 1950, end: (i + 1) * 1950 }))
         property var trims: []; property bool cleanup: false; property int skipBackSeconds: 30; property int skipForwardSeconds: 30
         property QtObject sleep: m.sleepObj
-        property bool songCrossfade: false
+        property int songCrossfade: 0; property bool gapless: true; property bool evenLoudness: true
         signal itemChanged()
         function toggle() { playing = !playing } function play() { playing = true } function pause() { playing = false }
         function seek(p) { position = p } function skipBack() {} function skipForward() {} function nextChapter() {}
         function previousChapter() {} function seekChapter(i) {} function unload() {}
     }
-    property QtObject music: QtObject { property bool loaded: false; property bool playing: false; property bool songCrossfade: false
+    property QtObject music: QtObject { property bool loaded: false; property bool playing: false; property int songCrossfade: 0; property bool gapless: true; property bool evenLoudness: true
         property string title: ""; property real position: 0; property real duration: 1; property real volume: 1
         property var chapters: []; property var trims: []; property QtObject sleep: m.sleepObj; property real rate: 1
         function pause() {} function toggle() {} }

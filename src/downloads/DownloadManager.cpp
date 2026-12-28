@@ -291,6 +291,7 @@ void DownloadManager::prepareSong(const QVariantMap &spec)
     job.meta = {{"itemId", job.itemId}, {"episodeId", QString()}, {"mediaType", spec.value("mediaType")},
                 {"title", spec.value("title")}, {"author", spec.value("author")}, {"album", spec.value("album")},
                 {"duration", duration}, {"chapters", QVariantList()}, {"pinned", job.pinned},
+                {"replayGain", spec.value("replayGain")},
                 {"tracks", QVariantList{QVariantMap{{"file", file}, {"startOffset", 0}, {"duration", duration}}}},
                 {"addedAt", QDateTime::currentMSecsSinceEpoch()}};
     if (!fits(spec.value("size").toLongLong()))

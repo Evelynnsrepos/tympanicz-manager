@@ -66,7 +66,8 @@ Audiobooks, podcasts, ebooks and music from [Audiobookshelf](https://www.audiobo
 
 ### 🎵 Music
 - Albums, artists, playlists synced with the server
-- Queue, shuffle, repeat, crossfade up to 12 s
+- Queue, shuffle, repeat, gapless albums or crossfade up to 12 s
+- Even loudness from the ReplayGain / R128 tags in your files
 - Synced lyrics from LRCLIB (tap a line to jump)
 - YouTube Music search and playback (optional)
 - Suggestions from your own history, on device

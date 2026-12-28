@@ -268,6 +268,7 @@ void NavidromeSource::resolve(const QString &itemId, std::function<void(const QV
         const double duration = song.value("duration").toDouble();
         done({{"itemId", itemId}, {"episodeId", QString()}, {"title", e.value("title")}, {"author", e.value("author")},
               {"cover", e.value("cover")}, {"duration", duration}, {"currentTime", 0}, {"chapters", QVariantList()},
+              {"replayGain", song.value("replayGain")},
               {"tracks", QVariantList{QVariantMap{{"url", apiUrl("stream", params)}, {"startOffset", 0},
                                                   {"duration", duration}}}}});
     };
@@ -288,6 +289,7 @@ void NavidromeSource::downloadSpec(const QString &itemId, std::function<void(con
         const QVariantMap e = entryFor(song);
         done({{"itemId", itemId}, {"title", e.value("title")}, {"author", e.value("author")}, {"album", e.value("album")},
               {"duration", e.value("duration")}, {"size", song.value("size")}, {"mediaType", "music"},
+              {"replayGain", song.value("replayGain")},
               {"ext", "." + song.value("suffix", "audio").toString()},
               {"url", apiUrl("download", {{"id", itemId.mid(3)}})}, {"cover", e.value("cover")}});
     }, [done] { done({}); });

@@ -3,6 +3,7 @@
 #include <QTest>
 
 #include "FakeServer.h"
+#include "player/PcmOutput.h"
 #include "player/PlayerEngine.h"
 
 #include <QSettings>
@@ -225,6 +226,99 @@ private slots:
         p.play();
         QTRY_VERIFY(p.playing() && p.position() > 1.0);
         QVERIFY(p.error().isEmpty());
+    }
+
+    void theNextSongFollowsTheLastSampleAtItsOwnVolume()
+    {
+        QThread thread;   // never started: this test reads what the speakers would
+        PcmOutput out(&thread);
+        const auto audio = [](int frames) { return QByteArray(reinterpret_cast<const char *>(QList<float>(frames * 2, 0.5f).constData()), frames * 8); };
+        out.add(audio(100), 1000);
+        QCOMPARE(out.read(80), QByteArray(80, 0));   // too little to start with
+        out.add(audio(150), 1000);
+        QCOMPARE(out.aheadMs(), 250);
+        out.followOn(0.5f);
+        out.setVolume(0.25f);   // meant for the next song, which isn't heard yet
+        out.add(audio(100), 1000);
+        const QByteArray heard = out.read(400 * 8);
+        const float *f = reinterpret_cast<const float *>(heard.constData());
+        QCOMPARE(f[249 * 2], 0.5f);
+        QCOMPARE(f[250 * 2], 0.125f);
+        QCOMPARE(f[349 * 2 + 1], 0.125f);
+        QCOMPARE(f[350 * 2], 0.0f);
+        out.add(audio(10), 1000);
+        out.end();
+        QCOMPARE(reinterpret_cast<const float *>(out.read(80).constData())[0], 0.125f);   // the end of a file is heard, however short
+        out.add(audio(60000), 1000);
+        QCOMPARE(out.aheadMs(), 5000);   // no speakers take it: it must not pile up
+    }
+    void theNextSongIsReadyBeforeThisOneEnds()
+    {
+        PlayerEngine p;
+        p.setGapless(true);
+        p.setNextQueued(true);
+        QVariantMap b = book(1), other = book(2);
+        b.insert("currentTime", 1.5);
+        b.insert("gain", 6.0);
+        other.insert("itemId", "tts_other");
+        other.insert("gain", -6.0);
+        QStringList order;
+        connect(&p, &PlayerEngine::nextWanted, &p, [&] { order << "wanted"; p.setNext(other); });
+        connect(&p, &PlayerEngine::finished, &p, [&] {
+            order << "finished";
+            QVERIFY(p.decks()[0]->isPlaying() || p.decks()[1]->isPlaying());   // it started already
+            p.load(other);
+            QVERIFY(p.playing());   // without a moment in between
+        });
+        p.load(b);
+        QTRY_COMPARE(p.itemId(), QString("tts_other"));
+        QCOMPARE(order, QStringList({"wanted", "finished"}));
+        QCOMPARE(p.nextId(), QString());
+        QTRY_VERIFY(p.position() > 0.6);
+        QVERIFY(p.playing() && p.error().isEmpty());
+        QTRY_VERIFY(p.position() > 3.2);   // and its second file follows as usual
+    }
+    void jumpingBackLeavesTheNextSongWaiting()
+    {
+        PlayerEngine p;
+        p.setGapless(true);
+        p.setNextQueued(true);
+        QVariantMap other = book(1);
+        other.insert("itemId", "tts_other");
+        QSignalSpy wanted(&p, &PlayerEngine::nextWanted), finished(&p, &PlayerEngine::finished);
+        connect(&p, &PlayerEngine::nextWanted, &p, [&] { p.setNext(other); });
+        QVariantMap b = book(1);
+        b.insert("currentTime", 2.0);
+        p.load(b);
+        const auto on = [&] { return p.decks()[0]->isPlaying() && p.decks()[1]->isPlaying(); };
+        QTRY_VERIFY(on());   // the overlap has begun
+        p.seek(0.2);
+        QVERIFY(!on() && p.playing());
+        QTRY_VERIFY(p.position() > 0.6);
+        QCOMPARE(p.itemId(), QString("tts_test"));
+        QCOMPARE(finished.count(), 0);
+        QVERIFY(wanted.count() >= 2 && p.nextId() == "tts_other");
+        p.pause();
+        QCOMPARE(p.nextId(), QString());
+        p.load(other);   // another way to it
+        QTRY_VERIFY(p.playing() && p.position() > 0.2);
+    }
+    void skippingToTheWaitingSongSwitchesAtOnce()
+    {
+        PlayerEngine p;
+        p.setGapless(true);
+        p.setNextQueued(true);
+        QVariantMap other = book(1);
+        other.insert("itemId", "tts_other");
+        connect(&p, &PlayerEngine::nextWanted, &p, [&] { p.setNext(other); });
+        int reports = 0;
+        connect(&p, &PlayerEngine::progress, this, [&](const QVariantMap &i, double at, double, bool) { reports += i.value("itemId") == "tts_test" && at > 0.4; });
+        p.load(book(1));
+        QTRY_VERIFY(p.position() > 0.5 && p.nextId() == "tts_other");
+        p.load(other);
+        QVERIFY(p.playing() && p.position() < 0.3);
+        QCOMPARE(reports, 1);   // the place in the song that was left
+        QTRY_VERIFY(p.position() > 0.5);
     }
 
 private:

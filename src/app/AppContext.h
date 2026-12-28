@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QVariantMap>
+#include <functional>
 
 class QQmlContext;
 class AbsClient;
@@ -114,6 +115,9 @@ private:
     QVariantMap local(const QString &itemId, const QString &episodeId) const;   // player info of a download, with where to start
     QString songVariant(const QString &itemId) const;
     void prepareNextSong();
+    void findSong(const QString &itemId, const QString &episodeId, std::function<void(const QVariantMap &)> done);   // empty: not found
+    QVariantMap ready(const QVariantMap &info) const;   // as PlayerEngine takes it: buffered, with trims and loudness
+    void offerNextSong();      // to the player, so it follows without a gap
     void wireHandoff();
     void wireRemote();
     void recordProgress(QVariantMap info, double t, double listened, bool finished);
@@ -158,6 +162,7 @@ private:
     QPair<QString, QString> m_asked;   // the item and episode a playback session was asked for
     QPair<QString, double> m_startAt;  // a song to go on with from another device, and where
     QString m_preparedSong;            // the next one in the music queue, already being fetched
+    QVariantMap m_nextSong;            // the one the player has ready
     QString m_countedPlay;             // the song at its end whose play is counted already
     int m_songRequest = 0;  // numbers song lookups, so a slow answer can't replace a newer choice
     bool m_renewing = false;       // a new Audiobookshelf playback session was asked for after a failure

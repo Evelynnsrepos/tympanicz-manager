@@ -37,7 +37,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice). `Handoff`: what each channel plays, its place and its queue in `queue/<channel>.json`, offered on the user's other devices | step 2 |
 | podcasts | `src/podcasts/` | `Podcasts`: subscriptions on the Audiobookshelf server, finding shows, new episodes, older ones from the feed (see "Podcasts"; unit-tested) | step 4 |
-| player | `src/player/` | `PlayerEngine` (two-deck playback), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
+| player | `src/player/` | `PlayerEngine` (two-deck playback), `AudioCleanup` and `PcmOutput` (decoded audio on its way to the speakers: cleanup, joining songs), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line | step 4 |
 | ebook | `src/ebook/` | `EbookReader`: download + cache, EPUB unzip (QZipReader, private Qt API), spine/TOC, chapter HTML for QML, reading position; `AudiobookMaker`: ebook, PDF (`r4u extract`) or text file -> audiobook, and which chapter is made when (see below); `ChapterVoice`: speaks one chapter through the system voice, Piper or Read4U (`r4u synth`) and encodes it (external programs are optional and started through `HostProgram.h`, on the host from inside the Flatpak); `ShelfUploader` (`Shelf` in QML): puts made books on the user's Audiobookshelf server; `Read4USetup` (`Read4U` in QML): where `r4u` is and whose settings it uses (the usual Read4U setup, or `READ4U_APP=tympanicz`), prepares every `r4u` process, voice and device through `r4u info`/`use`/`device` (unit-tested); `TextBook`: plain text file -> chapters of sentences (unit-tested) | step 4 |
@@ -81,7 +81,20 @@ One deck plays; the other is idle until a transition is needed.
   reaches a trim start, the idle deck loads the same file, seeks to the trim end,
   and starts; volumes crossfade over the trim's fade length; decks swap.
   With fade length 0 the active deck just seeks.
-- **Crossfade / gapless between tracks** uses the same deck swap.
+- **Crossfade between songs** uses the same deck swap.
+- **Gapless songs** (`PlayerEngineGapless.cpp`, Music channel, `player/gapless`, on by default, not while a
+  crossfade is set). Swapping two `QAudioOutput`s in time is only good to some tens of milliseconds, so here the decoded
+  audio is joined instead: each deck's samples go through `QAudioBufferOutput` and `AudioCleanup` to a `PcmOutput`
+  (one `QAudioSink` in an audio thread, reading from a short buffer). 20 s before the end the engine asks for the
+  next song (`nextWanted`, `AppContext::offerNextSong`, `setNext`) and opens it on the idle deck. It starts about
+  0.2 s early, `AudioCleanup` holds its samples back, and when the old file's last one has arrived they go right behind it
+  on the same output. `load()` of that song then only switches decks. Files keep their own sample rate where
+  the system takes it; two songs with different rates can't share an output and meet within about 0.1 s.
+  A backend that can't hand out samples falls back to `QAudioOutput` by itself, without gapless.
+- **Even loudness** (`player/evenLoudness`, on by default): `AppContext::ready` picks a gain in dB from the ReplayGain or R128
+  tags, which Navidrome reads from the files and sends along (kept in `meta.json` for downloads): the album's
+  when the song plays next to another one of its album, else the song's own. The engine multiplies it into the volume,
+  never above full, so nothing distorts. A song without tags stays at the level of the one before. Nothing is measured here.
 - **Sleep timer** fades the active deck's volume, then pauses.
 - **Speed** is `QMediaPlayer::setPlaybackRate`, stored per item.
 - **Two channels** (docs/ui/CHANNELS.md). `ChannelMixer` owns two fixed `PlayerEngine`s,
@@ -96,9 +109,7 @@ One deck plays; the other is idle until a transition is needed.
   read-aloud plays. A song that can't be played is skipped (`AppContext::skipUnplayable`), and the queue
   goes back to where it was when nothing in it plays. QML gets `SpeechQueue`, `MusicQueue` and `Mixer`; `App.playList/playNext/
   addToQueue` pick the queue by kind. `crossStart` and `App.itemReplaced` drive the toasts.
-- An **equalizer** needs raw samples, which `QMediaPlayer` doesn't expose. When we
-  get there (step 4), the engine moves to `QAudioDecoder` + `QAudioSink` with our
-  own mixing. The deck interface stays the same so callers don't change.
+- An **equalizer** would go into `CleanupDsp`, on the samples that already pass through `AudioCleanup`.
 
 ## Streaming and downloads
 

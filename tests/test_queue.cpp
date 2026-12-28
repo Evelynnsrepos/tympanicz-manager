@@ -86,6 +86,14 @@ private slots:
         q.clear();
         QVERIFY(!q.hasNext() && q.next(true).isEmpty());
     }
+    void knowsWhenAnAlbumPlays()
+    {
+        PlaybackQueue q;
+        const auto song = [](const char *id, const char *album) { return QVariantMap{{"itemId", id}, {"album", album}}; };
+        q.setList({song("a", "One"), song("b", "One"), song("c", "Two"), song("d", ""), song("e", "")}, 0);
+        QVERIFY(q.inAlbum("a") && q.inAlbum("b"));
+        QVERIFY(!q.inAlbum("c") && !q.inAlbum("d") && !q.inAlbum("e") && !q.inAlbum("x"));
+    }
 };
 
 QTEST_MAIN(QueueTest)

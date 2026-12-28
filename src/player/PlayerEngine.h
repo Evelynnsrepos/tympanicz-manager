@@ -1,6 +1,7 @@
 // PlayerEngine: plays one item made of one or more audio files (multi-file audiobooks,
 // single-file podcasts/m4b) as a single timeline. Owns chapters, speed per item, skip,
-// the sleep timer, track trims (two decks for crossfaded cuts), and periodic progress.
+// the sleep timer, track trims (two decks for crossfaded cuts), the next song waiting on the idle deck
+// (gapless), each song's loudness, and periodic progress.
 #pragma once
 
 #include <QAudioOutput>
@@ -46,13 +47,17 @@ class PlayerEngine : public QObject
     Q_PROPERTY(bool waiting READ waiting NOTIFY bufferingChanged)
     // Seconds the end of one item overlaps the start of the next queued one (0 = off).
     Q_PROPERTY(int songCrossfade READ songCrossfade WRITE setSongCrossfade NOTIFY skipChanged)
+    // The next queued song follows without a gap (when songCrossfade is 0).
+    Q_PROPERTY(bool gapless READ gapless WRITE setGapless NOTIFY skipChanged)
+    // Songs play equally loud, by the loudness tags in their files.
+    Q_PROPERTY(bool evenLoudness READ evenLoudness WRITE setEvenLoudness NOTIFY skipChanged)
 
 public:
     explicit PlayerEngine(QObject *parent = nullptr);
 
     // info: itemId, episodeId, sessionId, title, author, cover, duration, currentTime,
     //       tracks [{url, startOffset, duration}], chapters [{start, end, title}],
-    //       partial (more tracks follow: never counts as finished, waits at the end)
+    //       gain (dB from the loudness tags, missing when there are none), partial (more tracks follow: never counts as finished, waits at the end)
     Q_INVOKABLE void load(const QVariantMap &info, bool autoplay = true);
     // More tracks and chapters for the loaded item (same info as load()).
     void extend(const QVariantMap &info);
@@ -104,6 +109,14 @@ public:
     void setTrims(const QVariantList &trims);
     int songCrossfade() const { return m_songXfade; }
     void setSongCrossfade(int s);
+    bool gapless() const { return m_gapless; }
+    void setGapless(bool on);
+    bool evenLoudness() const { return m_even; }
+    void setEvenLoudness(bool on);
+    // The answer to nextWanted(): what load() will bring next, same info.
+    void setNext(const QVariantMap &info);
+    QString nextId() const { return m_next.value("itemId").toString(); }
+    void dropNext();   // the queue changed
     // Set by ChannelMixer: extra volume factor (0..1) that lowers music under spoken word.
     void setDuck(double f) { m_duck = f; applyVolume(); }
     // After failed(): whether it was playing or about to, rather than paused.
@@ -128,6 +141,7 @@ signals:
     void progress(const QVariantMap &info, double currentTime, double timeListened, bool finished);
     void finished();
     void moreNeeded(const QString &itemId);   // waiting
+    void nextWanted();   // the item ends soon and something is queued: answer with setNext()
     void failed();   // the item could not be loaded or stopped with an error
 
 private:
@@ -144,9 +158,11 @@ private:
     void countListening();
     void reportProgress(bool finishedItem = false);
     void applyVolume();
-    double gain() const { return m_volume * m_fade * m_duck; }
+    // Never above 1, so a song that its tags make louder can't distort.
+    double gain() const { return qMin(1.0, m_volume * m_fade * m_duck * (m_even ? m_loudness : 1.0)); }
     void setDeckVolume(int deck, float v) { m_out[deck].setVolume(v); m_cleanup.setVolume(deck, v); }
     void wireDeck(int index);
+    void playingStateChanged();
     static void open(QMediaPlayer &deck, const QUrl &url);
     QMediaPlayer &deck() { return m_deck[m_active]; }
     const QMediaPlayer &deck() const { return m_deck[m_active]; }
@@ -159,6 +175,14 @@ private:
     void startHandoff();
     void takeOverFromHandoff();
     void stopSongFade();
+    // The next song on the idle deck (PlayerEngineGapless.cpp)
+    void checkNext();
+    void startNext();
+    void setNextVolume();
+    bool nextReady(const QVariantMap &info) const;
+    void switchToNext(bool autoplay);
+    void flushDeck(int index);
+    double loudnessOf(const QVariantMap &info) const;
 
     AudioCleanup m_cleanup;   // before the decks: they hold pointers into it
     QMediaPlayer m_deck[2];
@@ -170,6 +194,10 @@ private:
     QVariantAnimation m_fadeOut, m_fadeIn;   // song crossfade: old deck out, new deck in
     bool m_handingOff = false, m_nextQueued = false;
     int m_songXfade = 0;
+    bool m_gapless = false, m_even = true, m_nextAsked = false;
+    double m_loudness = 1.0;   // factor from the item's tags
+    QVariantMap m_next;        // loaded, or loading, on the idle deck
+    QTimer m_nextStart;
     bool m_stalled = false, m_waiting = false, m_switching = false;
     bool m_finished = false;   // reached the end (or an end trim); play() restarts
     QVariantList m_trims;

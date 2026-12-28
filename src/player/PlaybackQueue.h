@@ -37,6 +37,8 @@ public:
 
     QVariantMap current() const;
     QVariantMap upcoming() const;   // the entry after it, or empty
+    // The entry before or after this one is from the same album: it is played as an album.
+    bool inAlbum(const QString &itemId) const;
     bool hasNext() const;   // whether next(true) brings another entry
     // Called when the current entry finished (auto=true) or the user pressed next/previous.
     // Returns the entry to play, or an empty map to stop.

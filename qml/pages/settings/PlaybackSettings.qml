@@ -1,4 +1,4 @@
-// PlaybackSettings: Settings › Playback: skip amounts, sleep fade, crossfade, the two channels
+// PlaybackSettings: Settings › Playback: skip amounts, sleep fade, crossfade, gapless, loudness, the two channels
 // (listening mode, ducking: the defaults the Mixer changes for the moment), audio cleanup, and downloads and buffering.
 // Everything applies to both channels' engines.
 import QtQuick
@@ -25,6 +25,16 @@ ColumnLayout {
     SettingRow {
         label: qsTr("Crossfade between songs (seconds, 0 = off)")
         TSpinBox { from: 0; to: 12; value: Mixer.music.songCrossfade; editable: true; onValueModified: Mixer.music.songCrossfade = value }
+    }
+    TCheckBox {
+        text: qsTr("No gap between songs (when crossfade is off)")
+        checked: Mixer.music.gapless
+        onToggled: Mixer.music.gapless = checked
+    }
+    TCheckBox {
+        text: qsTr("Play songs equally loud, by the loudness tags in their files")
+        checked: Mixer.music.evenLoudness
+        onToggled: Mixer.music.evenLoudness = checked
     }
 
     Heading { level: 2; text: qsTr("Two channels"); Layout.topMargin: Theme.spacing * 2 }

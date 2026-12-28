@@ -154,7 +154,7 @@ SETTINGS (L0)  — left list (L1), section on the right; phone: list, then secti
 │   ├─ Get music service: address, token                             ● (moved from Get music page)
 │   └─ YouTube: Invidious instance                                   ● (moved from YouTube page)
 ├─ Playback
-│   ├─ Skip back / forward seconds, sleep fade, crossfade             ●
+│   ├─ Skip back / forward seconds, sleep fade, crossfade, gapless, even loudness   ●
 │   ├─ Two channels: listening mode ◆, duck music under speech, duck level   ●
 │   ├─ Audio cleanup: keep pitch, clearer voice, leveler, hum/hiss, speed through silences   ●
 │   └─ ○ Equalizer

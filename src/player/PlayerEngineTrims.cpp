@@ -50,6 +50,7 @@ void PlayerEngine::checkTrims(double pos)
 
 void PlayerEngine::crossfadeTo(double target, double fadeSeconds)
 {
+    dropNext();   // this needs the idle deck
     m_crossfading = true;
     const int from = m_active, to = 1 - m_active;
     const int track = trackAt(target);
@@ -132,6 +133,7 @@ void PlayerEngine::finishEarly(double fadeSeconds)
 void PlayerEngine::setSongCrossfade(int s)
 {
     m_songXfade = qBound(0, s, 12);
+    dropNext();
     QSettings().setValue("player/songCrossfade", m_songXfade);
     emit skipChanged();
 }

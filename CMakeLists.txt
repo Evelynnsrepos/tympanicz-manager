@@ -34,10 +34,10 @@ qt_add_executable(tympanicz
     src/media/MediaWorker.h src/media/MediaWorker.cpp src/media/MediaStore.h src/media/MediaStore.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/podcasts/Podcasts.h src/podcasts/Podcasts.cpp
-    src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
+    src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp
     src/player/ChannelMixer.h src/player/ChannelMixer.cpp
     src/player/CleanupDsp.h src/player/CleanupDsp.cpp
-    src/player/AudioCleanup.h src/player/AudioCleanup.cpp
+    src/player/AudioCleanup.h src/player/PcmOutput.h src/player/AudioCleanup.cpp src/player/PcmOutput.cpp
     src/player/SleepTimer.h src/player/SleepTimer.cpp
     src/player/PlaybackQueue.h src/player/PlaybackQueue.cpp
     src/lyrics/Lyrics.h src/lyrics/Lyrics.cpp
@@ -341,14 +341,14 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_cleanup PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME test_cleanup COMMAND test_cleanup)
     qt_add_executable(test_handoff tests/test_handoff.cpp src/sync/Handoff.cpp src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp
-        src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+        src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_handoff PRIVATE src)
     target_link_libraries(test_handoff PRIVATE Qt6::Multimedia Qt6::Test)
     add_test(NAME test_handoff COMMAND test_handoff)
     set_tests_properties(test_handoff PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_remote tests/test_remote.cpp tests/FakeServer.h tests/FakeSecrets.h src/app/MediaRemote.cpp src/app/MediaTree.cpp
         src/sync/Handoff.cpp src/player/PlaybackQueue.cpp src/player/ChannelMixer.cpp src/player/PlayerEngine.cpp
-        src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp
+        src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp
         src/library/LibraryModel.cpp src/library/Suggestions.cpp src/library/OfflineMusic.cpp src/library/MixPlaylists.cpp
         src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp ${MEDIA_SOURCES})
@@ -375,14 +375,14 @@ if(TYMPANICZ_TESTS)
     target_link_libraries(test_adding PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_adding COMMAND test_adding)
     set_tests_properties(test_adding PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    qt_add_executable(test_player tests/test_player.cpp tests/FakeServer.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp
-        src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+    qt_add_executable(test_player tests/test_player.cpp tests/FakeServer.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp
+        src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_player PRIVATE src)
     target_link_libraries(test_player PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_player COMMAND test_player)
     set_tests_properties(test_player PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_media tests/test_media.cpp tests/FakeServer.h ${MEDIA_SOURCES} src/player/PlayerEngine.cpp
-        src/player/PlayerEngineTrims.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/CleanupDsp.cpp)
+        src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp src/player/SleepTimer.cpp src/player/AudioCleanup.cpp src/player/PcmOutput.cpp src/player/CleanupDsp.cpp)
     target_include_directories(test_media PRIVATE src)
     target_link_libraries(test_media PRIVATE Qt6::Gui Qt6::Multimedia Qt6::Network Qt6::Test)
     add_test(NAME test_media COMMAND test_media)

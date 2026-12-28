@@ -71,6 +71,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     m_library = new LibraryModel(m_abs, this);
     m_speech = new PlayerEngine(this);
     m_music = new PlayerEngine(this);
+    m_music->setGapless(settings.value("player/gapless", true).toBool());
     m_mixer = new ChannelMixer(m_speech, m_music, this);
     m_theme = new ThemeEngine(this);
     m_tray = new Tray(m_mixer, this);
@@ -333,13 +334,7 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
             else
                 loadAndTrack(info);
         };
-        const QVariantMap local = m_downloads->localInfo(itemId, episodeId);   // music server songs can be saved
-        if (!local.isEmpty())
-            play(local);
-        else if (YouTubeSource::owns(itemId))
-            m_youtube->resolve(itemId, play);
-        else
-            m_navidrome->resolve(itemId, play);
+        findSong(itemId, episodeId, play);
         return;
     }
     const auto start = [this, itemId, episodeId] {
@@ -387,12 +382,10 @@ void AppContext::playFromSession(const QVariantMap &session)
 void AppContext::loadAndTrack(const QVariantMap &infoIn)
 {
     const QString itemId = infoIn.value("itemId").toString(), episodeId = infoIn.value("episodeId").toString();
-    QVariantMap info = buffered(infoIn);
+    QVariantMap info = ready(infoIn);
     if (m_startAt.first == itemId + '|' + episodeId && !info.value("currentTime").toDouble())   // songs keep no place of their own
         info.insert("currentTime", m_startAt.second);
     m_startAt = {};
-    // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
-    info.insert("trims", QSettings().value("trims/" + itemId + '/' + episodeId).toList());
     const bool automatic = m_autoNext == itemId + '|' + episodeId;
     m_autoNext.clear();
     PlayerEngine *engine = m_mixer->route(info, !automatic);
@@ -455,6 +448,10 @@ void AppContext::updateNextQueued()
 {
     for (auto [e, q] : {std::pair{m_speech, m_speechQueue}, std::pair{m_music, m_musicQueue}})
         e->setNextQueued(q->hasNext());
+    // The song the player has ready is still the next one, or the queue just moved on to it.
+    const QString id = m_music->nextId();
+    if (id != m_musicQueue->upcoming().value("itemId").toString() && id != m_musicQueue->current().value("itemId").toString())
+        m_music->dropNext();
 }
 
 void AppContext::playEntry(const QVariantMap &entry)

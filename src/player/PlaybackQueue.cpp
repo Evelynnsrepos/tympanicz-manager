@@ -114,6 +114,18 @@ QVariantMap PlaybackQueue::upcoming() const
     return m_items[m_order[at < m_order.size() ? at : 0]].toMap();
 }
 
+bool PlaybackQueue::inAlbum(const QString &itemId) const
+{
+    const auto entry = [this](int p) { return m_items.value(m_order.value(p, -1)).toMap(); };
+    for (int p = 0; p < m_order.size(); ++p) {
+        if (entry(p).value("itemId").toString() != itemId)
+            continue;
+        const QString album = entry(p).value("album").toString();
+        return !album.isEmpty() && (entry(p - 1).value("album") == album || entry(p + 1).value("album") == album);
+    }
+    return false;
+}
+
 QVariantMap PlaybackQueue::jumpTo(int position)
 {
     if (position < 0 || position >= m_order.size())

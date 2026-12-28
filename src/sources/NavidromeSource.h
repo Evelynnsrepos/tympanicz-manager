@@ -66,6 +66,8 @@ public:
 
     // PlayerEngine info for "nd:<id>"; calls done with an empty map on failure.
     void resolve(const QString &itemId, std::function<void(const QVariantMap &)> done);
+    // The loudness tags of a song seen before: {trackGain, albumGain} in dB, empty when it has none.
+    QVariantMap loudness(const QString &itemId) const { return m_known.value(itemId.mid(3)).value("replayGain").toMap(); }
     // What DownloadManager needs to save a song (original file + cover); empty when the server doesn't answer.
     void downloadSpec(const QString &itemId, std::function<void(const QVariantMap &)> done);
 

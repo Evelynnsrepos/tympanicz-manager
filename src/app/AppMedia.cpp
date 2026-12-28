@@ -47,6 +47,7 @@ void AppContext::wireMedia()
             else if (e->playing())
                 m_downloads->listening(info.value("itemId").toString(), info.value("episodeId").toString(), t, info.value("duration").toDouble());
         });
+    connect(m_music, &PlayerEngine::nextWanted, this, &AppContext::offerNextSong);
     // The server went away between picking the book and starting it: play what is here of it.
     connect(m_abs, &AbsClient::playbackFailed, this, [this] {
         const QString itemId = m_asked.first, episodeId = m_asked.second;
@@ -112,6 +113,48 @@ void AppContext::prepareNextSong()
     m_navidrome->resolve(id, [this, id](const QVariantMap &info) {
         if (!info.isEmpty())
             m_media->prepare(info, songVariant(id));
+    });
+}
+
+void AppContext::findSong(const QString &itemId, const QString &episodeId, std::function<void(const QVariantMap &)> done)
+{
+    const QVariantMap local = m_downloads->localInfo(itemId, episodeId);   // music server songs can be saved
+    if (!local.isEmpty())
+        done(local);
+    else if (m_music->nextId() == itemId && m_nextSong.value("itemId") == itemId)
+        done(m_nextSong);
+    else if (YouTubeSource::owns(itemId))
+        m_youtube->resolve(itemId, done);
+    else
+        m_navidrome->resolve(itemId, done);
+}
+
+QVariantMap AppContext::ready(const QVariantMap &infoIn) const
+{
+    QVariantMap info = buffered(infoIn);
+    const QString itemId = info.value("itemId").toString();
+    // shortcut: trims are stored per device; sync them via the server once ABS offers per-user item data.
+    info.insert("trims", QSettings().value("trims/" + itemId + '/' + info.value("episodeId").toString()).toList());
+    QVariantMap tags = info.value("replayGain").toMap();
+    if (tags.isEmpty() && NavidromeSource::owns(itemId))   // downloaded before the tags were kept
+        tags = m_navidrome->loudness(itemId);
+    // An album keeps its quiet songs quiet; in a mix every song is as loud as the others.
+    const bool album = tags.contains("albumGain") && (m_musicQueue->inAlbum(itemId) || !tags.contains("trackGain"));
+    if (const QVariant gain = tags.value(album ? "albumGain" : "trackGain"); gain.isValid())
+        info.insert("gain", gain);
+    return info;
+}
+
+void AppContext::offerNextSong()
+{
+    const QString id = m_musicQueue->upcoming().value("itemId").toString();
+    if (!YouTubeSource::owns(id) && !NavidromeSource::owns(id))
+        return;
+    findSong(id, {}, [this, id](const QVariantMap &info) {
+        if (info.isEmpty() || m_musicQueue->upcoming().value("itemId").toString() != id)
+            return;
+        m_nextSong = info;
+        m_music->setNext(ready(info));
     });
 }
 
