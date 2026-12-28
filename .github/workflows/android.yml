@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}   # tests started by hand don't stop each other
+  group: android-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}   # runs started by hand don't stop each other
   cancel-in-progress: true
 
 jobs:
