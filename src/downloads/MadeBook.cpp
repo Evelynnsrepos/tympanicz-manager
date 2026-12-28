@@ -16,6 +16,9 @@
 
 namespace {
 constexpr int kShortSection = 1500;   // characters, under two minutes: a dedication or a list, not a chapter
+constexpr int kTooLong = 60000;       // over an hour. The server cuts the same way (server/read4u/make_books.py)
+constexpr int kPart = 30000;
+constexpr int kPastPart = 3000;       // how far to look for the end of a paragraph
 constexpr int kLongSection = 6000;    // characters: a "Cover" this long has real text in it as well
 
 int length(const QStringList &sentences)
@@ -68,6 +71,34 @@ void MadeBook::Text::dropFrontMatter()
     for (QStringList &c : chapters)
         if (const QString last = c.last().trimmed(); c.size() > 1 && ends.value(last.toLower()) > 1 && address.match(last).hasMatch())
             c.removeLast();
+}
+
+void MadeBook::Text::splitLong()
+{
+    Text out{lang, engine, {}, {}};
+    for (int i = 0; i < chapters.size(); ++i) {
+        const int all = length(chapters[i]);
+        if (all <= kTooLong) {
+            out.add(titles[i], chapters[i]);
+            continue;
+        }
+        const int parts = (all + kPart - 1) / kPart;
+        const auto name = [&](int part) { return titles[i].isEmpty() ? QString() : QCoreApplication::translate("MadeBook", "%1, part %2").arg(titles[i]).arg(part); };
+        QStringList now;
+        int part = 1;
+        qint64 at = 0;
+        for (const QString &s : std::as_const(chapters[i])) {
+            const qint64 end = qint64(all) * part / parts;
+            if (part < parts && at >= end && (now.last().trimmed().isEmpty() || at >= end + kPastPart)) {
+                out.add(name(part++), now);
+                now.clear();
+            }
+            now.append(s);
+            at += s.size();
+        }
+        out.add(name(part), now);
+    }
+    *this = out;
 }
 
 QVariantMap MadeBook::meta() const { return readJson(m_dir + "/meta.json").toVariantMap(); }

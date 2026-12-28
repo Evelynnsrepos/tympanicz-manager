@@ -134,6 +134,25 @@ private slots:
         only.dropFrontMatter();
         QCOMPARE(only.chapters.size(), 1);   // better than no book
     }
+    void longChaptersAreCut()
+    {
+        MadeBook::Text t;
+        QStringList novel;
+        for (int i = 0; i < 1000; ++i)
+            novel << QString(100, 'x') << (i % 5 == 4 ? QStringList{""} : QStringList());
+        t.add("One", {QString(60000, 'x')});
+        t.add("Two", novel);
+        t.add("Three", QStringList(700, QString(100, 'y')));   // no paragraphs at all
+        t.splitLong();
+        QCOMPARE(t.titles, QStringList({"One", "Two, part 1", "Two, part 2", "Two, part 3", "Two, part 4",
+                                        "Three, part 1", "Three, part 2", "Three, part 3"}));
+        QCOMPARE(t.chapters[1] + t.chapters[2] + t.chapters[3] + t.chapters[4], novel);   // nothing lost
+        QCOMPARE(t.chapters[1].last(), QString());                                        // cut after a paragraph
+        QCOMPARE(t.chapters[5].size() + t.chapters[6].size() + t.chapters[7].size(), 700);
+        const QList<QStringList> once = t.chapters;
+        t.splitLong();
+        QCOMPARE(t.chapters, once);
+    }
     void madeBookGrows()
     {
         QTemporaryDir tmp;

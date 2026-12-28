@@ -270,6 +270,7 @@ void AudiobookMaker::start()
         fail(tr("No text found. Scanned books need OCR first."));
         return;
     }
+    m_text.splitLong();
     m_text.engine = m_with;
     const MadeBook before(m_downloads->rootPath() + '/' + m_id);
     const QVariantMap old = before.meta();

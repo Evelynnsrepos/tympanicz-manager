@@ -285,7 +285,8 @@ Test on an emulator or spare phone with `tests/android/run.sh APK`, or start the
 ## Made audiobooks
 
 Title page, contents, copyright page and repeated source addresses are left out first: by Read4U in what it
-extracts, by `MadeBook::Text::dropFrontMatter` for the rest.
+extracts, by `MadeBook::Text::dropFrontMatter` for the rest. Chapters of more than about an hour are cut into parts of
+half an hour (`splitLong`, and `split_long` on the server), because a chapter only plays once all of it is spoken.
 
 A book is made while it is listened to, or chapter by chapter as the user picks them. `AudiobookMaker` first makes
 everything up to and including the first real chapter (`MadeBook::firstPart`), then stops; with "Choose chapters" it

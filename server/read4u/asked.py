@@ -117,11 +117,13 @@ class Asked:
         audiobook, made, count = started[len(CONTINUE):].split(":")
         there = self.shelf.item(audiobook)
         got = self.maker.extract(file)
-        if not there or len(got["chapters"]) != int(count):
+        # Uncut: begun by an app from before long chapters were cut.
+        chapters = next((c for c in (got["chapters"], got["uncut"]) if len(c) == int(count)), None)
+        if not there or not chapters:
             raise RuntimeError("the audiobook that was started can't be continued here, make a new one")
         about = there["media"]["metadata"]
         self.maker.save(key, {**known, "file": file.name, "title": about.get("title") or known["title"], "lang": got["lang"],
-                              "chapters": got["chapters"], "next": int(made), "folder": there["relPath"], "id": audiobook})
+                              "chapters": chapters, "next": int(made), "folder": there["relPath"], "id": audiobook})
 
     def drop(self, key):
         (self.maker.data / f"{key}.json").unlink(missing_ok=True)

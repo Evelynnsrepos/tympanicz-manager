@@ -103,6 +103,14 @@ class MakeBooks(unittest.TestCase):
         text = (self.library / "Ann/A B Tale/001 - Preface.lrc").read_text(encoding="utf-8")
         self.assertEqual(text, "[00:00.75] Preface\n[01:01.23] It was \u201ccold\u201d.\n")
 
+    def test_long_chapters_are_cut(self):
+        novel = (["x" * 100] * 5 + [""]) * 200
+        got = make_books.split_long([{"title": "One", "sentences": ["x" * 60000]}, {"title": "Two", "sentences": novel}])
+        self.assertEqual([c["title"] for c in got], ["One", "Two, part 1", "Two, part 2", "Two, part 3", "Two, part 4"])
+        self.assertEqual(sum((c["sentences"] for c in got[1:]), []), novel)
+        self.assertEqual(got[1]["sentences"][-1], "")   # after a paragraph
+        self.assertEqual(make_books.split_long(got), got)
+
     def test_estimate(self):
         lines = spoken.estimate("One", ["a" * 47, "", "b" * 50], 100 / 10 + 0.75 + 1.6 + 2 + 3 * 0.4)   # ten letters a second
         self.assertEqual([(round(at, 2), s[0]) for at, s in lines], [(2.65, "a"), (8.15, "b")])

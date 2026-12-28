@@ -44,6 +44,25 @@ def free(folder):
     return out
 
 
+def split_long(chapters):
+    """Cuts chapters of more than about an hour into parts of half an hour, as the app does (MadeBook::Text::splitLong)."""
+    out = []
+    for c in chapters:
+        total = sum(map(len, c["sentences"]))
+        if total <= 60000:
+            out.append(c)
+            continue
+        parts, at, cut = -(-total // 30000), 0, [[]]
+        for s in c["sentences"]:
+            end = total * len(cut) // parts
+            if len(cut) < parts and at >= end and (not cut[-1][-1].strip() or at >= end + 3000):
+                cut.append([])
+            cut[-1].append(s)
+            at += len(s)
+        out += [{**c, "title": c["title"] and f"{c['title']}, part {n}", "sentences": p} for n, p in enumerate(cut, 1)]
+    return out
+
+
 def first_part(chapters, title):
     """How many chapters to make right away: everything up to and including the first real one."""
     for n, c in enumerate(chapters, 1):
@@ -107,6 +126,8 @@ class Maker:
         got["chapters"] = [c for c in got["chapters"] if any(s.strip() for s in c["sentences"])]
         if not got["chapters"]:
             raise RuntimeError("there is no text in it (a scan?)")
+        got["uncut"] = got["chapters"]
+        got["chapters"] = split_long(got["chapters"])
         return got
 
     def begin(self, file, key, known=None):

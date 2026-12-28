@@ -27,6 +27,9 @@ public:
         // Leaves out title page, contents, copyright page and web addresses that end several chapters. Only for a
         // new book: a made one counts its chapters by number.
         void dropFrontMatter();
+        // Cuts chapters of more than about an hour into parts of half an hour: a PDF can call a whole novel one
+        // chapter, and nothing of a chapter plays before all of it is spoken. Only for a new book, too.
+        void splitLong();
     };
 
     explicit MadeBook(const QString &folder) : m_dir(folder) {}
