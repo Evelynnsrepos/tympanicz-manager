@@ -1,4 +1,5 @@
-// StatsPage: listening stats from the server: total time, today, streak, last 7 days, top items.
+// StatsPage: listening stats from the server: total time, today, streak, last 7 days, top items. Also the
+// door to the yearly wrapped (qml/wrapped).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,6 +11,16 @@ PageScaffold {
     subtitle: qsTr("Listening")
     readonly property var s: Abs.stats
     onVisibleChanged: if (visible && Abs.online) Abs.fetchStats()
+    // The yearly wrapped also has what a music server and this device know, so it is offered without Audiobookshelf too.
+    toolbar: Component {
+        Flow {
+            TButton {
+                iconName: "audio-lines"
+                text: qsTr("Your year, wrapped")
+                onClicked: Nav.wrapped()
+            }
+        }
+    }
     function hours(sec) { return sec >= 3600 ? qsTr("%1 h %2 min").arg(Math.floor(sec / 3600)).arg(Math.floor(sec % 3600 / 60)) : qsTr("%1 min").arg(Math.round(sec / 60)) }
 
     component Tile: Rectangle {

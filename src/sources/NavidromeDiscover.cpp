@@ -146,3 +146,20 @@ void NavidromeSource::collectSongs(QList<SongCall> calls, const QStringList &ski
         collectSongs(calls, skip, artist, count, all, done);
     }, [=] { collectSongs(calls, skip, artist, count, found, done); });
 }
+
+// A search for nothing gives the whole library, 500 songs at a time.
+void NavidromeSource::playedPage(int offset, QVariantList found, std::function<void(bool, const QVariantList &)> done)
+{
+    call("search3", {{"query", ""}, {"songCount", "500"}, {"songOffset", QString::number(offset)}, {"albumCount", "0"}, {"artistCount", "0"}},
+         [=](const QVariantMap &body) {
+        const QVariantList page = body.value("searchResult3").toMap().value("song").toList();
+        QVariantList all = found;
+        for (const QVariant &v : page) {
+            const QVariantMap s = v.toMap();
+            if (s.value("playCount").toInt() > 0)
+                all.append(QVariantMap{{"itemId", "nd:" + s.value("id").toString()}, {"title", s.value("title")}, {"author", s.value("artist")},
+                                       {"duration", s.value("duration")}, {"plays", s.value("playCount")}, {"created", s.value("created")}});
+        }
+        page.size() == 500 ? playedPage(offset + 500, all, done) : done(true, all);
+    }, [done] { done(false, {}); });
+}

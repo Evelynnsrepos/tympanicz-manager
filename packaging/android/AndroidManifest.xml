@@ -60,6 +60,12 @@
             android:name="io.github.evelynnsrepos.tympanicz.media.Covers"
             android:authorities="${applicationId}.covers"
             android:exported="true" />
+        <!-- Pictures of the yearly wrapped, for the app the user shares them with. -->
+        <provider
+            android:name="io.github.evelynnsrepos.tympanicz.share.SharedCards"
+            android:authorities="${applicationId}.cards"
+            android:grantUriPermissions="true"
+            android:exported="false" />
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
     </application>
 </manifest>

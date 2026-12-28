@@ -20,11 +20,18 @@ PageScaffold {
     subtitle: Abs.username + "  ·  " + Qt.formatDate(new Date(), "dddd d MMMM")
     flickable: list
 
-    toolbar: Handoff.offers.length > 0 ? offers : null
+    toolbar: Handoff.offers.length > 0 || Wrapped.fresh > 0 ? offers : null
     Component {
         id: offers
         Flow {
             spacing: Theme.spacing
+            TButton {   // December and January, until it was opened
+                visible: Wrapped.fresh > 0
+                height: Ui.touchMin + Theme.spacing
+                iconName: "audio-lines"
+                text: qsTr("Your %1, wrapped").arg(Wrapped.fresh)
+                onClicked: Nav.wrapped(Wrapped.fresh)
+            }
             Repeater {
                 model: Handoff.offers
                 ContinuePill { width: Math.min(420, home.width) }

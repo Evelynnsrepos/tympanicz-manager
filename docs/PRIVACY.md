@@ -21,6 +21,7 @@ There is no tracking, no analytics, no ads and no crash reporting.
 | Login tokens and passwords | your system keychain (GNOME Keyring/KWallet, Windows Credential Manager, macOS/iOS Keychain; on Android the app's private storage, excluded from cloud backup) | to stay signed in without storing them in plain text |
 | Settings, themes, background images, trims, playback speed, mixed playlists | app settings and app data folder | your preferences |
 | Listening progress, listening times, bookmarks, likes and song plays waiting to be uploaded | app data folder and settings | so nothing you do offline is lost |
+| Which songs you played, how often, and how long you listened per day and hour | app data folder | your yearly wrapped |
 | Audio streamed lately from your own servers (up to 1 GB) | cache folder | steady playback on a bad connection |
 | Covers shown on the lock screen and in the car (Android) | cache folder | so other parts of Android can show them |
 | Downloaded books, music and ebooks | app data folder | offline playback |
@@ -47,6 +48,8 @@ deleting its settings and data folders) removes everything else.
 | GitHub (raw.githubusercontent.com, gist.githubusercontent.com) | when you install or update a theme from a link | a normal download request for that theme and its image; your IP address |
 | Your own sync server | only if you link one | see "Tympanicz accounts" below |
 
+The yearly wrapped is worked out on your device. Its pictures only go where you save or share them.
+
 A Spotify data file you import is read on your device only. Tympanicz never contacts Spotify; the
 "Open privacy page" button opens Spotify's site in your browser.
 
@@ -57,7 +60,7 @@ servers you run yourself are under your control; for them you are the controller
 
 A Tympanicz profile is created on your device. Its data never goes to the project. You can link
 it to a sync server that you or someone you trust hosts. Before linking, the app lists what will
-be uploaded: username, profile name and id, themes, mixed playlists, trims, playback speeds, audio cleanup
+be uploaded: username, profile name and id, themes, mixed playlists, the songs you played (for the yearly wrapped), trims, playback speeds, audio cleanup
 choices, skip, crossfade, gapless and loudness settings, volumes, reading positions, what you are playing with its place, queue and the
 name of the device, the Invidious address, and, if you have audiobooks made on your computer, its name, when it was
 last on, and the titles and progress of the requested books until they are finished or removed. So that your devices

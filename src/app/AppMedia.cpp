@@ -1,7 +1,7 @@
 // AppContext, part 2: where audio comes from. Puts MediaStore's buffer between the servers and the players,
 // gets the next song ready, keeps downloads ahead of the listener, looks songs up for the downloads, and
 // falls back to what is on this device when a server is away. Also what is made or added on this device,
-// going on with what another device played, and the controls outside the app (Android).
+// going on with what another device played, the controls outside the app (Android), and the yearly wrapped.
 #include "AppContext.h"
 
 #include "Autoplay.h"
@@ -30,6 +30,7 @@
 #include "sources/YouTubeSource.h"
 #include "sync/Handoff.h"
 #include "sync/ProgressSync.h"
+#include "wrapped/Wrapped.h"
 
 #include <QGuiApplication>
 #include <QSet>
@@ -352,6 +353,22 @@ void AppContext::wireOtherDevices()
     connect(m_others, &OtherDevices::playAsked, this, &AppContext::playItem);
     connect(m_others, &OtherDevices::jumpAsked, this, [this](int position) { playQueuePosition(position); });
     connect(m_others, &OtherDevices::takeAsked, m_handoff, &Handoff::takeOver);
+}
+
+void AppContext::wireWrapped()
+{
+    m_wrapped = new Wrapped(m_abs, m_navidrome, this);
+    m_wrapped->setCoverLookup([this](const QString &id) {
+        return NavidromeSource::owns(id) ? m_navidrome->coverFor(id) : YouTubeSource::owns(id) ? m_youtube->coverFor(id)
+             : id.startsWith("tts_") ? m_downloads->coverOf(id) : m_abs->coverUrl(id);
+    });
+    for (PlayerEngine *e : {m_speech, m_music})
+        connect(e, &PlayerEngine::progress, this, [this, e](const QVariantMap &info, double, double listened, bool finished) {
+            const QString id = info.value("itemId").toString();
+            // Audiobookshelf counts everything else itself.
+            if (e == m_music || (id.startsWith("tts_") && m_downloads->serverId(id).isEmpty()))
+                m_wrapped->played(info, listened, finished);
+        });
 }
 
 bool AppContext::syncVolume() const { return QSettings().value("app/syncVolume", true).toBool(); }

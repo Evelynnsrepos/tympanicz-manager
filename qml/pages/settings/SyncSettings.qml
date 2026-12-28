@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Note {
-            text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
+            text: qsTr("Control what plays on your computer from your phone, and sync your play queue, volume, settings, themes, trims, playback speeds, reading positions, played songs and audiobook requests between devices through a server you run yourself. Logins and downloads are not uploaded, and progress in books already syncs through Audiobookshelf.")
         }
         TField { id: serverField; placeholderText: qsTr("Server address, e.g. https://sync.example.com"); Layout.fillWidth: true }
         TField { id: userField; placeholderText: qsTr("Username"); Layout.fillWidth: true }

@@ -41,7 +41,7 @@ It never stacks a second dialog.
 | Search | Search icon at the top of the taskbar, Ctrl+F (it is a station) | Dock 4 (station) | One search over every source |
 | Create | Entry 4 | More › Create audiobook | Make an audiobook from a PDF or text file, and the ones made before |
 | Downloads | Entry 5 | More › Downloads | Everything stored on this device |
-| Stats | Entry 6 | More › Stats | Listening history and numbers |
+| Stats | Entry 6 | More › Stats | Listening history and numbers, and the door to the yearly wrapped |
 | Other devices | – | More › Other devices, or the line above the mini player while one plays | Control what plays on the computer (a sheet, L3) |
 | Settings | Bottom of the taskbar | More › Settings | Connections, playback, appearance, data |
 | Account | Ring at the very bottom of the taskbar | More (header row) | Who you are, switching accounts |

@@ -357,6 +357,16 @@ Library filter "Ebooks"; Downloads.
    (rows with A1 menus).
 2. Offline: "Stats need a connection to your server" empty state.
 
+## F22. Yearly wrapped
+
+**Doors:** "Your year, wrapped" on Stats; a button on Home in December and January, until it was opened.
+
+1. One card at a time over the whole window. Next and back: tap right or left, swipe, arrow keys, buttons beside the card on desktop.
+   Cards without anything to tell are left out. The year is chosen at the top left.
+2. Save (this card), Save all (a folder), Copy; on Android Share, Share all, Save. Pictures are 1080 x 1920.
+3. On the songs card: Make a playlist → a mix "My top songs 2026" with up to 50 songs, toast with Open.
+4. A server that doesn't answer: a line under the card says that something may be missing; without anything at all, Try again.
+
 ---
 
 ## Flow coverage check
@@ -404,6 +414,7 @@ test before the UI rework PRs land. Planned ones only reserve the slot.
 | Suggestions | Home › Suggested | F2 | ✓ | ✓ |
 | Podcast subscribe, auto-download, mark played | Find podcasts, show detail, episode row | F9 | ✓ | ✓ |
 | Listening stats | Stats | F21 | ✓ | ✓ |
+| Yearly wrapped | Stats | F22 | ✓ | ✓ |
 | Lyrics | Now playing › Lyrics | F16 | ✓ | ✓ |
 | Track trims | Now playing › Edit trims | F7 | ✓ | ✓ |
 | YouTube Music source | Music › YouTube | F13 | ✓ | ✓ |

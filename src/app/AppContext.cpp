@@ -19,6 +19,7 @@
 #include "podcasts/Podcasts.h"
 #include "theme/ShellColors.h"
 #include "theme/ThemeEngine.h"
+#include "wrapped/Wrapped.h"
 #include "theme/ThemeInstaller.h"
 #include "Tray.h"
 #include "Autoplay.h"
@@ -115,6 +116,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     wireMedia();
     wireHandoff();
     wireMaking();
+    wireWrapped();
     // Reading aloud pauses the audiobook but lets music go on, ducked.
     connect(m_readAloud, &ReadAloud::started, this, [this] {
         if (PlayerEngine *spoken = m_mixer->holding("spoken"))
@@ -293,6 +295,7 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("Offline", m_offline);
     ctx->setContextProperty("MixImport", m_mixImport);
     ctx->setContextProperty("Podcasts", m_podcasts);
+    ctx->setContextProperty("Wrapped", m_wrapped);
 }
 
 void AppContext::exposeFocused()

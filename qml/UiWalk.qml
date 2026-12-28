@@ -60,6 +60,8 @@ Item {
         ["create", () => Nav.go("make")],
         ["downloads", () => Nav.go("downloads")],
         ["stats", () => Nav.go("stats")],
+        ["yearly wrapped", () => Nav.wrapped()],
+        ["wrapped closes", () => spills.popups(win).filter(p => p instanceof WrappedView).forEach(p => { check(p.opened, "wrapped did not open"); p.close() })],
         ["settings", () => Nav.go("settings")],
         ["search (F14)", () => Nav.search()],
         ["search back", () => Nav.back()],

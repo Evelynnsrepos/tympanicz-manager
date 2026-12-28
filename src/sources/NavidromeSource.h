@@ -92,6 +92,9 @@ public:
     // Up to `count` songs of this library that go with a song, none of them in `skip` (item ids).
     void similarTo(const QString &itemId, const QStringList &skip, int count, std::function<void(const QVariantList &)> done);
 
+    // Every song played at least once, for the yearly wrapped: [{itemId, title, author, duration, plays, created}].
+    void playedSongs(std::function<void(bool ok, const QVariantList &)> done) { playedPage(0, {}, std::move(done)); }
+
 signals:
     void artistChanged();
     void accountChanged();
@@ -107,6 +110,7 @@ private:
     struct SongCall { QString method, key; QList<QPair<QString, QString>> params; };
     void collectSongs(QList<SongCall> calls, const QStringList &skip, const QString &artist, int count, QVariantList found,
                       std::function<void(const QVariantList &)> done);
+    void playedPage(int offset, QVariantList found, std::function<void(bool ok, const QVariantList &)> done);
     void loadArtist(const QString &id, int run);
     void setArtist(const QVariantMap &values);
     QVariantMap albumEntry(const QVariantMap &album) const;   // Subsonic album -> what `albums` holds

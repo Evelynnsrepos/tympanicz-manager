@@ -37,6 +37,7 @@ Arrows point down only. A lower module never includes a higher one.
 | downloads | `src/downloads/` | Download queue (books, parts of books, episodes, ebooks, songs), going on after restarts, storage limits, keeping ahead of the listener, auto-delete after finish, local file lookup (`DownloadFolder.cpp`). `MadeBook`: a book made on this device as files (`meta.json`, the text in `book.json`, one `.m4a` and its text (`.lrc`) per chapter, cover), growing chapter by chapter (unit-tested) | step 2 |
 | sync | `src/sync/` | `ProgressSync`: offline-safe progress queue: writes locally first, flushes to server when online, last-write-wins by timestamp. `ListenLog`: listening time the server doesn't know yet, sent later as playback sessions (`/api/session/local-all`, safe to send twice). `Handoff`: what each channel plays, its place and its queue in `queue/<channel>.json`, offered on the user's other devices | step 2 |
 | podcasts | `src/podcasts/` | `Podcasts`: subscriptions on the Audiobookshelf server, finding shows, new episodes, older ones from the feed (see "Podcasts"; unit-tested) | step 4 |
+| wrapped | `src/wrapped/` | The yearly wrapped (see "Yearly wrapped"). `PlayLog`: songs played on this device, per month. `YearStats`: the numbers of a year (pure, unit-tested). `Wrapped`: collects them and saves, copies and shares the cards as pictures | step 4 |
 | player | `src/player/` | `PlayerEngine` (two-deck playback), `AudioCleanup` and `PcmOutput` (decoded audio on its way to the speakers: cleanup, joining songs), `ChannelMixer` (Speech and Music channels, focus, mode, per-channel volume, ducking), `PlaybackQueue` (one per channel: order, shuffle, repeat; unit-tested), speed, `SleepTimer`, trims, `Mpris` (Linux) | step 2 / 4 |
 | theme | `src/theme/` | `ThemeEngine` (tokens, live edits, save/import/export, system palette, cover accent), `ImageCache` (image links -> local files), `ImagePalette` (colors from images), `ShellColors` (live colors from the desktop shell's color file), `ThemeInstaller` (themes from GitHub links) | step 3 |
 | lyrics | `src/lyrics/` | `Lyrics`: synced/plain lyrics from LRCLIB, LRC parsing (unit-tested), current line. `SpokenText` and `ReadAlong`: the text of made audiobooks in time with the voice ([READ-ALONG.md](READ-ALONG.md)) | step 4 |
@@ -56,6 +57,7 @@ QML:
 | `qml/mobile/` | Phone and tablet shell: bottom dock and More sheet (compact), slim icon taskbar (medium), the two-row mini player, full-screen Now playing, swipe gestures |
 | `qml/pages/` | Pages shared by both shells: login, setup, Home, Library (with playlists and collections), Music (My music, Mixes, YouTube, Get music tabs), Downloads, Stats, Settings |
 | `qml/pages/settings/` | Settings sections (Account & data, Connections, Playback, Appearance) and the connect cards that Music reuses inline |
+| `qml/wrapped/` | The yearly wrapped: `WrappedView` (stepping through the cards, saving and sharing), `WrappedCard` and its parts |
 | `qml/` root | `Main.qml` picks the shell by screen size / platform |
 
 ## Packaging
@@ -166,6 +168,25 @@ tympanicz-fetch, to `https://listenbrainz.org/user/<name>`. Once a day it looks 
 playlist and queues its songs as a job; songs without a sure match are left out instead of waiting for review. The Navidrome
 playlist is replaced every week, but only the one the service made itself (its comment says so). Downloaded files stay.
 The listening history goes from Navidrome to ListenBrainz, which the user sets up there; neither the app nor fetch sends it.
+
+## Yearly wrapped
+
+Worked out on the device from three sources; nothing goes to anyone.
+
+- **Books and podcasts**: Audiobookshelf's listening sessions (`/api/me/listening-sessions`) have a date, so past years work too.
+- **Songs**: a music server only keeps totals. `PlayLog` therefore writes down what each device plays, in
+  `<AppData>/plays/<device>-<year>-<month>.json` (plays and seconds per song, seconds per day and hour), synced as `plays/…`.
+  Each device only writes its own files. Audiobooks made on a device and never uploaded are in there as well.
+- **Songs played before that, or in another app**: for a song added to Navidrome this year, its whole play count is
+  this year's. These counts are kept in `plays/server-<account>-<year>.json` whenever the wrapped of the current year is opened, and
+  the higher of the two counts wins, so nothing counts twice. They have no dates, so the months and the listening type
+  leave them out; the view says so.
+
+A card is laid out at 1080 x 1920 and scaled down on screen, so the saved picture is what was shown. Pictures are made with
+`grabToImage`, in the theme's colors. On Android they go to the share sheet through `SharedCards`
+(`packaging/android/src/.../share`), a provider that serves only the cache folder `wrapped`.
+
+In December and January, Home points to it until it was opened (`wrapped/seen`); in January "this year" is the last one.
 
 ## Continue on another device
 

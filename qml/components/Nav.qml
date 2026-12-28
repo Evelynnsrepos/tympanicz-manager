@@ -18,6 +18,7 @@ QtObject {
     signal mixRequested(string id)        // Music shows this mixed playlist
     signal addFilesRequested()            // Main opens the "Add files" sheet
     signal devicesRequested()             // the phone opens the remote for the other devices
+    signal wrappedRequested(int year)     // Main opens the yearly wrapped; 0: the current one
     signal backRequested()                // the shell closes its top sheet or station (INPUT.md §3)
 
     function openMixer() { mixerRequested() }
@@ -29,6 +30,7 @@ QtObject {
     function menu(item) { menuRequested(item) }
     function addFiles() { addFilesRequested() }
     function devices() { devicesRequested() }
+    function wrapped(year) { wrappedRequested(year || 0) }
     function back() { backRequested() }
     // One line of feedback with an optional action button, e.g. toast(qsTr("Removed"), qsTr("Undo"), fn).
     function toast(text, actionText, action) { toastRequested(text, actionText || "", action || null) }

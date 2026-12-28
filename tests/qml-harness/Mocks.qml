@@ -173,6 +173,13 @@ QtObject {
         property var voices: ["my-own-cloned-voice-with-quite-a-long-name", "kokoro", "kokoro:af_heart"]
         function refresh() {} function setVoice() {} function setDevice() {} function openSetup() {} }
     property QtObject m_Actions: QtObject { function forItem() { return [{ key: "play", label: "Play", icon: "play" }, { key: "next", label: "Play next", icon: "list-start" }, { key: "queue", label: "Add to queue", icon: "list-plus" }] } function run() {} }
+    property QtObject m_Wrapped: QtObject { property int year: 2026; property var years: [2026, 2025]; property bool loading: false; property bool incomplete: false; property int fresh: 2026
+        function rows(list, by) { return list.map((b, i) => ({ itemId: b.itemId, title: b.title, author: b.author, cover: "", seconds: by * (9 - i) + 740, plays: 240 - i * 31 })) }
+        property var stats: ({ seconds: 2231400, bookSeconds: 1402000, podcastSeconds: 212400, musicSeconds: 617000, books: rows(m.books.slice(0, 5), 21000), shows: rows(m.books.slice(1, 4), 7000),
+            songs: rows(m.books.slice(1, 9), 2000), artists: rows(m.books.slice(0, 5), 2500), authors: [{ title: "Maximiliane Josephine von Hohenzollern-Sigmaringen", seconds: 9000 }], narrator: "Bartholomew-Alexander Featherstonehaugh",
+            bookCount: 31, finished: 24, songCount: 812, plays: 9124, days: 301, busiest: { date: new Date(2026, 9, 12), seconds: 41000 }, streak: 64,
+            months: [120, 180, 90, 210, 260, 170, 140, 300, 280, 410, 330, 190], hours: [], mood: "evening", undated: 5000 })
+        function open(y) { fresh = 0; if (y) year = y } function save() { return true } function saveInto() { return true } function copy() {} function addToShare() {} function share() {} }
     property QtObject m_Podcasts: QtObject { property bool canManage: true; property bool searching: false; property string error: ""; property string subscribing: ""
         property string show: "The Extraordinarily Long Podcast About Lighthouses, Fog and Everything In Between"
         property var shows: ({ p1: { title: show, feedUrl: "f1", libraryId: "l3", subscribed: true } }); property var freshShows: ["b2"]; property var fetching: ["u2"]

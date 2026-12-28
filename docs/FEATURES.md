@@ -99,6 +99,7 @@ Grouped by build step; see [ARCHITECTURE.md](ARCHITECTURE.md) for which module o
 - [x] Keep a podcast's new episodes on this device (switch per show)
 - [x] Mark episodes as played and books as finished, or take it back; also offline
 - [x] Listening stats: total, today, streak, last 7 days, most listened
+- [x] Yearly wrapped: your minutes, top books, podcasts, songs and artists, months, streaks and listening type as cards to save, copy or share (Android), and your top songs as a playlist
 - [x] Lyrics where available (synced from LRCLIB, tap a line to jump)
 - [x] **Track trims**: mark parts to skip (intro, outro, bad parts) or one part to keep; auto-skipped every play with optional crossfade; timeline editor with preview; works for books, podcasts and songs
 - [ ] Track trims: waveform view; sync across devices

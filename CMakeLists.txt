@@ -35,6 +35,7 @@ qt_add_executable(tympanicz
     src/media/MediaWorker.h src/media/MediaWorker.cpp src/media/MediaStore.h src/media/MediaStore.cpp
     src/sync/ProgressSync.h src/sync/ProgressSync.cpp
     src/podcasts/Podcasts.h src/podcasts/Podcasts.cpp
+    src/wrapped/PlayLog.h src/wrapped/PlayLog.cpp src/wrapped/YearStats.h src/wrapped/YearStats.cpp src/wrapped/Wrapped.h src/wrapped/Wrapped.cpp
     src/player/PlayerEngine.h src/player/PlayerEngine.cpp src/player/PlayerEngineTrims.cpp src/player/PlayerEngineGapless.cpp
     src/player/ChannelMixer.h src/player/ChannelMixer.cpp
     src/player/CleanupDsp.h src/player/CleanupDsp.cpp
@@ -152,6 +153,8 @@ qt_add_qml_module(tympanicz
         qml/pages/settings/Read4USettings.qml
         qml/pages/PlaylistsPage.qml
         qml/pages/StatsPage.qml
+        qml/wrapped/WrappedView.qml qml/wrapped/WrappedCard.qml qml/wrapped/WrappedArt.qml
+        qml/wrapped/WrappedRanking.qml qml/wrapped/WrappedBars.qml qml/wrapped/WrappedTotals.qml
         qml/pages/ReaderView.qml
         qml/pages/ReaderContent.qml
         qml/pages/YouTubePage.qml
@@ -408,6 +411,13 @@ if(TYMPANICZ_TESTS)
     target_include_directories(test_autoplay PRIVATE src)
     target_link_libraries(test_autoplay PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME test_autoplay COMMAND test_autoplay)
+    qt_add_executable(test_wrapped tests/test_wrapped.cpp tests/FakeServer.h tests/FakeSecrets.h src/wrapped/PlayLog.cpp src/wrapped/YearStats.cpp
+        src/wrapped/Wrapped.cpp src/account/LocalDocs.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp
+        src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp)
+    target_include_directories(test_wrapped PRIVATE src)
+    target_link_libraries(test_wrapped PRIVATE Qt6::Gui Qt6::Network Qt6::Test)
+    add_test(NAME test_wrapped COMMAND test_wrapped)
+    set_tests_properties(test_wrapped PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_adding tests/test_adding.cpp tests/FakeServer.h tests/FakeSecrets.h src/adding/FileAdder.cpp
         src/adding/FileSorter.cpp src/adding/TagReader.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp
         src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp src/sources/FetchClient.cpp)
