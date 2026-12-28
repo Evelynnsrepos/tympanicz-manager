@@ -67,7 +67,8 @@ jobs:
           base64 -d <<< "$ANDROID_KEY" > "$RUNNER_TEMP/android.p12"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/android.p12" --ks-type PKCS12 --ks-pass pass:tympanicz tympanicz-android-arm64.apk
           rm "$RUNNER_TEMP/android.p12"
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs tympanicz-android-arm64.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs tympanicz-android-arm64.apk | tee certs
+          grep -q c6fec199cadfaa9dfef0366f38cb09236a141e2da0b3db92b4038ef8a3cf6e68 certs   # the permanent key, and no other
       - uses: actions/upload-artifact@v4
         with:
           name: tympanicz-android-arm64
