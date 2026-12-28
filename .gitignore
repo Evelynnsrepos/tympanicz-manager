@@ -4,5 +4,6 @@ build-*/
 repo/
 *.user
 server/.env
+server/docker-compose.override.yml
 server/fetch-data/
 __pycache__/

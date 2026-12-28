@@ -207,7 +207,7 @@ write_env() {
     [ -z "$newest" ] || put READ4U_COMMIT "$newest"
 }
 
-nvidia_works() { docker info --format '{{range $name, $_ := .Runtimes}}{{$name}} {{end}}' | grep -qw nvidia && [ -e /dev/nvidiactl ]; }
+nvidia_works() { [[ $(docker info --format '{{range $name, $_ := .Runtimes}}{{$name}} {{end}}') == *nvidia* ]] && [ -e /dev/nvidiactl ]; }
 
 # Which card Read4U speaks on. PyTorch is another download for each kind.
 graphics_card() {
@@ -221,14 +221,19 @@ graphics_card() {
         *) die "READ4U_GRAPHICS_CARD in tympanicz.conf is auto, nvidia, amd or no" ;;
     esac
     case $card in
-        nvidia) put COMPOSE_FILE docker-compose.yml:gpu-nvidia.yml; put TORCH_INDEX https://pypi.org/simple ;;
+        nvidia) put TORCH_INDEX https://pypi.org/simple ;;
         amd)
-            put COMPOSE_FILE docker-compose.yml:gpu-amd.yml
             put TORCH_INDEX https://download.pytorch.org/whl/rocm7.2
             put KFD_GROUP "$(stat -c %g /dev/kfd)"
             ;;
-        *) put COMPOSE_FILE docker-compose.yml; put TORCH_INDEX https://download.pytorch.org/whl/cpu ;;
+        *) put TORCH_INDEX https://download.pytorch.org/whl/cpu ;;
     esac
+    sed -i '/^COMPOSE_FILE=/d' .env   # an earlier version of this script chose the files that way
+    # Docker reads this name by itself, from any folder and also in the updater container.
+    local extra=docker-compose.override.yml
+    if [ -L "$extra" ]; then rm "$extra"; fi
+    [ "$card" = no ] || [ ! -e "$extra" ] || die "a graphics card needs the name $PWD/$extra, which is your own file. Add what is in gpu-$card.yml to it and set READ4U_GRAPHICS_CARD=no"
+    [ "$card" = no ] || ln -s "gpu-$card.yml" "$extra"
 }
 
 make_folders() {
