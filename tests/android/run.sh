@@ -18,7 +18,9 @@ javac --release 8 -nowarn -cp "$platform/android.jar" -d "$work/classes" $(find 
 (cd "$work" && zip -q probe.apk classes.dex)
 "$tools/zipalign" -f 4 "$work/probe.apk" "$work/aligned.apk"
 keytool -genkeypair -keystore "$work/key" -storepass android -alias probe -keyalg RSA -dname CN=probe 2> /dev/null
-"$tools/apksigner" sign --ks "$work/key" --ks-pass pass:android "$work/aligned.apk"
+cp "$apk" "$work/app.apk"
+# Both get the same key: Android only lets a test program into an app with its own signature.
+for file in app aligned; do "$tools/apksigner" sign --ks "$work/key" --ks-pass pass:android "$work/$file.apk"; done
 
 echo "== A book of two minutes, as if it had been downloaded"
 book=$work/files/media/tts_test
@@ -39,7 +41,7 @@ cp "$here/../../packaging/android/res/mipmap-xxxhdpi/ic_launcher.png" "$book/cov
 adb wait-for-device
 adb uninstall "$app.probe" > /dev/null 2>&1 || true
 adb uninstall "$app" > /dev/null 2>&1 || true
-adb install "$apk" > /dev/null
+adb install "$work/app.apk" > /dev/null
 adb install "$work/aligned.apk" > /dev/null
 tar -C "$work" -cf "$work/files.tar" files
 adb push "$work/files.tar" /data/local/tmp/tympanicz.tar > /dev/null
