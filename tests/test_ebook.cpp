@@ -115,6 +115,25 @@ private slots:
         QCOMPARE(part({{"", {}}, {"A", few}, {"B", few}, {"C", few}}), 2);   // a small text, the empty one is left out
         QCOMPARE(part({{"Only", few}}), 1);
     }
+    void frontMatterIsNoChapter()
+    {
+        const QStringList few{"Short."}, lots{QString(7000, 'x')};
+        MadeBook::Text t;
+        t.add("Title Page", few);
+        t.add("Table of  Contents", few);
+        t.add("Dedication", few);
+        t.add("Cover", lots);   // a real chapter with that name
+        t.add("Chapter 1", {"It began.", "BookSite.com"});
+        t.add("Chapter 2", {"It ended.", "booksite.com"});
+        t.dropFrontMatter();
+        QCOMPARE(t.titles, QStringList({"Dedication", "Cover", "Chapter 1", "Chapter 2"}));
+        QCOMPARE(t.chapters.value(2), QStringList("It began."));
+        QCOMPARE(t.chapters.value(3), QStringList("It ended."));
+        MadeBook::Text only;
+        only.add("Contents", few);
+        only.dropFrontMatter();
+        QCOMPARE(only.chapters.size(), 1);   // better than no book
+    }
     void madeBookGrows()
     {
         QTemporaryDir tmp;

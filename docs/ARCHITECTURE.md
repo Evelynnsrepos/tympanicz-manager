@@ -194,6 +194,9 @@ Test on an emulator or spare phone with `tests/android/run.sh APK`, or start the
 
 ## Made audiobooks
 
+Title page, contents, copyright page and repeated source addresses are left out first: by Read4U in what it
+extracts, by `MadeBook::Text::dropFrontMatter` for the rest.
+
 A book is made while it is listened to. `AudiobookMaker` first makes everything up to and including the first
 real chapter (`MadeBook::firstPart`), then stops. Each later chapter is made when `PlayerEngine::progress` shows
 the listener close to the end of what is there (ten minutes, or longer when the voice is slow), when playback

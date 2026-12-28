@@ -21,6 +21,9 @@ public:
         QStringList titles;
         QList<QStringList> chapters;     // sentences
         void add(const QString &title, const QStringList &sentences);   // empty chapters are left out
+        // Leaves out title page, contents, copyright page and web addresses that end several chapters. Only for a
+        // new book: a made one counts its chapters by number.
+        void dropFrontMatter();
     };
 
     explicit MadeBook(const QString &folder) : m_dir(folder) {}

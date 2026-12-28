@@ -8,11 +8,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 #include <QRegularExpression>
 #include <QSaveFile>
 
 namespace {
 constexpr int kShortSection = 1500;   // characters, under two minutes: a dedication or a list, not a chapter
+constexpr int kLongSection = 6000;    // characters: a "Cover" this long has real text in it as well
 
 int length(const QStringList &sentences)
 {
@@ -41,6 +43,29 @@ void MadeBook::Text::add(const QString &title, const QStringList &sentences)
         return;
     titles.append(title);
     chapters.append(sentences);
+}
+
+// shortcut: goes by titles only. Read4U (booktext.py) also knows such pages by their text; this is for
+// EPUBs and text files it doesn't extract, and for an older Read4U.
+void MadeBook::Text::dropFrontMatter()
+{
+    static const QRegularExpression front(QRegularExpression::anchoredPattern(
+        R"re((?:front |book )?cover(?: page)?|half[ -]?title(?: page)?|title(?:[ -]?page)?|copyright(?: page| notice)?|colophon|imprint|also by\b.*|(?:table of |brief |detailed )?contents|toc|index|umschlag|cover(?:bild|seite)|titel(?:seite|blatt)?|impressum|inhalt|inhaltsverzeichnis|inhaltsübersicht|stichwortverzeichnis|register)re"),
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression address(QRegularExpression::anchoredPattern(
+        R"re((?:https?://\S+|(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,12}(?:/\S*)?)\.?)re"), QRegularExpression::CaseInsensitiveOption);
+    Text kept{lang, engine, {}, {}};
+    for (int i = 0; i < chapters.size(); ++i)
+        if (!front.match(titles[i].simplified()).hasMatch() || length(chapters[i]) >= kLongSection)
+            kept.add(titles[i], chapters[i]);
+    if (!kept.chapters.isEmpty())
+        *this = kept;
+    QMap<QString, int> ends;
+    for (const QStringList &c : std::as_const(chapters))
+        ++ends[c.last().trimmed().toLower()];
+    for (QStringList &c : chapters)
+        if (const QString last = c.last().trimmed(); c.size() > 1 && ends.value(last.toLower()) > 1 && address.match(last).hasMatch())
+            c.removeLast();
 }
 
 QVariantMap MadeBook::meta() const { return readJson(m_dir + "/meta.json").toVariantMap(); }

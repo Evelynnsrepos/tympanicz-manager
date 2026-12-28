@@ -87,6 +87,7 @@ void AudiobookMaker::make()
     m_text.lang = m_reader->language();
     for (int i = 0; i < m_reader->chapters().size(); ++i)
         m_text.add(m_reader->chapters().value(i), ReadAloud::sentencesFromHtml(m_reader->chapterHtml(i)));
+    m_text.dropFrontMatter();
     fetchDetails(m_reader->itemId());
     start();
 }
@@ -140,6 +141,7 @@ void AudiobookMaker::makeFromFile(const QUrl &url)
     f.seek(0);
     for (const TextBook::Chapter &c : TextBook::chapters(TextBook::decode(f.readAll())))
         m_text.add(c.title, c.sentences);
+    m_text.dropFrontMatter();
     start();
 }
 
@@ -189,6 +191,7 @@ void AudiobookMaker::extracted(const QJsonObject &book)
 {
     for (const QJsonValue &c : book.value("chapters").toArray())
         m_text.add(c.toObject().value("title").toString(), c.toObject().value("sentences").toVariant().toStringList());
+    m_text.dropFrontMatter();
     m_text.lang = book.value("lang").toString();
     // The PDF's own title, unless the program that wrote it only left a file name there.
     static const QRegularExpression junk(R"re(^(microsoft|untitled|unbenannt|print)|\.\w{2,5}$)re", QRegularExpression::CaseInsensitiveOption);
