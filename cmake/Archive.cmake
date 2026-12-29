@@ -25,3 +25,6 @@ endif()
 target_include_directories(tympanicz_archive INTERFACE ${libarchive_SOURCE_DIR}/libarchive)
 target_compile_definitions(tympanicz_archive INTERFACE LIBARCHIVE_STATIC)
 target_link_libraries(tympanicz_archive INTERFACE archive_static)
+if(WIN32)
+    target_link_libraries(tympanicz_archive INTERFACE bcrypt)   # libarchive's random numbers; it links this only with CNG on
+endif()
