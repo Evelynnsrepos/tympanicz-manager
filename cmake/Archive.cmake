@@ -14,6 +14,7 @@ foreach(part OPENSSL LIBB2 LZ4 LZMA ZSTD ZLIB BZip2 LIBXML2 EXPAT WIN32_XMLLITE 
              TAR CPIO CAT UNZIP XATTR ACL ICONV TEST INSTALL WERROR)
     set(ENABLE_${part} OFF CACHE BOOL "" FORCE)
 endforeach()
+set(POSIX_REGEX_LIB NONE CACHE STRING "" FORCE)   # Windows has none, and libarchive then insists on libgcc
 FetchContent_Declare(libarchive
     URL https://github.com/libarchive/libarchive/releases/download/v3.8.9/libarchive-3.8.9.tar.xz
     URL_HASH SHA256=888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde)
