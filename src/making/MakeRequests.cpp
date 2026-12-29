@@ -1,4 +1,5 @@
-// MakeRequests implementation. A job is one document that only this device writes: {itemId, title, format, all, by,
+// MakeRequests implementation. A job is one document that only this device writes, unless someone
+// pauses, changes or stops it on another one: {itemId, title, format, all, by,
 // maker, makerName, at, where: "pc" | "server", since, new, wait, warning, asked, cancelled, paused, voice, go: changes with
 // every "resume", server: its last answer}.
 #include "MakeRequests.h"
@@ -292,6 +293,8 @@ void MakeRequests::change(const QString &id, const QVariantMap &changes)
     job.insert(changes);
     if (job.value("where") == "server")
         job.insert("asked", false);   // once more, with the other wish
+    if (!mine(job))
+        m_wished.insert(id);
     save(id, job);
     tick();
 }
@@ -313,7 +316,11 @@ void MakeRequests::makeAll(const QString &id)
 
 QVariantMap MakeRequests::stateOf(const QString &id, const QVariantMap &job) const
 {
-    return job.value("where") == "server" ? job.value("server").toMap() : JobDocs::read(JobDocs::State, id);
+    if (job.value("where") != "server")
+        return JobDocs::read(JobDocs::State, id);
+    const QVariantMap told = job.value("server").toMap();
+    const QString state = told.value("state").toString();
+    return state == "done" || state == "failed" || state == "stopped" ? told : m_seen.value(id, told);
 }
 
 void MakeRequests::tick()
@@ -328,6 +335,14 @@ void MakeRequests::tick()
     for (const QString &id : JobDocs::ids(JobDocs::Job)) {
         const QVariantMap job = JobDocs::read(JobDocs::Job, id);
         if (!mine(job)) {
+            if (job.value("asked").toBool())
+                m_wished.remove(id);
+            if (job.value("where") == "server" && !job.value("cancelled").toBool()) {
+                if (job.value("asked").toBool())
+                    watchServer(id, job);
+                else if (m_wished.contains(id))   // the device that asked may be off
+                    askServer(id);
+            }
             noticeGrowth(stateOf(id, job));
             continue;
         }
@@ -390,6 +405,14 @@ void MakeRequests::watchServer(const QString &id, const QVariantMap &)
             return;
         if (job.isEmpty() || job.value("cancelled").toBool() || job.value("where") != "server")
             return;
+        if (!mine(job)) {   // that device keeps the document, and takes the tags off at the end
+            if (state.value("state") != "" && state != m_seen.value(id)) {
+                m_seen.insert(id, state);
+                noticeGrowth(state);
+                emit changed();
+            }
+            return;
+        }
         if (state.value("state") == "")
             state = {{"state", "stopped"}};   // the tag was taken off somewhere else
         if (const QStringList voices = state.take("voices").toStringList(); !voices.isEmpty() && voices != voicesOf("server"))
@@ -475,13 +498,13 @@ QVariantList MakeRequests::jobs() const
     QVariantList out;
     for (const QString &id : JobDocs::ids(JobDocs::Job)) {
         const QVariantMap job = JobDocs::read(JobDocs::Job, id), state = stateOf(id, job);
-        if (!mine(job) || job.value("cancelled").toBool())
-            continue;
+        if (job.value("cancelled").toBool() || (!mine(job) && job.value("where") == "pc" && job.value("maker") == m_me))
+            continue;   // what this computer makes is among its own books
         const QString phase = state.value("state").toString();
         const bool over = phase == "done" || phase == "failed" || phase == "stopped", server = job.value("where") == "server";
         const int count = state.value("count").toInt();
         out.append(QVariantMap{
-            {"id", id}, {"title", job.value("title")}, {"text", describe(job, state)}, {"at", job.value("at")}, {"state", phase},
+            {"id", id}, {"itemId", job.value("itemId")}, {"title", job.value("title")}, {"text", describe(job, state)}, {"at", job.value("at")}, {"state", phase},
             {"warning", server && !over ? job.value("warning").toString() : QString()},
             {"progress", count > 0 ? state.value("made").toDouble() / count : state.value("progress").toDouble()},
             {"book", state.value("book").toString()}, {"canStop", !over},

@@ -123,6 +123,22 @@ private slots:
         p.play();
         QTRY_VERIFY(p.position() > 3.3);
     }
+    // A downloaded book that seemed to be whole, until the server was asked again.
+    void finishedGoesOnWithTheNewChapter()
+    {
+        QVariantMap part = book(), whole = book();
+        part.insert("tracks", QVariantList{whole.value("tracks").toList().first()});
+        part.insert("duration", 3.0);
+        part.insert("currentTime", 2.0);
+        PlayerEngine p;
+        QSignalSpy finished(&p, &PlayerEngine::finished);
+        p.load(part);
+        QTRY_COMPARE(finished.count(), 1);
+        p.extend(whole);
+        QVERIFY(!p.playing());
+        p.play();
+        QTRY_VERIFY(p.position() > 3.3);
+    }
     void sleepTimerGoesOnWithTheNextItem()
     {
         PlayerEngine p;

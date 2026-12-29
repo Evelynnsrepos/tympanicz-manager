@@ -1,5 +1,5 @@
 // DownloadRow: one item stored on this device, for a ListView over downloads (DownloadsPage, MakePage):
-// cover, title, how far you are, which parts are here, size, play (or read) and remove.
+// cover, title (a book: press it for its chapters), how far you are, which parts are here, size, play (or read) and remove.
 import QtQuick
 import QtQuick.Layouts
 import Tympanicz
@@ -23,6 +23,9 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
+            readonly property bool book: modelData.mediaType === "book" && modelData.tracks.length > 0
+            TapHandler { enabled: parent.book; onTapped: Nav.openItem(Downloads.serverId(modelData.itemId) || modelData.itemId) }
+            HoverHandler { enabled: parent.book; cursorShape: Qt.PointingHandCursor }
             Text { Layout.fillWidth: true; text: modelData.title; color: Theme.text; elide: Text.ElideRight }
             Text {
                 Layout.fillWidth: true

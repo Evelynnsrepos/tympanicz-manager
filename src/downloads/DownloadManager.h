@@ -57,6 +57,12 @@ public:
     Q_INVOKABLE bool isQueued(const QString &itemId, const QString &episodeId = {}) const;
     // [{from, to}] in seconds when only parts of it are here, else empty.
     Q_INVOKABLE QVariantList parts(const QString &itemId, const QString &episodeId = {}) const;
+    // The server's item (expanded). A downloaded book that has got longer there gets its new tracks, as parts that aren't
+    // here yet; `grew` follows. Books that are still being made do that.
+    void follow(const QVariantMap &item);
+    void refresh(const QString &itemId, const std::function<void()> &done);   // asks the server first; done() in any case
+    // A downloaded book the way AbsClient::itemLoaded has it, or an empty map.
+    Q_INVOKABLE QVariantMap offlineItem(const QString &itemId) const;
     bool pinned(const QString &itemId) const;   // downloaded on its own account
     // Player info (see PlayerEngine::load) for an item that is here at least partly, or an empty map. What is
     // missing has the server's address and a "path", for MediaStore::stream.
@@ -88,6 +94,7 @@ public:
 
 signals:
     void downloadsChanged();
+    void grew(const QString &itemId);
     void queueChanged();
     void activeProgressChanged();
     void settingsChanged();
@@ -108,6 +115,10 @@ private:
     static QString key(const QString &itemId, const QString &episodeId);
     QDir itemDir(const QString &k) const;
     QVariantMap readMeta(const QString &k) const;
+    // The server's tracks as meta.json has them: the ones in `before` keep their files, new ones get a name of their own.
+    static QVariantList tracksFor(const QVariantList &before, const QVariantList &there);
+    static QVariantList joined(QVariantList parts);   // parts that overlap or nearly touch become one
+    bool saveMeta(const QString &k, const QVariantMap &meta, QString *error = nullptr) const;
     void take(const QString &k);     // one folder into the lists below
     void rescan(const QString &k);
     void add(const QList<Job> &jobs);

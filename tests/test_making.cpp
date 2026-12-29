@@ -120,6 +120,24 @@ private slots:
         QCOMPARE(a.warned.size(), 1);
     }
 
+    // A book the computer has the server make is on the phone too, and can be paused there while the computer is off.
+    void jobsOfTheOtherDevices()
+    {
+        App a;
+        JobDocs::write(JobDocs::Job, "x", {{"itemId", "e"}, {"title", "Tale"}, {"by", "pc"}, {"where", "server"}, {"asked", true}, {"at", now()}, {"since", now()}});
+        m_tags << "make-audiobook" << "make-audiobook:state:ready:2:4:b1:100:250";
+        QTRY_COMPARE(a.job().value("book"), "b1");
+        a.ask.pause("x");
+        QTRY_VERIFY(m_tags.contains("make-audiobook:pause"));
+        m_tags = {"Fantasy"};                                       // the computer took them off: it is done
+        QTest::qWait(200);
+        QCOMPARE(a.job().value("book"), "b1");
+        QVariantMap done = JobDocs::read(JobDocs::Job, "x");
+        done.insert("server", QVariantMap{{"state", "done"}, {"book", "b1"}, {"made", 4}, {"count", 4}});
+        JobDocs::write(JobDocs::Job, "x", done);
+        QCOMPARE(a.job().value("state"), "done");
+    }
+
     void computerOnMakesIt()
     {
         computer(0);

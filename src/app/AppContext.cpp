@@ -35,6 +35,7 @@
 #include "ebook/ReadAloud.h"
 #include "ebook/AudiobookMaker.h"
 #include "ebook/BookFolder.h"
+#include "making/SharedBooks.h"
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
 #include "making/MakeRequests.h"
@@ -229,7 +230,7 @@ AppContext::AppContext(QObject *parent) : QObject(parent)
     });
     connect(m_abs, &AbsClient::onlineChanged, this, [this] {
         if (m_abs->online())
-            m_library->reload();
+            lookForMore();
         else if (m_library->rowCount() == 0)
             useOfflineLibrary();
     });
@@ -276,7 +277,8 @@ void AppContext::expose(QQmlContext *ctx)
     ctx->setContextProperty("ReadAloud", m_readAloud);
     ctx->setContextProperty("AudiobookMaker", m_maker);
     ctx->setContextProperty("Read4U", m_r4u);
-    ctx->setContextProperty("BookFolder", new BookFolder(m_downloads, this));
+    ctx->setContextProperty("BookFolder", m_bookFolder);
+    ctx->setContextProperty("SharedBooks", m_shared);
     ctx->setContextProperty("Shelf", m_shelf);
     ctx->setContextProperty("MakeForOthers", m_worker);
     ctx->setContextProperty("MakeElsewhere", m_requests);
@@ -327,7 +329,8 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
     const QString there = m_downloads->serverId(requested);
     const QString itemId = there.isEmpty() ? requested : there;   // so its place is the same on every device
     for (PlayerEngine *e : {m_speech, m_music})
-        if (m_downloads->localId(e->itemId()) == m_downloads->localId(itemId) && e->episodeId() == episodeId && e->loaded()) {
+        if (m_downloads->localId(e->itemId()) == m_downloads->localId(itemId) && e->episodeId() == episodeId && e->loaded()
+            && (!m_startAt.exact || m_startAt.at < e->duration())) {   // else it is a chapter that this player doesn't know yet
             if (e == m_music)
                 ++m_songRequest;
             if (m_autoNext != e->itemId() + '|' + episodeId)   // repeating in the background stays there
@@ -362,14 +365,15 @@ void AppContext::playItem(const QString &requested, const QString &episodeId)
     };
     if (itemId.startsWith("tts_"))
         start();   // made on this device, the server has no progress for it
-    else   // fresh server progress first, so a book continued on another device resumes from there
-        m_abs->fetchProgress(itemId, episodeId, start);
+    else   // fresh server progress first, so a book continued on another device resumes from there; and its new chapters
+        m_abs->fetchProgress(itemId, episodeId, [=] { m_downloads->refresh(episodeId.isEmpty() ? itemId : QString(), start); });
 }
 
 void AppContext::playFromSession(const QVariantMap &session)
 {
     const QString itemId = session.value("libraryItemId").toString();
     const QString episodeId = session.value("episodeId").toString();
+    m_downloads->follow(session.value("libraryItem").toMap());   // before buffered() looks for the files that are here
     QVariantList tracks;
     for (const QVariant &v : session.value("audioTracks").toList()) {
         const QVariantMap t = v.toMap();
@@ -383,12 +387,9 @@ void AppContext::playFromSession(const QVariantMap &session)
         {"mediaType", session.value("mediaType")},
         {"currentTime", m_sync->resumeTime(itemId, episodeId)},
         {"chapters", session.value("chapters")}, {"tracks", tracks}};
-    const QVariantMap growing = episodeId.isEmpty() ? m_requests->growing(itemId) : QVariantMap();
-    const bool behind = tracks.size() < growing.value("files").toInt();   // the server needs a moment to see a new file
-    if (!growing.isEmpty() && (behind || !growing.value("done").toBool()))
-        info.insert({{"partial", true}, {"wholeDuration", qMax(growing.value("whole").toDouble(), info.value("duration").toDouble())}});
+    info = markGrowing(info);
     if (std::exchange(m_extending, false) && itemId == m_speech->itemId() && episodeId == m_speech->episodeId()) {
-        m_hasMore = behind;
+        m_hasMore = tracks.size() < growing(itemId).value("files").toInt();   // the server needs a moment to see a new file
         m_speech->extend(buffered(info));
         return;
     }

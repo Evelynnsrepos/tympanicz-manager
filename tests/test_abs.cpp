@@ -400,6 +400,76 @@ private slots:
         QTRY_VERIFY(d.isDownloaded("b1"));
         QVERIFY(QFile::exists(data("media/b1/track_003.mp3")));
     }
+    // The computer goes on making a book whose first chapter is on the phone already.
+    void aDownloadedBookGetsItsNewChapters()
+    {
+        AbsClient abs;
+        QVERIFY(signIn(abs));
+        MediaStore store;
+        DownloadManager d(&abs, &store);
+        addBook("b1", 1);
+        d.download("b1");
+        QTRY_VERIFY(d.isDownloaded("b1"));
+        QSignalSpy grew(&d, &DownloadManager::grew);
+        bool asked = false;
+        d.refresh("b1", [&] { asked = true; });
+        QTRY_VERIFY(asked);
+        QCOMPARE(grew.size(), 0);   // nothing new
+
+        addBook("b1", 7);
+        d.refresh("b1", [] {});
+        QTRY_COMPARE(grew.size(), 1);
+        QVERIFY(!d.isDownloaded("b1"));   // not all of it now
+        QCOMPARE(d.parts("b1").size(), 1);
+        QCOMPARE(d.parts("b1").value(0).toMap().value("to").toDouble(), 1.0);
+        QVariantList tracks = d.localInfo("b1").value("tracks").toList();
+        QCOMPARE(tracks.size(), 7);
+        QVERIFY(tracks[0].toMap().value("url").toUrl().isLocalFile());
+        QVERIFY(tracks[4].toMap().value("url").toUrl().toString().contains("/f/b1/4?token=t1"));
+        d.downloadPart("b1", {}, 3.0, 4.0);   // two chapters, one after the other
+        d.downloadPart("b1", {}, 6.0, 7.0);
+        d.downloadPart("b1", {}, 6.0, 7.0);
+        QCOMPARE(d.queue().size(), 2);
+        QTRY_VERIFY(d.queue().isEmpty());
+        QCOMPARE(d.parts("b1").size(), 3);
+        QVERIFY(!QFile::exists(data("media/b1/track_001.mp3")));
+
+        // A chapter is made into a gap: the files stay with their chapters.
+        const QByteArray before = m_files["/api/items/b1"].body;
+        m_files["/f/b1/gap"] = {200, "gap"};
+        QJsonObject item = QJsonDocument::fromJson(before).object(), media = item["media"].toObject();
+        QJsonArray all = media["tracks"].toArray();
+        all.insert(1, QJsonObject{{"contentUrl", "/f/b1/gap"}, {"duration", 1}, {"metadata", QJsonObject{{"ext", ".mp3"}}}});
+        for (int i = 0; i < all.size(); ++i) {
+            QJsonObject t = all[i].toObject();
+            t["startOffset"] = i;
+            all[i] = t;
+        }
+        media["tracks"] = all;
+        item["media"] = media;
+        m_files["/api/items/b1"] = {200, QJsonDocument(item).toJson()};
+        d.refresh("b1", [] {});
+        QTRY_COMPARE(grew.size(), 2);
+        tracks = d.localInfo("b1").value("tracks").toList();
+        QCOMPARE(tracks.size(), 8);
+        QVERIFY(tracks[4].toMap().value("url").toString().endsWith("track_003.mp3"));
+        QCOMPARE(d.parts("b1").value(1).toMap().value("from").toDouble(), 4.0);
+        d.download("b1");
+        QTRY_VERIFY(d.isDownloaded("b1"));
+        const auto content = [&](int i) {
+            QFile f(d.localInfo("b1").value("tracks").toList()[i].toMap().value("url").toUrl().toLocalFile());
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        QByteArray heard;
+        for (int i = 0; i < 8; ++i)
+            heard += content(i);
+        QCOMPARE(heard, QByteArray("audio0gapaudio1audio2audio3audio4audio5audio6"));
+
+        m_files["/api/items/b1"] = {200, before};   // one is gone there: what is here stays
+        d.refresh("b1", [&] { asked = false; });
+        QTRY_VERIFY(!asked);
+        QVERIFY(d.isDownloaded("b1"));
+    }
     void keepsAheadWhileListening()
     {
         AbsClient abs;

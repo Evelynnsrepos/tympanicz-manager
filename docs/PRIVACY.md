@@ -66,7 +66,8 @@ it to a sync server that you or someone you trust hosts. Before linking, the app
 be uploaded: username, profile name and id, themes, mixed playlists, the songs you played (for the yearly wrapped), trims, playback speeds, audio cleanup
 choices, skip, crossfade, gapless and loudness settings, volumes, reading positions, what you are playing with its place, queue and the
 name of the device, the Invidious address, and, if you have audiobooks made on your computer, its name, when it was
-last on, the names of its Read4U voices and presets, and the titles and progress of the requested books until they are finished or removed. So that your devices
+last on, the names of its Read4U voices and presets, and the titles and progress of the requested books until they are finished or removed. If you make audiobooks,
+also their titles, authors, chapter names and progress until you remove them, and the names of the book files in your book folder (not where it is). So that your devices
 can control each other, the server also holds what each one plays right now, its place, queue, volume, device name and when it last put a made audiobook on your server, in memory only and
 for at most half a minute after that device leaves; you can turn this off per device. Your logins for Audiobookshelf, Navidrome and Get music are
 uploaded too, encrypted with a key that your device makes from your sync password. If the server is set up to, it also makes accounts with the same

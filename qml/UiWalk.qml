@@ -91,6 +91,8 @@ Item {
         ["server steps in: closes", () => { check(warning.opened, "warning did not open"); warning.close() }],
         ["chapters to make", () => AudiobookMaker.chaptersReady("tts_file_1")],
         ["chapters close", () => Popups.all(win).filter(p => p.opened && p.title === qsTr("Chapters")).forEach(p => p.close())],
+        ["chapters another device makes", () => { Nav.go("make"); const p = find(win.contentItem, i => i instanceof SharedBookRow && i.visible); if (p) p.chaptersRequested(p.modelData.id) }],
+        ["those close", () => Popups.all(win).filter(p => p.opened && p instanceof SharedChaptersSheet).forEach(p => p.close())],
         ["comic", () => { Nav.go("home"); Reader.openItem("li_comic", probe.title, "cbz") }],
         ["comic: next page", () => { if (Reader.open) Reader.goTo(1) }],
         ["comic closes", () => Ui.mobileShell ? Nav.back() : Reader.close()],

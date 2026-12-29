@@ -55,7 +55,7 @@ qt_add_executable(tympanicz
     src/ebook/ShelfUploader.h src/ebook/ShelfUploader.cpp src/ebook/ChapterPart.h src/ebook/ChapterPart.cpp
     src/core/Device.h src/making/JobDocs.h src/making/JobDocs.cpp src/making/BookTags.h src/making/BookTags.cpp
     src/making/BookSender.h src/making/BookSender.cpp src/making/MakeWorker.h src/making/MakeWorker.cpp
-    src/making/MakeRequests.h src/making/MakeRequests.cpp
+    src/making/MakeRequests.h src/making/MakeRequests.cpp src/making/SharedBooks.h src/making/SharedBooks.cpp
     src/ebook/Read4USetup.h src/ebook/Read4USetup.cpp src/ebook/HostProgram.h
     src/sources/YouTubeSource.h src/sources/YouTubeSource.cpp
     src/sources/NavidromeSource.h src/sources/NavidromeSource.cpp src/sources/NavidromeSync.cpp src/sources/NavidromeDiscover.cpp
@@ -100,7 +100,7 @@ qt_add_qml_module(tympanicz
         qml/components/ItemCard.qml
         qml/components/LikeButton.qml qml/components/VoiceStatus.qml qml/components/KeepOfflineButton.qml
         qml/components/DownloadPartMenu.qml qml/components/ContinuePill.qml qml/components/DownloadRow.qml
-        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml qml/components/PresetEditor.qml
+        qml/components/MadeBookRow.qml qml/components/MadeChaptersSheet.qml qml/components/ChapterList.qml qml/components/SharedBookRow.qml qml/components/SharedChaptersSheet.qml qml/components/MakeTarget.qml qml/components/MakeJobRow.qml qml/components/MakeWarning.qml qml/components/VoicePicker.qml qml/components/PresetEditor.qml
         qml/components/ReadAlongView.qml
         qml/components/EpisodeRow.qml qml/components/EpisodeList.qml
         qml/components/WaveBackdrop.qml
@@ -397,7 +397,7 @@ if(TYMPANICZ_TESTS)
     set_tests_properties(test_chapterpart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(test_maker tests/test_maker.cpp tests/FakeServer.h tests/FakeSecrets.h src/ebook/AudiobookMaker.cpp src/ebook/AudiobookMakerQueue.cpp src/ebook/BookFolder.cpp
         src/ebook/ChapterVoice.cpp src/ebook/ChapterPart.cpp src/ebook/Read4USetup.cpp src/ebook/EbookReader.cpp src/ebook/ComicBook.cpp src/ebook/ReadAloud.cpp
-        src/ebook/TextBook.cpp src/ebook/ShelfUploader.cpp src/making/MakeWorker.cpp src/making/JobDocs.cpp src/account/LocalDocs.cpp
+        src/ebook/TextBook.cpp src/ebook/ShelfUploader.cpp src/making/MakeWorker.cpp src/making/SharedBooks.cpp src/making/JobDocs.cpp src/account/LocalDocs.cpp
         src/account/SyncClient.cpp src/account/Profile.cpp src/abs/AbsClient.cpp src/abs/AbsLists.cpp src/abs/AbsUpload.cpp src/core/ZipFile.cpp
         src/downloads/DownloadManager.cpp src/downloads/DownloadFolder.cpp src/downloads/MadeBook.cpp src/lyrics/SpokenText.cpp ${MEDIA_SOURCES})
     target_include_directories(test_maker PRIVATE src)

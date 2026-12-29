@@ -1,7 +1,7 @@
 // MakeRequests (QML: MakeElsewhere): asks another device for an audiobook (docs/REMOTE-MAKING.md): one of the user's
 // computers (MakeWorker there, through the sync server) or the server itself (BookTags). When the computer is off,
 // or goes away before the book is whole, the server takes over; that is never silent: `warned` is emitted, and the
-// job says so and can be stopped for as long as it runs. Also tells the player about books that are still growing.
+// job says so and can be stopped for as long as it runs. Jobs of the user's other devices are listed too. Also tells the player about books that are still growing.
 #pragma once
 
 #include <QObject>
@@ -27,7 +27,7 @@ class MakeRequests : public QObject
     Q_PROPERTY(QString voice READ voice WRITE setVoice NOTIFY changed)  // for new books there, "" = its own choice
     Q_PROPERTY(bool serverStepsIn READ serverStepsIn WRITE setServerStepsIn NOTIFY changed)   // when the computer is off
     // [{id, title, text, warning, state, progress, book, canStop, canUseServer, canWait, canMakeAll,
-    // paused, voice, voices}], newest first
+    // paused, voice, voices, itemId (of the ebook)}], newest first
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY changed)
 
 public:
@@ -104,6 +104,8 @@ private:
     Pace m_pace;
     QString m_me;
     QSet<QString> m_asking;                            // jobs with a question to Audiobookshelf under way
+    QSet<QString> m_wished;                            // other devices' jobs that were changed here
+    QHash<QString, QVariantMap> m_seen;                // other devices' jobs on the server, as we saw them ourselves
     QHash<QString, int> m_files;                       // audiobook -> files it had when we last looked
     bool m_stepsIn = true;
 };

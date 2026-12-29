@@ -1,5 +1,5 @@
 // ItemDialog: details for one book or podcast: description, play, download (all or a part)/remove,
-// chapter count, and for podcasts subscribing and the episodes (EpisodeList). A sheet that rises from
+// the chapters as a playlist (ChapterList), and for podcasts subscribing and the episodes (EpisodeList). A sheet that rises from
 // the bottom edge (UI-PLAN §4), full width on phones.
 import QtQuick
 import QtQuick.Controls
@@ -43,10 +43,16 @@ Popup {
     readonly property bool isPodcast: item ? item.mediaType === "podcast" : false
     property int downloadsRevision: 0   // bumped to re-evaluate isDownloaded bindings
 
+    // Phones: the chapters come first, the less common buttons and the description are behind "More".
+    property bool more: false
+    readonly property bool brief: phone && !more && chapters.visible
+
     function open(id) {
+        more = false
         itemId = id
-        item = null
-        Abs.fetchItem(id)
+        const here = Downloads.offlineItem(id)   // at once, and without a connection
+        item = here.id ? here : null
+        if (!id.startsWith("tts_")) Abs.fetchItem(id)
         visible = true
     }
     Connections {
@@ -58,6 +64,8 @@ Popup {
         function onDownloadsChanged() { dlg.downloadsRevision++ }
         function onQueueChanged() { dlg.downloadsRevision++ }
     }
+    readonly property int files: chapters.book.files || 0
+    onFilesChanged: if (visible && item) Abs.fetchItem(itemId)   // another device has made one more chapter
     readonly property real length: item ? item.media.duration || 0 : 0
     readonly property var parts: downloadsRevision >= 0 && itemId ? Downloads.parts(itemId, "") : []   // [{from, to}] when only some of it is here
     function entry(ep, title) {
@@ -99,8 +107,8 @@ Popup {
                 Layout.fillWidth: dlg.phone && !Ui.low
                 Layout.alignment: Qt.AlignTop
                 spacing: Theme.spacing
-                Cover { readonly property real side: dlg.phone ? 140 : 260
-                        Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: side; Layout.preferredHeight: side; source: Abs.coverUrl(dlg.itemId); fallbackText: dlg.meta.title || "" }
+                Cover { readonly property real side: dlg.phone ? 140 : Math.min(260, dlg.height * 0.3)
+                        Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: side; Layout.preferredHeight: side; source: Abs.online && !dlg.itemId.startsWith("tts_") ? Abs.coverUrl(dlg.itemId) : Downloads.coverOf(dlg.itemId); fallbackText: dlg.meta.title || "" }
                 TButton {
                     readonly property var ebook: dlg.item && dlg.item.media.ebookFile ? dlg.item.media.ebookFile : null
                     Layout.fillWidth: true
@@ -112,7 +120,7 @@ Popup {
                 TButton {
                     // EPUBs make audiobooks from the reader; PDFs through Read4U, from here.
                     Layout.fillWidth: true
-                    visible: !!dlg.item && !!dlg.item.media.ebookFile && dlg.item.media.ebookFile.ebookFormat === "pdf"
+                    visible: !dlg.brief && !!dlg.item && !!dlg.item.media.ebookFile && dlg.item.media.ebookFile.ebookFormat === "pdf"
                     text: qsTr("Make audiobook…")
                     onClicked: { audiobookDialog.book = { itemId: dlg.itemId, title: dlg.meta.title || "", format: "pdf" }; audiobookDialog.open() }
                 }
@@ -125,7 +133,7 @@ Popup {
                 }
                 TButton {
                     Layout.fillWidth: true
-                    visible: !dlg.isPodcast && Abs.online
+                    visible: !dlg.isPodcast && !dlg.brief && Abs.online
                     text: qsTr("Add to playlist…")
                     onClicked: { Abs.fetchPlaylists(); playlistMenu.popup() }
                     Menu {
@@ -142,42 +150,44 @@ Popup {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    visible: !dlg.isPodcast
+                    visible: !dlg.isPodcast && !dlg.brief
                     TButton { Layout.fillWidth: true; text: qsTr("Play next"); onClicked: App.playNext(dlg.entry("")) }
                     TButton { Layout.fillWidth: true; text: qsTr("Add to queue"); onClicked: App.addToQueue(dlg.entry("")) }
                 }
                 TButton {
                     readonly property bool done: Sync.pendingCount >= 0 && dlg.itemId.length > 0 && App.isFinished(dlg.itemId, "")
                     Layout.fillWidth: true
-                    visible: !dlg.isPodcast
+                    visible: !dlg.isPodcast && !dlg.brief
                     text: done ? qsTr("Mark as not finished") : qsTr("Mark as finished")
                     onClicked: App.setFinished({ itemId: dlg.itemId, duration: dlg.length }, !done)
                 }
-                TButton {
+                RowLayout {
                     Layout.fillWidth: true
                     visible: !dlg.isPodcast
-                    text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Cancel download") : qsTr("Download")
-                    onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : dlg.queued("") ? Downloads.cancel(dlg.itemId, "")
-                                                  : Downloads.download(dlg.itemId, "", dlg.meta.title || "")
+                    TButton {
+                        Layout.fillWidth: true
+                        text: dlg.downloaded("") ? qsTr("Remove download") : dlg.queued("") ? qsTr("Cancel download")
+                            : dlg.parts.length > 0 ? qsTr("Download the rest") : qsTr("Download")
+                        onClicked: dlg.downloaded("") ? Downloads.remove(dlg.itemId, "") : dlg.queued("") ? Downloads.cancel(dlg.itemId, "")
+                                                      : Downloads.download(dlg.itemId, "", dlg.meta.title || "")
+                    }
+                    IconButton { visible: dlg.parts.length > 0; iconName: "trash-2"; tip: qsTr("Remove download"); Accessible.name: tip; onClicked: Downloads.remove(dlg.itemId, "") }
+                    TButton { visible: dlg.brief; text: qsTr("More…"); onClicked: dlg.more = true }
                 }
                 TButton {
                     Layout.fillWidth: true
-                    visible: !dlg.isPodcast && !dlg.downloaded("") && dlg.length > 3600
+                    visible: !dlg.isPodcast && !dlg.brief && !dlg.downloaded("") && dlg.length > 3600
                     enabled: !dlg.queued("")
                     text: qsTr("Download part…")
                     onClicked: partMenu.show()
                     DownloadPartMenu { id: partMenu; itemId: dlg.itemId; bookTitle: dlg.meta.title || ""; length: dlg.length; chapters: dlg.item ? dlg.item.media.chapters || [] : [] }
                 }
-                RowLayout {
+                Text {
                     Layout.fillWidth: true
-                    visible: dlg.parts.length > 0
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTr("On this device: %1").arg(dlg.parts.map(p => App.formatTime(p.from) + " – " + App.formatTime(p.to)).join(", "))
-                        color: Theme.textMuted
-                        wrapMode: Text.Wrap
-                    }
-                    IconButton { iconName: "trash-2"; tip: qsTr("Remove download"); Accessible.name: tip; onClicked: Downloads.remove(dlg.itemId, "") }
+                    visible: dlg.parts.length > 0 && !chapters.visible   // the chapters say it themselves
+                    text: qsTr("On this device: %1").arg(dlg.parts.map(p => App.formatTime(p.from) + " – " + App.formatTime(p.to)).join(", "))
+                    color: Theme.textMuted
+                    wrapMode: Text.Wrap
                 }
                 TButton {
                     readonly property bool on: (Podcasts.shows[dlg.itemId] || {}).subscribed === true
@@ -232,16 +242,31 @@ Popup {
                 ScrollView {
                     id: about
                     Layout.fillWidth: true
-                    Layout.preferredHeight: dlg.isPodcast ? 120 : -1
-                    Layout.fillHeight: !dlg.isPodcast && !dlg.phone
+                    readonly property bool listed: dlg.isPodcast || chapters.visible
+                    visible: aboutText.text.length > 0 && !dlg.brief
+                    Layout.preferredHeight: listed ? Math.min(120, aboutText.implicitHeight) : -1
+                    Layout.fillHeight: !listed && !dlg.phone
                     clip: true
                     Text {
+                        id: aboutText
                         width: about.availableWidth
                         text: dlg.meta.description || ""
                         textFormat: Text.StyledText
                         color: Theme.text
                         wrapMode: Text.Wrap
                     }
+                }
+                ChapterList {
+                    id: chapters
+                    Layout.fillWidth: true
+                    Layout.fillHeight: !dlg.phone
+                    visible: !dlg.isPodcast && rows.length > 0
+                    scrolls: !dlg.phone
+                    itemId: dlg.itemId
+                    title: dlg.meta.title || ""
+                    item: dlg.item
+                    book: !dlg.isPodcast && SharedBooks.books.length >= 0 && dlg.itemId ? SharedBooks.book(dlg.itemId) : ({})
+                    onPlayed: dlg.close()
                 }
                 EpisodeList {
                     Layout.fillWidth: true

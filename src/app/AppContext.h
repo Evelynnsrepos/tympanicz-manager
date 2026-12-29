@@ -28,6 +28,8 @@ class FetchClient;
 class ReadAloud;
 class AudiobookMaker;
 class MakeRequests;
+class SharedBooks;
+class BookFolder;
 class MakeWorker;
 class Read4USetup;
 class ShelfUploader;
@@ -66,6 +68,7 @@ public:
     void expose(QQmlContext *ctx);
 
     Q_INVOKABLE void playItem(const QString &itemId, const QString &episodeId = {});
+    Q_INVOKABLE void playFrom(const QString &itemId, double seconds);   // a chapter of a book
     // Replace the queue of entries[start]'s channel with entries [{itemId, episodeId, title, author}]
     // and play entries[start]; with shuffle the rest plays in random order.
     Q_INVOKABLE void playList(const QVariantList &entries, int start = 0, bool shuffle = false);
@@ -122,6 +125,9 @@ private:
     void wireAddedFiles();
     void wireMaking();
     void askForMore();         // new chapters of the playing book that another device makes
+    void lookForMore();        // books and chapters that were added since the library was loaded
+    QVariantMap growing(const QString &itemId) const;   // see MakeRequests
+    QVariantMap markGrowing(QVariantMap info) const;    // so the end of what is made isn't the end of the book
     QVariantMap buffered(QVariantMap info) const;   // player info with its server addresses going through MediaStore
     QVariantMap local(const QString &itemId, const QString &episodeId) const;   // player info of a download, with where to start
     QString songVariant(const QString &itemId) const;
@@ -165,6 +171,8 @@ private:
     ShelfUploader *m_shelf;
     MakeWorker *m_worker;     // makes audiobooks for the user's other devices
     MakeRequests *m_requests; // has them made there
+    SharedBooks *m_shared;    // the books all devices make
+    BookFolder *m_bookFolder;
     Profile *m_profile;
     SyncClient *m_accountSync;
     Handoff *m_handoff;

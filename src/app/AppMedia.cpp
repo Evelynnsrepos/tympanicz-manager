@@ -18,9 +18,11 @@
 #include "adding/FileAdder.h"
 #include "downloads/DownloadManager.h"
 #include "ebook/AudiobookMaker.h"
+#include "ebook/BookFolder.h"
 #include "ebook/ShelfUploader.h"
 #include "making/MakeRequests.h"
 #include "making/MakeWorker.h"
+#include "making/SharedBooks.h"
 #include "library/LibraryModel.h"
 #include "media/MediaStore.h"
 #include "player/ChannelMixer.h"
@@ -84,7 +86,7 @@ QVariantMap AppContext::local(const QString &itemId, const QString &episodeId) c
         }
     }
     info.insert("currentTime", at);
-    return info;
+    return episodeId.isEmpty() ? markGrowing(info) : info;
 }
 
 // Audio of the user's own servers goes through the buffer. YouTube's doesn't: nothing of it is kept here.
@@ -275,9 +277,20 @@ void AppContext::wireMaking()
     m_worker = new MakeWorker(m_accountSync, m_abs, m_maker, m_downloads, m_shelf, m_r4u, this);
     m_requests = new MakeRequests(m_accountSync, m_abs, this);
     m_requests->setPlaceOf([this](const QString &id) { return m_sync->resumeTime(id, {}); });
-    connect(m_requests, &MakeRequests::grown, this, [this](const QString &itemId) {
+    m_bookFolder = new BookFolder(m_downloads, this);
+    m_shared = new SharedBooks(m_accountSync, m_maker, m_downloads, m_bookFolder, m_shelf, m_r4u, m_worker, this);
+    const auto grown = [this](const QString &itemId) {
         m_library->reload();
         m_hasMore = m_hasMore || (m_speech->loaded() && m_speech->itemId() == itemId);
+    };
+    connect(m_requests, &MakeRequests::grown, this, grown);
+    connect(m_shared, &SharedBooks::grown, this, grown);
+    connect(m_speech, &PlayerEngine::moreNeeded, m_shared, &SharedBooks::needNow);
+    // A downloaded book knows the chapters it had then, until the server is asked again.
+    connect(m_abs, &AbsClient::itemLoaded, m_downloads, &DownloadManager::follow);
+    connect(m_downloads, &DownloadManager::grew, this, [this](const QString &itemId) {
+        if (m_speech->loaded() && m_speech->itemId() == itemId && m_speech->episodeId().isEmpty())
+            m_speech->extend(buffered(local(itemId, {})));
     });
     auto *look = new QTimer(this);
     look->setInterval(10000);
@@ -288,12 +301,40 @@ void AppContext::wireMaking()
 void AppContext::askForMore()
 {
     const QString itemId = m_speech->itemId();
-    if (!m_speech->loaded() || (!m_hasMore && !m_speech->waiting()) || m_requests->growing(itemId).isEmpty()) {
+    if (!m_speech->loaded() || (!m_hasMore && !m_speech->waiting()) || growing(itemId).isEmpty()) {
         m_hasMore = false;
         return;
     }
     m_extending = true;
     m_abs->startPlayback(itemId);
+}
+
+void AppContext::lookForMore()
+{
+    m_library->reload();
+    if (m_speech->loaded() && m_speech->episodeId().isEmpty())
+        m_downloads->refresh(m_speech->itemId(), [] {});
+}
+
+QVariantMap AppContext::growing(const QString &itemId) const
+{
+    const QVariantMap asked = m_requests->growing(itemId);
+    return asked.isEmpty() ? m_shared->growing(itemId) : asked;
+}
+
+QVariantMap AppContext::markGrowing(QVariantMap info) const
+{
+    const QVariantMap more = info.value("episodeId").toString().isEmpty() ? growing(info.value("itemId").toString()) : QVariantMap();
+    if (!more.isEmpty() && (!more.value("done").toBool() || info.value("tracks").toList().size() < more.value("files").toInt()))
+        info.insert({{"partial", true}, {"wholeDuration", qMax(more.value("whole").toDouble(), info.value("duration").toDouble())}});
+    return info;
+}
+
+void AppContext::playFrom(const QString &itemId, double seconds)
+{
+    const QString there = m_downloads->serverId(itemId), id = there.isEmpty() ? itemId : there;
+    m_startAt = {id + '|', seconds, true};
+    playItem(id);
 }
 
 // The servers need a moment to read new files (Audiobookshelf waits ten seconds for more), so look twice.
@@ -332,7 +373,7 @@ void AppContext::wireHandoff()
             return;
         m_accountSync->syncSoon();
         if (m_abs->online())
-            m_library->reload();   // phones keep the app running for days: books added since then, such as made audiobooks
+            lookForMore();   // phones keep the app running for days: books added since then, such as made audiobooks
     });
 }
 
@@ -357,7 +398,10 @@ void AppContext::wireOtherDevices()
     m_actions->setOtherDevices(m_others);
     connect(m_others, &OtherDevices::playAsked, this, &AppContext::playItem);
     connect(m_others, &OtherDevices::jumpAsked, this, [this](int position) { playQueuePosition(position); });
-    connect(m_others, &OtherDevices::booksChanged, m_library, &LibraryModel::reload);   // the computer made a chapter
+    connect(m_others, &OtherDevices::booksChanged, this, [this] {   // the computer made a chapter
+        m_accountSync->syncSoon();
+        lookForMore();
+    });
     connect(m_others, &OtherDevices::takeAsked, m_handoff, &Handoff::takeOver);
 }
 

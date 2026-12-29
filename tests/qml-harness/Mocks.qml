@@ -47,7 +47,7 @@ QtObject {
         signal itemReplaced(var previous); signal playFailed(string title, bool skipped)
         function formatTime(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60
             return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0") }
-        function playItem() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
+        function playItem() {} function playFrom() {} function addToQueue() {} function playNext() {} function playList() {} function link() { return "" }
         function parseLink() { return ({}) } function nextInQueue() {} function previousInQueue() {} function playQueuePosition() {}
         signal finishedSet(); function setFinished() {} function isFinished() { return false }
         function moveTaskToBack() {} function deleteAllData() {} function downloadSongs() {}
@@ -64,7 +64,9 @@ QtObject {
             { id: "continue", label: "Continue listening", type: "book", entities: m.books.slice(0, 4) },
             { id: "recent", label: "Recently added", type: "book", entities: m.books.slice(6) }])) }
         function bookmarksFor() { return [] } function playlistEntries() { return m.books }
-        function fetchItem(id) { if (id === "p1") Qt.callLater(() => itemLoaded({ id: "p1", libraryId: "l3", mediaType: "podcast", media: { metadata: { title: m.m_Podcasts.show, author: "Maximiliane Josephine von Hohenzollern-Sigmaringen", description: "All about lighthouses.", feedUrl: "f1" },
+        function fetchItem(id) { if (/^(b|li_walk)/.test(id)) Qt.callLater(() => itemLoaded({ id: id, libraryId: "l1", mediaType: "book", media: { metadata: { title: m.books[1].title, authorName: m.books[1].author, description: "All about fog. ".repeat(40) },
+                duration: 27300, tracks: [1], chapters: m.speech.chapters } }))
+            if (id === "p1") Qt.callLater(() => itemLoaded({ id: "p1", libraryId: "l3", mediaType: "podcast", media: { metadata: { title: m.m_Podcasts.show, author: "Maximiliane Josephine von Hohenzollern-Sigmaringen", description: "All about lighthouses.", feedUrl: "f1" },
             episodes: m.m_Podcasts.recent.map(e => ({ id: e.episodeId, title: e.title })) } })) }
         function fetchStats() {} function fetchPlaylists() {} function fetchCollections() {} function login() {}
         function logout() {} function addBookmark() {} function removeBookmark() {} function addToPlaylist() {} function createPlaylist() {}
@@ -96,6 +98,7 @@ QtObject {
         function parts() { return [{ from: 3600, to: 14400 }, { from: 36000, to: 39600 }] } function downloadPart() {} function downloadEpisodes() {} function cancelAll() {}
 
         function cancel() {} function download() {} function isDownloaded() { return false } function isQueued() { return false } function remove() {}
+        function offlineItem() { return ({}) } function coverOf() { return "" }
         function serverId(id) { return id === "tts_file_1" ? "li_1" : "" } }
     property QtObject m_Sync: QtObject { property int pendingCount: 0; function resumeTime() { return 4321 }
         function place(id, ep) { return ep === "e2" ? { isFinished: true, currentTime: 100 } : ep === "e3" ? { currentTime: 754 } : ({}) } }
@@ -167,6 +170,13 @@ QtObject {
         function request() {} function requestFile() {} function stop() {} function useServer() {} function waitForComputer() {} function makeAll() {} function pause() {} function resume() {} function setJobVoice() {} function changePreset() {}
         property var bookVoices: m.m_Read4U.bookVoices
         property var voices: ["quick", "my-own-cloned-voice-with-quite-a-long-name"]; property string voice: "" }
+    property QtObject m_SharedBooks: QtObject { signal said(string text); function ask() {} function makeFound() {}
+        function book(id) { return /^(b|li_walk)/.test(id) || id === "tts_s1" ? books[0] : ({}) }
+        property var books: [{ key: "pc1.a", id: "tts_s1", serverId: "b2", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", author: "", from: "evelynns-extraordinarily-long-desktop-name",
+                online: true, takes: true, here: false, working: true, stopped: false, problem: "", progress: 0.4, files: 14, made: 14, count: 48,
+                chapters: Array.from({ length: 48 }, (_, i) => ({ title: i % 3 ? "The Keeper's Seventh Daughter Climbs the Unreasonably Tall Lighthouse Once More" : "Fog", state: i < 14 ? "made" : ["making", "waiting", "asked"][i - 14] || "", seconds: 1100 + i * 37 })) },
+            { key: "pc1.b", id: "tts_s2", serverId: "", title: "Fog", author: "", from: "evelynns-extraordinarily-long-desktop-name", online: false, takes: true, here: false, working: false, stopped: true, problem: "", progress: 0, files: 0, made: 0, count: 3, chapters: [] }]
+        property var found: [{ device: "pc1", id: "f1", title: "An Unreasonably Long Book File Name That Nobody Ever Shortened Because Why Would They", format: "pdf", from: "evelynns-extraordinarily-long-desktop-name", online: true, takes: true, asked: false }] }
     property QtObject m_BookFolder: QtObject { property string folder: "/home/evelyn/Documents/Books and other extraordinarily long folder names/To listen"
         property var books: [{ file: "file:///a.epub", title: "The Extraordinarily Long and Winding Chronicle of the Lighthouse Keeper's Seventh Daughter", format: "epub" }, { file: "file:///b.pdf", title: "Fog", format: "pdf" }]
         function choose() {} function look() {} }

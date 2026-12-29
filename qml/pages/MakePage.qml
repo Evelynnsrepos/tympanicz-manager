@@ -2,6 +2,7 @@
 // listed here (BookFolder; not on phones). AudiobookDialog asks for the voice. Also
 // follow the one being made here and those that another device makes, play the ones made before, give them a cover, choose which of
 // their chapters are made, stop and go on, and choose whether they go on Audiobookshelf. (They are also in Downloads.)
+// Below them what the user's other devices make, and the books in their folders (SharedBooks).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -15,6 +16,8 @@ PageScaffold {
     readonly property var made: Downloads.downloads.filter(d => d.itemId.startsWith("tts_"))   // AudiobookMaker's ids
 
     readonly property var found: Ui.phone ? [] : BookFolder.books
+    // A book that was asked for from here is among the jobs until it is done.
+    readonly property var shared: SharedBooks.books.filter(b => !MakeElsewhere.jobs.some(j => j.canStop && "tts_" + j.itemId === b.id)).map(b => Object.assign({ shared: true }, b))
     function begin(file, title) {
         audiobookDialog.book = { file: file, title: title }
         audiobookDialog.open()
@@ -26,12 +29,12 @@ PageScaffold {
         anchors.fill: parent
         clip: true
         spacing: Theme.spacing
-        model: page.made.concat(page.found)
+        model: page.made.concat(page.found, page.shared, SharedBooks.found)
         delegate: Loader {
             required property var modelData
             required property int index
             width: ListView.view.width
-            sourceComponent: modelData.file ? foundRow : madeRow
+            sourceComponent: modelData.shared ? sharedRow : modelData.device ? theirsRow : modelData.file ? foundRow : madeRow
         }
         Component {
             id: madeRow
@@ -59,6 +62,40 @@ PageScaffold {
                         text: qsTr("Make audiobook…")
                         Accessible.name: text + " " + found.book.title
                         onClicked: page.begin(found.book.file, found.book.title)
+                    }
+                }
+            }
+        }
+        Component {
+            id: sharedRow
+            ColumnLayout {
+                id: shared
+                readonly property var book: parent.modelData
+                readonly property bool first: parent.index === page.made.length + page.found.length
+                spacing: Theme.spacing
+                Heading { Layout.fillWidth: true; Layout.topMargin: Theme.spacing; level: 3; visible: shared.first; text: qsTr("Made on your other devices") }
+                SharedBookRow { Layout.fillWidth: true; modelData: shared.book; compact: page.compact; onChaptersRequested: itemId => sharedSheet.show(itemId) }
+            }
+        }
+        Component {
+            id: theirsRow
+            ColumnLayout {
+                id: theirs
+                readonly property var book: parent.modelData
+                readonly property bool first: parent.index === page.made.length + page.found.length + page.shared.length
+                spacing: Theme.spacing
+                Heading { Layout.fillWidth: true; Layout.topMargin: Theme.spacing; level: 3; visible: theirs.first; text: qsTr("In the book folder of your computer") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing
+                    Text { Layout.fillWidth: true; text: theirs.book.title; color: Theme.text; elide: Text.ElideRight }
+                    Text { text: theirs.book.format.toUpperCase(); color: Theme.textMuted }
+                    TButton {
+                        visible: theirs.book.takes
+                        enabled: !theirs.book.asked
+                        text: theirs.book.asked ? qsTr("Asked for") : qsTr("Make audiobook")
+                        Accessible.name: text + " " + theirs.book.title
+                        onClicked: SharedBooks.makeFound(theirs.book.device, theirs.book.id)
                     }
                 }
             }
@@ -133,12 +170,12 @@ PageScaffold {
             Text { Layout.fillWidth: true; visible: Shelf.enabled && Shelf.status.length > 0; text: Shelf.status; color: Theme.textMuted; wrapMode: Text.Wrap }
             Text {
                 Layout.fillWidth: true
-                visible: Ui.phone
+                visible: Ui.phone && page.shared.length === 0
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
                 text: qsTr("Audiobooks your computer made are in Library, as soon as the computer has put them on Audiobookshelf.")
             }
-            TButton { visible: Ui.phone; iconName: "library-big"; text: qsTr("Open Library"); onClicked: Nav.go("library") }
+            TButton { visible: Ui.phone && page.shared.length === 0; iconName: "library-big"; text: qsTr("Open Library"); onClicked: Nav.go("library") }
             Heading { Layout.topMargin: Theme.spacing; Layout.bottomMargin: Theme.spacing; level: 3; visible: page.made.length > 0; text: qsTr("Made on this device") }
         }
     }
@@ -166,4 +203,5 @@ PageScaffold {
     }
     AudiobookDialog { id: audiobookDialog }
     MadeChaptersSheet { id: chaptersSheet }
+    SharedChaptersSheet { id: sharedSheet }
 }

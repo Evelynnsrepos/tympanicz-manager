@@ -55,7 +55,8 @@ Passwords hashed with PBKDF2-SHA256, 600k iterations (QtNetwork's `QPasswordDige
 crossfade lengths, gapless and even loudness, read-aloud speed, Invidious address, profile name, selected theme and user
 theme files, mixed playlists, what each channel plays with its place and queue, volumes (can be turned
 off per device), channel mode and ducking, and requests for
-audiobooks between your devices (`maker`, `job`, `jobstate`, `makerpreset`, see [REMOTE-MAKING.md](REMOTE-MAKING.md)). Logins only encrypted (`login`, see below). Never: downloads, tray, file paths. Some synced settings take
+audiobooks between your devices, with the titles of the books they make and of the files in your book folder (`maker`, `job`, `jobstate`,
+`makerpreset`, `madebook`, `bookfolder`, `bookwish`, see [REMOTE-MAKING.md](REMOTE-MAKING.md)). Logins only encrypted (`login`, see below). Never: downloads, tray, file paths. Some synced settings take
 effect after a restart; themes apply at once.
 
 Sync round (every minute, a few seconds after a pause or a new song, and on "Sync now"): pull docs since the last stamp, apply those newer

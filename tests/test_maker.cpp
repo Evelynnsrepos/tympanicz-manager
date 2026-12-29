@@ -14,6 +14,7 @@
 #include "ebook/Read4USetup.h"
 #include "ebook/ShelfUploader.h"
 #include "making/JobDocs.h"
+#include "making/SharedBooks.h"
 #include "making/MakeWorker.h"
 #include "media/MediaStore.h"
 
@@ -275,6 +276,95 @@ private slots:
         shelf.sync("tts_e");                                                   // nothing new
         QTest::qWait(200);
         QCOMPARE(grown.size(), 1);
+    }
+
+    // Two devices in one: what this one tells is read back as if it came from another, and the wishes the other way.
+    void booksOnAllDevices()
+    {
+        QSettings s;
+        s.setValue("sync/server", m_server.url());
+        s.setValue("sync/username", "eve");
+        SecretStore::write("sync:" + m_server.url() + "|eve", "t");
+        App a;
+        Profile profile;
+        SyncClient sync(&profile);
+        ShelfUploader shelf(&a.abs, &a.downloads);
+        MakeWorker worker(&sync, &a.abs, &a.maker, &a.downloads, &shelf, &a.r4u);
+        QTemporaryDir books;
+        QFile file(books.filePath("Fog.txt"));
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("Chapter 1\n\nFog came in.\n") > 0);
+        file.close();
+        BookFolder folder(&a.downloads);
+        folder.choose(QUrl::fromLocalFile(books.path()));
+        MadeBook::Text text;
+        text.engine = "read4u";
+        for (const char *t : {"One", "Two", "Three", "Four"})
+            text.add(t, {QString("This is %1.").arg(t)});
+        const MadeBook book(a.downloads.rootPath() + "/tts_e");
+        QVERIFY(book.create({{"itemId", "tts_e"}, {"title", "Tale"}, {"shelf", QVariantMap{{"serverId", "li"}, {"files", QStringList{"1.m4a"}}}}}, text));
+        a.downloads.scan();
+        SharedBooks shared(&sync, &a.maker, &a.downloads, &folder, &shelf, &a.r4u, &worker);
+        QTRY_COMPARE(JobDocs::ids(JobDocs::Made).size(), 1);
+        const QString key = JobDocs::ids(JobDocs::Made).first();
+        const auto state = [&](int c) { return JobDocs::read(JobDocs::Made, key).value("chapters").toList().value(c).toMap().value("state").toString(); };
+        QCOMPARE(shared.book("tts_e").value("count").toInt(), 4);
+        QVERIFY(shared.book("tts_e").value("here").toBool());
+        QVERIFY(shared.books().isEmpty());                                      // only those of the others
+        QVERIFY(!QJsonDocument(QJsonObject::fromVariantMap(JobDocs::read(JobDocs::Folder, Device::id()))).toJson().contains("/"));   // not where they are
+
+        // From the other device.
+        const auto wish = [&](const char *id, QVariantMap w) {
+            w.insert({{"device", Device::id()}, {"by", "phone"}, {"at", QDateTime::currentMSecsSinceEpoch()}});
+            JobDocs::write(JobDocs::Wish, id, w);
+            emit sync.synced();
+        };
+        wish("1", {{"book", "tts_e"}, {"what", "make"}, {"chapter", 2}});
+        QCOMPARE(JobDocs::ids(JobDocs::Wish).size(), 1);                        // not turned on: nothing happens
+        QVERIFY(!a.maker.busy());
+        worker.setEnabled(true);
+        QTRY_COMPARE_WITH_TIMEOUT(state(2), QString("made"), 20000);
+        QCOMPARE(state(0), QString());
+        QVERIFY(JobDocs::ids(JobDocs::Wish).isEmpty());
+        for (const QVariantMap &bad : {QVariantMap{{"book", "../x"}, {"what", "all"}}, QVariantMap{{"book", "tts_e"}, {"what", "make"}, {"chapter", 9}},
+                                       QVariantMap{{"book", "tts_e"}, {"what", "from"}, {"chapter", -1}}, QVariantMap{{"book", "tts_e"}, {"what", "delete"}},
+                                       QVariantMap{{"book", "/etc/passwd"}, {"what", "book"}}}) {
+            wish("bad", bad);
+            QVERIFY(JobDocs::ids(JobDocs::Wish).isEmpty() && !a.maker.busy());
+        }
+        wish("2", {{"book", "tts_e"}, {"what", "all"}});
+        QTRY_COMPARE_WITH_TIMEOUT(JobDocs::read(JobDocs::Made, key).value("partial").toBool() || state(0) != "made" || state(1) != "made", false, 20000);
+        const QVariantMap file0 = JobDocs::read(JobDocs::Folder, Device::id()).value("books").toList().value(0).toMap();
+        QCOMPARE(file0.value("title").toString(), QString("Fog"));
+        wish("3", {{"book", file0.value("id")}, {"what", "book"}});
+        QTRY_COMPARE_WITH_TIMEOUT(JobDocs::ids(JobDocs::Made).size(), 2, 20000);
+
+        // Now this device is the one that asks.
+        const auto other = [&](const char *second, int files) {
+            JobDocs::write(JobDocs::Made, "pc.x", {{"device", "pc"}, {"name", "Desk"}, {"id", "tts_file_x"}, {"serverId", "lx"}, {"title", "Far"}, {"files", files}, {"partial", true}, {"next", files}, {"whole", 90},
+                {"chapters", QVariantList{QVariantMap{{"title", "A"}, {"state", "made"}}, QVariantMap{{"title", "B"}, {"state", second}}, QVariantMap{{"title", "C"}, {"state", ""}}}}});
+            emit sync.synced();
+        };
+        QSignalSpy grown(&shared, &SharedBooks::grown);
+        other("", 1);
+        QCOMPARE(shared.books().size(), 1);
+        QVERIFY(!shared.books()[0].toMap().value("takes").toBool());
+        shared.needNow("lx");
+        QVERIFY(JobDocs::ids(JobDocs::Wish).isEmpty());                         // that computer doesn't do it
+        JobDocs::write(JobDocs::Maker, "pc", {{"name", "Desk"}, {"at", QDateTime::currentMSecsSinceEpoch()}});
+        emit sync.synced();
+        shared.needNow("lx");
+        shared.needNow("lx");
+        QCOMPARE(JobDocs::ids(JobDocs::Wish).size(), 1);
+        const QVariantMap asked = JobDocs::read(JobDocs::Wish, JobDocs::ids(JobDocs::Wish).first());
+        QCOMPARE(asked.value("device").toString() + asked.value("book").toString() + asked.value("chapter").toString(), QString("pctts_file_x1"));
+        QCOMPARE(shared.book("lx").value("chapters").toList()[1].toMap().value("state").toString(), QString("asked"));
+        QCOMPARE(grown.size(), 0);
+        other("made", 2);
+        QCOMPARE(grown.size(), 1);
+        QCOMPARE(shared.growing("lx").value("files").toInt(), 2);
+        QCOMPARE(shared.growing("lx").value("done").toBool(), false);
+        a.downloads.remove("tts_e");
+        QTRY_VERIFY(!JobDocs::ids(JobDocs::Made).contains(key));
     }
 
     void forAnotherDevice()

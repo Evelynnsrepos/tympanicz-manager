@@ -199,6 +199,8 @@ void PlayerEngine::extend(const QVariantMap &info)
     for (int i = 0; i < m_tracks.size(); ++i)   // a chapter may have come before this one
         if (m_tracks[i].url == now)
             m_track = i;
+    if (m_track + 1 < m_tracks.size())
+        m_finished = false;   // it was only the end of what there was; play() goes on with the next one
     emit itemChanged();
     updateChapter();
     if (!m_waiting)

@@ -77,7 +77,7 @@ QVariantList DownloadManager::queue() const
 {
     QVariantList out;
     for (const Job &j : m_jobs)
-        out.append(QVariantMap{{"itemId", j.itemId}, {"episodeId", j.episodeId}, {"part", j.to >= 0},
+        out.append(QVariantMap{{"itemId", j.itemId}, {"episodeId", j.episodeId}, {"part", j.to >= 0}, {"from", j.from}, {"to", j.to},
                                {"title", j.title}, {"active", &j == &m_jobs.first() && m_active}});
     return out;
 }
@@ -184,8 +184,11 @@ void DownloadManager::dropFromLists(const QStringList &itemIds)
 void DownloadManager::downloadPart(const QString &itemId, const QString &episodeId, double from, double to, const QString &title)
 {
     if (itemId.isEmpty() || itemId.contains(':') || itemId.startsWith("tts_") || to <= from
-        || isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId))
+        || isDownloaded(itemId, episodeId))
         return;
+    for (const Job &q : std::as_const(m_jobs))   // several chapters can wait, but none of them twice
+        if (q.itemId == itemId && q.episodeId == episodeId && (q.to < 0 || (q.from <= from && q.to >= to)))
+            return;
     Job j;
     j.itemId = itemId;
     j.episodeId = episodeId;
@@ -208,7 +211,7 @@ void DownloadManager::downloadEpisodes(const QString &itemId, bool unfinishedOnl
 
 void DownloadManager::listening(const QString &itemId, const QString &episodeId, double position, double duration)
 {
-    if (m_keepAhead <= 0 || duration <= 0 || !m_abs->online() || isDownloaded(itemId, episodeId))
+    if (m_keepAhead <= 0 || duration <= 0 || !m_abs->online() || isDownloaded(itemId, episodeId) || isQueued(itemId, episodeId))
         return;
     double until = position;
     for (const QVariant &v : parts(itemId, episodeId))
@@ -305,6 +308,8 @@ void DownloadManager::prepareSong(const QVariantMap &spec)
 
 void DownloadManager::prepareItem(const QVariantMap &item)
 {
+    if (m_jobs.first().episodeId.isEmpty())
+        follow(item);
     Job &job = m_jobs.first();
     const QVariantMap media = item.value("media").toMap();
     const QVariantMap meta = media.value("metadata").toMap();
@@ -345,15 +350,12 @@ void DownloadManager::prepareItem(const QVariantMap &item)
 
     job.title = title;
     const QHash<QString, QString> texts = SpokenText::onServer(item);
-    QVariantList localTracks;
+    const QVariantMap before = readMeta(key(job.itemId, job.episodeId));
+    const QVariantList localTracks = tracksFor(before.value("server") == m_abs->serverUrl() ? before.value("tracks").toList() : QVariantList(), tracks);
     for (int i = 0; i < tracks.size(); ++i) {
         const QVariantMap t = tracks[i].toMap();
-        QString ext = t.value("metadata").toMap().value("ext").toString();
-        if (ext.isEmpty())
-            ext = ".audio";
-        const QString file = QString("track_%1%2").arg(i, 3, 10, QChar('0')).arg(ext), src = t.value("contentUrl").toString();
+        const QString file = localTracks[i].toMap().value("file").toString(), src = t.value("contentUrl").toString();
         const double start = t.value("startOffset").toDouble(), length = t.value("duration").toDouble();
-        localTracks.append(QVariantMap{{"file", file}, {"startOffset", start}, {"duration", length}, {"src", src}});
         double from = 0, to = 1;
         if (part) {
             if (job.to <= start || job.from >= start + length || length <= 0)
@@ -445,30 +447,22 @@ void DownloadManager::finishJob()
     const QString k = key(job.itemId, job.episodeId);
     const QDir dir = itemDir(k);
     if (job.to >= 0) {
-        // Together with the parts from before. shortcut: parts that overlap or nearly touch become one.
-        QVariantList all = readMeta(k).value("parts").toList(), merged;
-        all.append(QVariant(QVariantList{job.from, job.to}));
-        std::sort(all.begin(), all.end(), [](const QVariant &a, const QVariant &b) { return a.toList()[0].toDouble() < b.toList()[0].toDouble(); });
-        for (const QVariant &v : std::as_const(all)) {
-            const QVariantList p = v.toList(), last = merged.isEmpty() ? QVariantList() : merged.last().toList();
-            if (!last.isEmpty() && p[0].toDouble() <= last[1].toDouble() + 1)
-                merged.last() = QVariantList{last[0], qMax(last[1].toDouble(), p[1].toDouble())};
-            else
-                merged.append(v);
-        }
+        // Together with the parts from before.
+        const QVariantMap before = readMeta(k);
+        if (before.contains("ebook"))
+            job.meta.insert("ebook", before.value("ebook"));
+        QVariantList parts = before.value("parts").toList();
+        parts.append(QVariant(QVariantList{job.from, job.to}));
         const QVariantList tracks = job.meta.value("tracks").toList();
         const bool whole = std::all_of(tracks.cbegin(), tracks.cend(), [&](const QVariant &t) {
             return QFile::exists(dir.filePath(t.toMap().value("file").toString()));
         });
         if (!whole)
-            job.meta.insert("parts", merged);
+            job.meta.insert("parts", joined(parts));
     }
-    QSaveFile f(dir.filePath("meta.json"));
-    if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(QJsonObject::fromVariantMap(job.meta)).toJson()) < 0
-        || !f.commit()) {
-        failJob(f.errorString());
-        return;
-    }
+    QString error;
+    if (!saveMeta(k, job.meta, &error))
+        return failJob(error);
     m_jobs.removeFirst();
     m_active = false;
     saveQueue();
@@ -492,24 +486,27 @@ void DownloadManager::failJob(const QString &message)
 
 void DownloadManager::cancel(const QString &itemId, const QString &episodeId)
 {
-    for (int i = 0; i < m_jobs.size(); ++i) {
+    bool found = false, running = false;
+    for (qsizetype i = m_jobs.size() - 1; i >= 0; --i) {   // all of its parts
         if (m_jobs[i].itemId != itemId || m_jobs[i].episodeId != episodeId)
             continue;
         const Job job = m_jobs.takeAt(i);
-        const bool running = i == 0 && m_active;
+        found = true;
+        running = i == 0 && m_active;
         if (running && !job.files.isEmpty())
             m_store->stopFetching(job.files.first().id);
-        QDir dir = itemDir(key(itemId, episodeId));
-        if (!QFile::exists(dir.filePath("meta.json")))   // else: more of something that is already here
-            dir.removeRecursively();
-        saveQueue();
-        if (running || m_jobs.isEmpty()) {
-            m_active = false;
-            startNext();
-        }
-        emit queueChanged();
-        return;
     }
+    if (!found)
+        return;
+    QDir dir = itemDir(key(itemId, episodeId));
+    if (!QFile::exists(dir.filePath("meta.json")))   // else: more of something that is already here
+        dir.removeRecursively();
+    saveQueue();
+    if (running || m_jobs.isEmpty()) {
+        m_active = false;
+        startNext();
+    }
+    emit queueChanged();
 }
 
 void DownloadManager::cancelAll()

@@ -23,7 +23,7 @@ icon is enough). Needed for the server: `server/read4u`, and an Audiobookshelf l
 ## Phone and PC: documents
 
 They sync like every other document (`LocalDocs`; files in `<AppData>/making/`). Each has one writer, so no device
-overwrites what another one said.
+overwrites what another one said. (A `job` is also changed by another device when somebody pauses or stops it there.)
 
 | Key | Written by | Content |
 |---|---|---|
@@ -42,6 +42,25 @@ overwrites what another one said.
   program or a setting. The voice counts only if it is in the PC's own list. The device is the PC's own.
 - `makerpreset` is the one exception that changes a setting, and only a Read4U preset: `Read4USetup::savePreset` takes
   it only if its voices and its quality are ones that Read4U on the PC offers, and its name is made of letters and numbers.
+
+## The same books on every device
+
+Under Create, every device shows the books that the others make, and what is in the book folder of the computer.
+`SharedBooks` does both sides with three more documents:
+
+| Key | Written by | Content |
+|---|---|---|
+| `madebook/<device id>.<hash>` | the device that has the book | its id, title, author, item id on Audiobookshelf, files there, and every chapter: title, length, `made`, `making`, `waiting` or nothing |
+| `bookfolder/<device id>` | the same | the files in its book folder: title, format and a number, never where they are |
+| `bookwish/<id>` | the device that asks | `device`, `book`, `what` (`make`, `from`, `drop` with `chapter`; `all`, `pause`, `resume`; `book`: make one from the folder); removed once it is done |
+
+- A wish is carried out only while "Make audiobooks here for my other devices" is on, and only for a book, chapter or
+  file that this computer has listed itself. Everything else is thrown away. When the computer is off, the wish waits.
+- The computer looks for wishes with every sync: each minute, for ten minutes after a wish every 15 seconds.
+- Jobs of the other devices are listed too, so a book the server makes for the PC can be followed, paused and stopped
+  on the phone. The device that asked keeps the job's document; the others look at the tags themselves meanwhile.
+- `SharedBooks::growing` answers like `MakeRequests::growing`: a phone that plays such a book gets the new chapters, and at the
+  end of what is made it asks for the next one.
 
 ## Phone and server: tags on the ebook
 
@@ -111,9 +130,10 @@ the sync server. Text files can't be handed over, because Audiobookshelf doesn't
 
 | File in `src/making/` | Job |
 |---|---|
-| `JobDocs` | reads and writes the three documents; no network |
+| `JobDocs` | reads and writes the documents; no network |
 | `MakeWorker` | PC side: `maker` document, takes jobs, follows the listener, writes `jobstate` |
 | `MakeRequests` | asking side: choice of maker, fallback and its warning, state for QML, books that grow |
+| `SharedBooks` | both sides: the books every device makes, and wishes for them |
 | `BookTags` | the tags for the server |
 | `BookSender` | uploads a local file and finds it again as a library ebook |
 

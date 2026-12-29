@@ -165,6 +165,10 @@ ApplicationWindow {
         function onSaid(text) { Nav.toast(text) }
         function onWarned(job, text) { makeWarning.show(job, text) }
     }
+    Connections {
+        target: SharedBooks
+        function onSaid(text) { Nav.toast(text) }
+    }
     // One book at a time: a new one replaces the loaded one, with Undo (its place is saved).
     Connections {
         target: App
