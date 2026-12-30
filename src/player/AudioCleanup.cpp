@@ -3,6 +3,9 @@
 #include "AudioCleanup.h"
 
 #include "PcmOutput.h"
+#ifdef TYMPANICZ_PULSE_GUARD
+#include "PulseGuard.h"
+#endif
 
 #include <QAudioBuffer>
 #include <QAudioDevice>
@@ -49,6 +52,19 @@ AudioCleanup::AudioCleanup(QObject *parent) : QObject(parent)
                 p->restart();
         was = now;
     });
+#ifdef TYMPANICZ_PULSE_GUARD
+    static const bool once = (PulseGuard::connectHere(), true);
+    Q_UNUSED(once)
+    PulseGuard::onLost(this, [this] {
+        for (PcmOutput *p : m_pcm)
+            p->restart();
+        if (m_decks && !buffered())
+            for (int i = 0; i < 2; ++i) {   // the same output again does nothing
+                m_decks[i].setAudioOutput(nullptr);
+                m_decks[i].setAudioOutput(&m_outputs[i]);
+            }
+    });
+#endif
 }
 
 AudioCleanup::~AudioCleanup()

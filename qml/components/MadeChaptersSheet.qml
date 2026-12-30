@@ -1,4 +1,4 @@
-// MadeChaptersSheet: the chapters of an audiobook made on this device (AudiobookMaker): which are made, make one, or
+// MadeChaptersSheet: the chapters of an audiobook made on this device (AudiobookMaker): which are made (press one to play it), make one, or
 // everything from one on, take waiting ones off again, pause, resume later, and the Read4U voice for the rest. Opened from MadeBookRow, and by
 // "Choose chapters" in AudiobookDialog.
 import QtQuick
@@ -19,6 +19,15 @@ TaskSheet {
     readonly property int stopped: active || !book ? 0 : (book.wanted || []).length
     readonly property string problem: AudiobookMaker.problems[itemId] || ""
     readonly property bool read4u: opened && AudiobookMaker.usesRead4U(itemId)
+    readonly property string serverId: Downloads.serverId(itemId) || itemId
+    // The chapter you were in goes on where you left off; any other one starts at its beginning.
+    function play(index) {
+        const c = book.chapters[chapters.slice(0, index).filter(c => c.state === "made").length]
+        const at = Sync.resumeTime(serverId, "")
+        if (!c || (at > c.start && at < c.end)) App.playItem(itemId, "")
+        else App.playFrom(itemId, c.start)
+        close()
+    }
     function show(id) { itemId = id; open() }
     onOpened: if (read4u && !Read4U.ready) Read4U.refresh()
 
@@ -41,6 +50,7 @@ TaskSheet {
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing
+            TButton { visible: sheet.left < sheet.chapters.length; primary: true; iconName: "play"; text: qsTr("Play"); onClicked: { App.playItem(sheet.itemId, ""); sheet.close() } }
             TButton { visible: AudiobookMaker.waits && (sheet.active || sheet.remaking); primary: true; iconName: "play"; text: qsTr("Resume books in Read4U"); onClicked: Read4U.resumeBooks() }
             TButton { visible: sheet.active || sheet.remaking; primary: true; iconName: "pause"; text: qsTr("Pause"); onClicked: AudiobookMaker.pause(sheet.itemId) }
             TButton { visible: sheet.stopped > 0 || sheet.remake; enabled: !sheet.remake || !AudiobookMaker.busy; primary: true; iconName: "play"; text: qsTr("Resume"); onClicked: AudiobookMaker.goOn(sheet.itemId) }
@@ -81,6 +91,12 @@ TaskSheet {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
+                    readonly property bool plays: row.chapter.state === "made"
+                    Accessible.role: plays ? Accessible.Button : Accessible.StaticText
+                    Accessible.name: plays ? qsTr("Play %1").arg(row.name) : row.name
+                    Accessible.onPressAction: if (plays) sheet.play(row.index)
+                    TapHandler { enabled: parent.plays; onTapped: sheet.play(row.index) }
+                    HoverHandler { enabled: parent.plays; cursorShape: Qt.PointingHandCursor }
                     Text { Layout.fillWidth: true; text: row.name; color: Theme.text; elide: Text.ElideRight }
                     Text {
                         Layout.fillWidth: true

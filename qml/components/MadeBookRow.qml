@@ -1,5 +1,5 @@
-// MadeBookRow: one audiobook made on this device, for MakePage's list: cover (click it to change it), how many
-// chapters are made (click for the list), play, make more chapters, pause, resume, and the rest in a menu.
+// MadeBookRow: one audiobook made on this device, for MakePage's list: cover and title (click for
+// the chapters), how many are made, play, make more chapters, pause, resume, and the rest in a menu.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -42,8 +42,8 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Change the cover")
-                onClicked: menu.popup()
+                Accessible.name: row.count > 0 ? qsTr("Chapters…") : qsTr("More")
+                onClicked: row.count > 0 ? row.chaptersRequested(row.modelData.itemId) : menu.popup()
             }
         }
         ColumnLayout {

@@ -1,6 +1,6 @@
 # Top-level build: defines the tympanicz executable, its C++ sources, QML module and themes.
 cmake_minimum_required(VERSION 3.21)
-project(tympanicz VERSION 0.11.0 LANGUAGES CXX)
+project(tympanicz VERSION 0.11.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -226,7 +226,10 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     target_sources(tympanicz PRIVATE src/player/Mpris.h src/player/Mpris.cpp)
     target_link_libraries(tympanicz PRIVATE Qt6::DBus)
-    target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS)
+    target_sources(tympanicz PRIVATE src/player/PulseGuard.h src/player/PulseGuard.cpp)
+    target_link_libraries(tympanicz PRIVATE ${CMAKE_DL_LIBS})
+    target_link_options(tympanicz PRIVATE -Wl,--export-dynamic-symbol=pa_context_get_state)   # PulseGuard
+    target_compile_definitions(tympanicz PRIVATE TYMPANICZ_MPRIS TYMPANICZ_PULSE_GUARD)
 endif()
 if(ANDROID)
     # Media session, notification and Android Auto; the Java side is in packaging/android/src.

@@ -33,6 +33,13 @@ ColumnLayout {
     readonly property bool controls: !!book.chapters && book.takes === true
     readonly property bool whole: Downloads.downloads.length >= 0 && itemId.length > 0 && Downloads.isDownloaded(itemId, "")
     readonly property var parts: Downloads.downloads.length >= 0 && itemId.length > 0 && !whole ? Downloads.parts(itemId, "") : []
+    // The chapter you were in goes on where you left off; any other one starts at its beginning.
+    function play(r) {
+        const at = Sync.resumeTime(itemId, "")
+        if (at > r.start && at < r.end) App.playItem(itemId, "")
+        else App.playFrom(itemId, r.start)
+        played()
+    }
     function isHere(r) { return r.at >= 0 && (whole || parts.some(p => p.from <= r.start + 1.5 && p.to >= r.end - 1.5)) }
     function isQueued(r) { return r.at >= 0 && Downloads.queue.some(q => q.itemId === itemId && (!q.part || (q.from <= r.start + 1.5 && q.to >= r.end - 1.5))) }
     spacing: Theme.spacing
@@ -112,7 +119,7 @@ ColumnLayout {
                     cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Play %1").arg(row.name)
-                    onClicked: { App.playFrom(list.itemId, row.chapter.start); list.played() }
+                    onClicked: list.play(row.chapter)
                 }
             }
             Icon { visible: row.here; Layout.rightMargin: Theme.spacing; name: "check"; color: Theme.accent }

@@ -428,3 +428,5 @@ Not part of the app build; Python, tested by `.github/workflows/music-server.yml
 ## Audio cleanup
 
 `AudioCleanup` (exposed as `Player.cleanup`) owns pitch correction and the optional processing path. When an option is on, each deck sends decoded audio to a `QAudioBufferOutput` instead of a `QAudioOutput`. `CleanupDsp` (voice EQ, gate, leveler, silence detection) processes it, and a per-deck `QAudioSink` plays it. Deck volume goes through `PlayerEngine::setDeckVolume`, which covers both paths. When a silence is detected, the active deck plays at up to 2.5× until sound returns.
+
+On Linux `PulseGuard` answers for libpulse when Qt has lost its connection to the sound server: Qt (up to 6.12 at least) asks libpulse about a connection that is gone, which ends the app. It also makes Qt open that connection on the main thread, so it is made again, and then reopens the outputs.
